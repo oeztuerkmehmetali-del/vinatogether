@@ -1,0 +1,1 @@
+../../webdock/scripts/check-compat.mjs
