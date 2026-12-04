@@ -73,9 +73,9 @@ rm -rf build/verify-check
 - **QuickVina 2.1 Baseline (`qv21`):** `qvina2.1 --receptor rec.pdbqt --ligand lig.pdbqt ...`
 - **QuickVina-W Baseline (`qvw`):** `qvina-w --receptor rec.pdbqt --ligand lig.pdbqt ...`
 - **VinaTogether Standard (`vt_std`):** `vt12 --receptor rec.pdbqt --ligand lig.pdbqt ...`
-- **VinaTogether Standard Quick (`vt_std_quick`):** `vt12 --early_stop_steps 1100 --receptor rec.pdbqt --ligand lig.pdbqt ...`
+- **VinaTogether Standard Quick (`vt_std_quick`):** `vt12 --early_stop_share 0.20 --receptor rec.pdbqt --ligand lig.pdbqt ...`
 - **VinaTogether Wide (`vt_w`):** `vt12 --wide --receptor rec.pdbqt --ligand lig.pdbqt ...`
-- **VinaTogether Wide Quick (`vt_w_quick`):** `vt12 --wide --early_stop_steps 1100 --receptor rec.pdbqt --ligand lig.pdbqt ...`
+- **VinaTogether Wide Quick (`vt_w_quick`):** `vt12 --wide --early_stop_share 0.20 --receptor rec.pdbqt --ligand lig.pdbqt ...`
 
 ---
 
