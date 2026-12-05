@@ -129,6 +129,8 @@ axC.legend(frameon=False, fontsize=6.2, loc="lower right", handlelength=1.0, han
 for sp in ("top", "right"):
     axC.spines[sp].set_visible(False)
 
-fig.savefig("/home/mehmet/projects/bioinformatics/docking/sharevina_paper/fig_costpose.pdf", bbox_inches="tight")
-fig.savefig("/home/mehmet/projects/bioinformatics/docking/sharevina_paper/fig_costpose.png", dpi=350, bbox_inches="tight")
+from pathlib import Path
+OUT_DIR = Path(__file__).resolve().parent
+fig.savefig(OUT_DIR / "fig_costpose.pdf", bbox_inches="tight")
+fig.savefig(OUT_DIR / "fig_costpose.png", dpi=350, bbox_inches="tight")
 print("Successfully generated fig_costpose.pdf and fig_costpose.png")

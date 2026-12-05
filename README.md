@@ -85,10 +85,16 @@ vinatogether/
     public/VinaTogether_paper.pdf Compiled manuscript linked directly in the browser UI
     deploy/bwcloud-user-data.yaml Production nginx configuration (COOP/COEP/CORP/CSP)
   benchmarks/
-    casf2016/scripts/             CASF-2016 input prep, interleaved docking runner, bootstrap evaluator
-    casf2016/results/             Verified evaluation TSV/MD tables & paired 95% bootstrap CIs
-    casf2016/EXTERNAL.md          Instructions to obtain the official CASF-2016 Core Set archive
-    browser_p2p/results/          Live 1→5 device 300-molecule sweep logs & score JSONs
+    casf2016/
+      inputs/                     CASF-2016 preparation metadata & per-complex prep timings (prep_meta.json, prep_timings.tsv)
+      scripts/                    CASF-2016 input prep, interleaved docking runner, and paired cluster-bootstrap evaluator
+      runs/                       Pre-analysis per-complex/per-pair raw engine outputs across all 5 tracks × 6 engines (101,574 dockings: scores.tsv, rmsds.tsv, progress.tsv, enrichment_per_target.tsv, run_meta.json)
+      results/                    Post-analysis aggregated JSON/TSV/MD evaluation reports & paired 95% bootstrap CIs
+      EXTERNAL.md                 Instructions to obtain the official CASF-2016 raw structure archive (>50 MB)
+    browser_p2p/
+      inputs/                     Exact 3PTB trypsin receptor (3PTB.pdb) and 300-compound ChEMBL + ZINC library (zinc300.sdf, zinc300.smi)
+      scripts/                    Live 1→5 device multi-browser WebRTC scaling harness (run_phone5.mjs)
+      results/                    Live 1→5 device 300/300 sweep logs and Quick/Standard score JSONs
   paper/
     main.tex, numbers.tex         LaTeX manuscript source & measured benchmark macros
     VinaTogether_paper.pdf        Compiled 10-page manuscript PDF

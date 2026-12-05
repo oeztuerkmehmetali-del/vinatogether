@@ -1,0 +1,28 @@
+{
+  "created_at": "2026-12-02T23:02:21Z",
+  "prep_started_utc": "2026-12-02T23:02:08Z",
+  "prep_finished_utc": "2026-12-02T23:02:21Z",
+  "prep_wall_s": 12.79,
+  "coreset_dat": "inputs/raw/CASF2016/power_ranking/CoreSet.dat",
+  "coreset_dat_sha256": "16d21363f368b0d92fca3c70c35627d11efa2ed5169b7c97e21cdf9aca80d9da",
+  "coreset_dir": "inputs/raw/CASF2016/coreset",
+  "total_in_coreset": 285,
+  "prepared_ok": 285,
+  "prepared_failed": 0,
+  "n_clusters": 57,
+  "screening_manifest": true,
+  "lig_engines": {
+    "meeko": 285
+  },
+  "lig_sources": {
+    "mol2": 285
+  },
+  "versions": {
+    "rdkit": "2026.03.3",
+    "meeko": "0.8.0",
+    "obabel": "Open Babel 3.1.0 -- Feb 17 2026 -- 06:48:53"
+  },
+  "meeko_options": {
+    "rigid_macrocycles": true
+  }
+}

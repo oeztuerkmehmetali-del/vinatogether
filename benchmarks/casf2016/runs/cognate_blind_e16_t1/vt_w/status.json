@@ -1,0 +1,22 @@
+{
+  "state": "done",
+  "engine": "vt_w",
+  "track": "cognate_blind_e16",
+  "done": 285,
+  "ok": 285,
+  "cached": 0,
+  "ran_this_session": 285,
+  "failed": 0,
+  "total": 285,
+  "pct": 100.0,
+  "mean_core_s": 17.32,
+  "mean_wall_s": 17.324,
+  "mean_prep_s": 1.389,
+  "mean_grid_s": 1.362,
+  "mean_search_s": 15.918,
+  "eta_s": 0.0,
+  "host": "DESKTOP-5NF2QKO",
+  "pid": 4170486,
+  "started_at": "2026-12-03T01:59:26Z",
+  "updated_at": "2026-12-03T03:23:50Z"
+}

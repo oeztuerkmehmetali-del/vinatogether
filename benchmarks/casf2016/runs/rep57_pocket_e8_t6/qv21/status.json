@@ -1,0 +1,22 @@
+{
+  "state": "done",
+  "engine": "qv21",
+  "track": "rep57_pocket_e8",
+  "done": 57,
+  "ok": 57,
+  "cached": 0,
+  "ran_this_session": 57,
+  "failed": 0,
+  "total": 57,
+  "pct": 100.0,
+  "mean_core_s": 17.242,
+  "mean_wall_s": 4.537,
+  "mean_prep_s": 0.328,
+  "mean_grid_s": 0.298,
+  "mean_search_s": 4.204,
+  "eta_s": 0.0,
+  "host": "DESKTOP-5NF2QKO",
+  "pid": 1072,
+  "started_at": "2026-12-03T03:23:50Z",
+  "updated_at": "2026-12-03T03:45:30Z"
+}

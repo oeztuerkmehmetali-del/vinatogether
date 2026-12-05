@@ -1,0 +1,22 @@
+{
+  "state": "done",
+  "engine": "vt_std",
+  "track": "rep57_blind_e16",
+  "done": 57,
+  "ok": 57,
+  "cached": 0,
+  "ran_this_session": 57,
+  "failed": 0,
+  "total": 57,
+  "pct": 100.0,
+  "mean_core_s": 21.858,
+  "mean_wall_s": 4.276,
+  "mean_prep_s": 0.379,
+  "mean_grid_s": 0.354,
+  "mean_search_s": 3.876,
+  "eta_s": 0.0,
+  "host": "DESKTOP-5NF2QKO",
+  "pid": 10356,
+  "started_at": "2026-12-03T03:45:30Z",
+  "updated_at": "2026-12-03T04:14:42Z"
+}

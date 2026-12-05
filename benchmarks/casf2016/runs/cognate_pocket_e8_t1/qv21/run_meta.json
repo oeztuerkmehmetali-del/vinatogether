@@ -1,0 +1,35 @@
+{
+  "engine": "qv21",
+  "bin": "/home/ai/casf2016/bin/qvina2.1",
+  "bin_md5": "f70169f5cdf516f79a04f8681144bdd3",
+  "flags": [],
+  "manifest": "cognate",
+  "box": "pocket",
+  "exh": 8,
+  "num_modes": 9,
+  "seed": 20260101,
+  "cpus_per_job": 1,
+  "procs": 6,
+  "interleaved_engines": 6,
+  "subset_clusters": 0,
+  "n_pairs": 285,
+  "host": "DESKTOP-5NF2QKO",
+  "arch": "x86_64",
+  "cpu_affinity": [
+    4,
+    6,
+    8,
+    10,
+    12,
+    14
+  ],
+  "nice": 19,
+  "timing_metric": "wait4_cpu_s",
+  "stage_timings": [
+    "prep_s",
+    "read_s",
+    "grid_s",
+    "search_s",
+    "refine_io_s"
+  ]
+}

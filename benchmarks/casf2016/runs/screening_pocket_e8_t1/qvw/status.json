@@ -1,0 +1,22 @@
+{
+  "state": "done",
+  "engine": "qvw",
+  "track": "screening_pocket_e8",
+  "done": 16245,
+  "ok": 16245,
+  "cached": 0,
+  "ran_this_session": 16245,
+  "failed": 0,
+  "total": 16245,
+  "pct": 100.0,
+  "mean_core_s": 40.619,
+  "mean_wall_s": 40.641,
+  "mean_prep_s": 0.503,
+  "mean_grid_s": 0.462,
+  "mean_search_s": 40.128,
+  "eta_s": 0.0,
+  "host": "DESKTOP-5NF2QKO",
+  "pid": 21354,
+  "started_at": "2026-12-03T04:14:42Z",
+  "updated_at": "2026-12-04T21:55:26Z"
+}

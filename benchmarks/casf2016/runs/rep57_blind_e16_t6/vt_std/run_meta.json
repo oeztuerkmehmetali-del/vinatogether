@@ -1,0 +1,35 @@
+{
+  "engine": "vt_std",
+  "bin": "/home/ai/casf2016/bin/vt12",
+  "bin_md5": "668aada41603c954966afdb0d810e012",
+  "flags": [],
+  "manifest": "rep57",
+  "box": "blind",
+  "exh": 16,
+  "num_modes": 9,
+  "seed": 20260101,
+  "cpus_per_job": 6,
+  "procs": 1,
+  "interleaved_engines": 6,
+  "subset_clusters": 0,
+  "n_pairs": 57,
+  "host": "DESKTOP-5NF2QKO",
+  "arch": "x86_64",
+  "cpu_affinity": [
+    4,
+    6,
+    8,
+    10,
+    12,
+    14
+  ],
+  "nice": 19,
+  "timing_metric": "wait4_cpu_s",
+  "stage_timings": [
+    "prep_s",
+    "read_s",
+    "grid_s",
+    "search_s",
+    "refine_io_s"
+  ]
+}

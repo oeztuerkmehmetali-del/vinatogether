@@ -45,10 +45,14 @@ ENGINE_LABELS = {
     "vt_w_quick": "VT Wide-Quick",
 }
 
-with open("/home/mehmet/projects/bioinformatics/docking/casf2016/reports/cognate_pocket_e8_t1.json") as f:
+from pathlib import Path
+PAPER_DIR = Path(__file__).resolve().parent
+REPORTS_DIR = PAPER_DIR.parent / "benchmarks" / "casf2016" / "results"
+
+with open(REPORTS_DIR / "cognate_pocket_e8_t1.json") as f:
     cognate_map = {x["engine"]: x for x in json.load(f)}
 
-with open("/home/mehmet/projects/bioinformatics/docking/casf2016/reports/screening_pocket_e8_t1.json") as f:
+with open(REPORTS_DIR / "screening_pocket_e8_t1.json") as f:
     screening_map = {x["engine"]: x for x in json.load(f)}
 
 engines_order = ["qv21", "qvw", "vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
@@ -113,7 +117,7 @@ for sp in ("top", "right"):
 # ==========================================
 # Panel C: Paired difference forest plot vs QV2.1 (AUC & EF1%)
 # ==========================================
-paired_df = pd.read_csv("/home/mehmet/projects/bioinformatics/docking/casf2016/reports/screening_pocket_e8_t1_paired.tsv", sep="\t")
+paired_df = pd.read_csv(REPORTS_DIR / "screening_pocket_e8_t1_paired.tsv", sep="\t")
 auc_paired = paired_df[(paired_df["metric"] == "AUC") & (paired_df["arm"] != "qv21")]
 ef1_paired = paired_df[(paired_df["metric"] == "EF1") & (paired_df["arm"] != "qv21")]
 
@@ -152,6 +156,6 @@ axC.legend(frameon=False, fontsize=6.3, loc="upper center", bbox_to_anchor=(0.5,
 for sp in ("top", "right"):
     axC.spines[sp].set_visible(False)
 
-fig.savefig("/home/mehmet/projects/bioinformatics/docking/sharevina_paper/fig_screening.pdf", bbox_inches="tight")
-fig.savefig("/home/mehmet/projects/bioinformatics/docking/sharevina_paper/fig_screening.png", dpi=350, bbox_inches="tight")
+fig.savefig(PAPER_DIR / "fig_screening.pdf", bbox_inches="tight")
+fig.savefig(PAPER_DIR / "fig_screening.png", dpi=350, bbox_inches="tight")
 print("Successfully regenerated fig_screening.pdf and fig_screening.png")

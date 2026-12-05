@@ -1,0 +1,22 @@
+{
+  "state": "done",
+  "engine": "vt_std",
+  "track": "cognate_pocket_e8",
+  "done": 285,
+  "ok": 285,
+  "cached": 0,
+  "ran_this_session": 285,
+  "failed": 0,
+  "total": 285,
+  "pct": 100.0,
+  "mean_core_s": 8.521,
+  "mean_wall_s": 8.546,
+  "mean_prep_s": 0.22,
+  "mean_grid_s": 0.192,
+  "mean_search_s": 8.322,
+  "eta_s": 0.0,
+  "host": "DESKTOP-5NF2QKO",
+  "pid": 3854066,
+  "started_at": "2026-12-03T01:06:31Z",
+  "updated_at": "2026-12-03T01:59:26Z"
+}

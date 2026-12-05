@@ -1,0 +1,22 @@
+{
+  "state": "done",
+  "engine": "qv21",
+  "track": "rep57_blind_e16",
+  "done": 57,
+  "ok": 57,
+  "cached": 0,
+  "ran_this_session": 57,
+  "failed": 0,
+  "total": 57,
+  "pct": 100.0,
+  "mean_core_s": 36.44,
+  "mean_wall_s": 9.392,
+  "mean_prep_s": 3.055,
+  "mean_grid_s": 3.024,
+  "mean_search_s": 6.317,
+  "eta_s": 0.0,
+  "host": "DESKTOP-5NF2QKO",
+  "pid": 10356,
+  "started_at": "2026-12-03T03:45:30Z",
+  "updated_at": "2026-12-03T04:14:42Z"
+}
