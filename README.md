@@ -91,7 +91,7 @@ vinatogether/
     browser_p2p/results/          Live 1→5 device 300-molecule sweep logs & score JSONs
   paper/
     main.tex, numbers.tex         LaTeX manuscript source & measured benchmark macros
-    VinaTogether_paper.pdf        Compiled 11-page manuscript PDF
+    VinaTogether_paper.pdf        Compiled 10-page manuscript PDF
     fig_*.py, fig_*.{pdf,png}     Figure generation scripts & rendered outputs
     schematics/                   Vector schematic source definitions (Fig 1 & Fig 4)
 ```
