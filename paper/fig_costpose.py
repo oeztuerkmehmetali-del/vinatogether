@@ -78,27 +78,31 @@ for sp in ("top", "right"):
     axA.spines[sp].set_visible(False)
 
 # ==========================================
-# Panel B: Pocket accuracy by ligand flexibility
+# Panel B: Pocket accuracy by ligand flexibility (all 6 engines, matching Panel A colors)
 # ==========================================
 x = np.arange(3)
-width = 0.19
+width = 0.132
 b_qv21 = [69.6, 66.4, 35.6]
+b_qvw = [70.4, 63.2, 31.1]
 b_std = [68.7, 64.0, 33.3]
+b_wide = [70.4, 63.2, 31.1]
 b_quick = [67.8, 56.0, 22.2]
 b_wq = [68.7, 59.2, 33.3]
 
 axB.grid(axis="y", color="#EBEEF2", linewidth=0.55, zorder=0)
-axB.bar(x - 1.5 * width, b_qv21, width, label="QV 2.1", color=GREY_MID, zorder=3)
+axB.bar(x - 2.5 * width, b_qv21, width, label="QV 2.1", color=GREY_DARK, zorder=3)
+axB.bar(x - 1.5 * width, b_qvw, width, label="QV-W", color=GREY_MID, zorder=3)
 axB.bar(x - 0.5 * width, b_std, width, label="VT Std", color=BLUE, zorder=3)
-axB.bar(x + 0.5 * width, b_quick, width, label="VT Quick", color=GREEN, zorder=3)
-axB.bar(x + 1.5 * width, b_wq, width, label="VT W-Quick", color=ORANGE, zorder=3)
+axB.bar(x + 0.5 * width, b_wide, width, label="VT Wide", color=PURPLE, zorder=3)
+axB.bar(x + 1.5 * width, b_quick, width, label="VT Quick", color=GREEN, zorder=3)
+axB.bar(x + 2.5 * width, b_wq, width, label="VT W-Quick", color=ORANGE, zorder=3)
 
 axB.set_xticks(x)
 axB.set_xticklabels(["0–4\n(n = 115)", "5–9\n(n = 125)", "10+\n(n = 45)"])
 axB.set_ylabel("Top-1 accuracy (%)")
 axB.set_title("B   Accuracy by rotatable bonds", loc="left", fontweight="bold", fontsize=8.5, pad=8)
-axB.set_ylim(0, 84)
-axB.legend(frameon=False, fontsize=6.2, loc="upper right", handlelength=1.0, handletextpad=0.35, borderpad=0.2)
+axB.set_ylim(0, 94)
+axB.legend(frameon=False, fontsize=5.8, loc="upper right", ncol=2, columnspacing=0.6, handlelength=0.9, handletextpad=0.3, borderpad=0.15)
 for sp in ("top", "right"):
     axB.spines[sp].set_visible(False)
 
