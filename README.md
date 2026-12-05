@@ -32,10 +32,10 @@ Each engine was evaluated head-to-head on identical prepared CASF-2016 inputs, b
 |---|---:|---:|---:|---:|---:|---|
 | **QuickVina 2.1** (baseline) | **62.8%** | 1.00× | 23.2% | 7.89 | **35.6%** | Reference pocket baseline |
 | **QuickVina-W** (baseline) | 61.1% | 0.57× | **29.1%** | **8.19** | 31.1% | Reference blind baseline |
-| **VinaTogether Standard** | 61.1% | 1.67× | 25.6% | 7.94 | 33.3% | Drop-in full-budget pocket search at 1.7× speed |
-| **VinaTogether Wide** | 61.1% | 1.28× | **29.1%** | **8.19** | 31.1% | Bit-for-bit QuickVina-W parity at 1.7–2.3× speed |
-| **VinaTogether Wide-Quick** | 58.9% | 3.60× | 18.6% | 7.37 | 33.3% | **Best screening sweet spot:** 3.6–3.9× faster, protects flexible ligands & top-1% hits |
-| **VinaTogether Quick** | 55.4% | **4.40×** | 20.0% | 6.34 | 22.2% | Maximum throughput (4.4–4.5×) for rigid/moderate libraries |
+| **VinaTogether Standard** (ours) | 61.1% | 1.67× | 25.6% | 7.94 | 33.3% | Drop-in full-budget pocket search at 1.7× speed |
+| **VinaTogether Wide** (ours) | 61.1% | 1.28× | **29.1%** | **8.19** | 31.1% | Bit-for-bit QuickVina-W parity at 1.7–2.3× speed |
+| **VinaTogether Wide-Quick** (ours) | 58.9% | 3.60× | 18.6% | 7.37 | 33.3% | **Best screening sweet spot:** 3.6–3.9× faster, protects flexible ligands & top-1% hits |
+| **VinaTogether Quick** (ours) | 55.4% | **4.40×** | 20.0% | 6.34 | 22.2% | Maximum throughput (4.4–4.5×) for rigid/moderate libraries |
 
 *External published CASF-2016 de novo docking baselines:* Bare AutoDock Vina `EF₁% = 7.70` (Su et al., 2019), `52.3%` pocket Top-1 (Cai et al., 2024, RDKit 3D), `34–47%` blind Top-1 (Che & Zhang, 2025, monomer chains, exh 8–64); SMINA `47.3%`, QuickVina 2.1 `35.8%`, QuickVina-W `35.5%` (Lacour et al., 2026, single SMILES-rebuilt conformers).
 
