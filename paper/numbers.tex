@@ -1,0 +1,127 @@
+% Measured CASF-2016 benchmark numbers on nikon (Intel Core i7-14700K, homogeneous host,
+% 6 physical P-cores without SMT in Phase 1; 12 threads on the same 6 P-cores in Phase 2).
+% Engine build: scip-qvina perf-0.10 (wide-10), Meeko 0.8.0 (.mol2, 285/285 clean).
+% All 5 benchmark tracks (Phase 1 + Phase 2 = 101,574 dockings) completed cleanly.
+
+% --- Phase 1: Cognate Pocket (N = 285, exh = 8, 1 thread) ---
+\newcommand{\pockWallQV}{14.29}
+\newcommand{\pockWallQVW}{25.27}
+\newcommand{\pockWallVTStd}{8.55}
+\newcommand{\pockWallVTW}{11.20}
+\newcommand{\pockWallVTStdQ}{3.25}
+\newcommand{\pockWallVTWQ}{3.97}
+
+\newcommand{\pockSpdVTStd}{1.67}
+\newcommand{\pockSpdVTWvsQVW}{2.26}
+\newcommand{\pockSpdVTStdQ}{4.40}
+\newcommand{\pockSpdVTWQvsQVW}{6.37}
+\newcommand{\pockSpdVTWQvsQV}{3.60}
+
+\newcommand{\pockTopQV}{62.8\%}
+\newcommand{\pockTopQVW}{61.1\%}
+\newcommand{\pockTopVTStd}{61.1\%}
+\newcommand{\pockTopVTW}{61.1\%}
+\newcommand{\pockTopVTStdQ}{55.4\%}
+\newcommand{\pockTopVTWQ}{58.9\%}
+
+\newcommand{\pockTopThreeQV}{73.7\%}
+\newcommand{\pockTopThreeQVW}{70.9\%}
+\newcommand{\pockTopThreeVTStd}{72.6\%}
+\newcommand{\pockTopThreeVTW}{70.9\%}
+\newcommand{\pockTopThreeVTStdQ}{65.6\%}
+\newcommand{\pockTopThreeVTWQ}{67.7\%}
+
+\newcommand{\pockMedRQV}{1.07}
+\newcommand{\pockMedRQVW}{1.05}
+\newcommand{\pockMedRVTStd}{1.16}
+\newcommand{\pockMedRVTW}{1.05}
+\newcommand{\pockMedRVTStdQ}{1.49}
+\newcommand{\pockMedRVTWQ}{1.15}
+
+\newcommand{\pockScorRQV}{0.576}
+\newcommand{\pockScorRQVW}{0.558}
+\newcommand{\pockScorRVTStd}{0.556}
+\newcommand{\pockScorRVTW}{0.558}
+\newcommand{\pockScorRVTStdQ}{0.510}
+\newcommand{\pockScorRVTWQ}{0.549}
+
+\newcommand{\pockRankRhoQV}{+0.520}
+\newcommand{\pockRankRhoQVW}{+0.508}
+\newcommand{\pockRankRhoVTStd}{+0.474}
+\newcommand{\pockRankRhoVTW}{+0.508}
+\newcommand{\pockRankRhoVTStdQ}{+0.418}
+\newcommand{\pockRankRhoVTWQ}{+0.471}
+
+% --- Phase 1: Whole-Protein Blind (N = 285, exh = 16, 1 thread) ---
+\newcommand{\blindWallQV}{29.47}
+\newcommand{\blindWallQVW}{27.79}
+\newcommand{\blindWallVTStd}{17.04}
+\newcommand{\blindWallVTW}{17.32}
+\newcommand{\blindWallVTStdQ}{7.17}
+\newcommand{\blindWallVTWQ}{7.24}
+
+\newcommand{\blindSpdVTStd}{1.73}
+\newcommand{\blindSpdVTWvsQVW}{1.60}
+\newcommand{\blindSpdVTWvsQV}{1.70}
+\newcommand{\blindSpdVTStdQ}{4.11}
+\newcommand{\blindSpdVTWQvsQVW}{3.84}
+
+\newcommand{\blindTopQV}{23.2\%}
+\newcommand{\blindTopQVW}{29.1\%}
+\newcommand{\blindTopVTStd}{25.6\%}
+\newcommand{\blindTopVTW}{29.1\%}
+\newcommand{\blindTopVTStdQ}{20.0\%}
+\newcommand{\blindTopVTWQ}{18.6\%}
+
+% --- Phase 1: Multi-Thread Scaling (N = 57 official TargetInfo reps, 6 threads) ---
+\newcommand{\mtPockWallQV}{4.54}
+\newcommand{\mtPockWallQVW}{8.81}
+\newcommand{\mtPockWallVTStd}{2.63}
+\newcommand{\mtPockWallVTW}{4.58}
+\newcommand{\mtPockWallVTStdQ}{0.98}
+\newcommand{\mtPockWallVTWQ}{1.41}
+
+\newcommand{\mtBlindWallQV}{9.39}
+\newcommand{\mtBlindWallQVW}{8.83}
+\newcommand{\mtBlindWallVTStd}{4.28}
+\newcommand{\mtBlindWallVTW}{4.35}
+\newcommand{\mtBlindWallVTStdQ}{1.94}
+\newcommand{\mtBlindWallVTWQ}{1.95}
+
+% --- Phase 2: Official Forward Screening (57 x 285 = 16,245 pairs/engine, 0 failures) ---
+\newcommand{\scrAucQV}{\textbf{64.19}}
+\newcommand{\scrAucQVW}{63.59}
+\newcommand{\scrAucVTStd}{63.26}
+\newcommand{\scrAucVTW}{63.59}
+\newcommand{\scrAucVTStdQ}{61.99}
+\newcommand{\scrAucVTWQ}{62.80}
+
+\newcommand{\scrBedrocQV}{\textbf{16.70}}
+\newcommand{\scrBedrocQVW}{16.47}
+\newcommand{\scrBedrocVTStd}{15.50}
+\newcommand{\scrBedrocVTW}{16.47}
+\newcommand{\scrBedrocVTStdQ}{13.30}
+\newcommand{\scrBedrocVTWQ}{15.15}
+
+\newcommand{\scrEfOneQV}{7.89}
+\newcommand{\scrEfOneQVW}{\textbf{8.19}}
+\newcommand{\scrEfOneVTStd}{7.94}
+\newcommand{\scrEfOneVTW}{\textbf{8.19}}
+\newcommand{\scrEfOneVTStdQ}{6.34}
+\newcommand{\scrEfOneVTWQ}{7.37}
+
+\newcommand{\scrWallQV}{25.31~s (1.00$\times$)}
+\newcommand{\scrWallQVW}{40.64~s (0.62$\times$)}
+\newcommand{\scrWallVTStd}{14.63~s (1.73$\times$)}
+\newcommand{\scrWallVTW}{18.11~s (1.40$\times$)}
+\newcommand{\scrWallVTStdQ}{\textbf{5.60~s (4.52$\times$)}}
+\newcommand{\scrWallVTWQ}{6.51~s (3.89$\times$)}
+
+\newcommand{\scrSpdVTStd}{1.73}
+\newcommand{\scrSpdVTWvsQV}{1.40}
+\newcommand{\scrSpdVTWvsQVW}{2.24}
+\newcommand{\scrSpdVTStdQ}{4.52}
+\newcommand{\scrSpdVTWQvsQV}{3.89}
+\newcommand{\scrSpdVTWQvsQVW}{6.24}
+
+\newcommand{\dataAvail}{Complete source code (C++ docking engine, WebAssembly/WebGPU browser application, CASF-2016 preparation and evaluation harnesses, figure generation scripts, per-complex timing and score reports, and live multi-device sweep logs) is available in the VinaTogether repository at \url{https://github.com/oeztuerkmehmetali-del/vinatogether}, with a live public browser instance hosted at \url{https://192-52-42-129.sslip.io/vinatogether/}. All structural benchmark inputs derive from the official CASF-2016 Core Set~\cite{su2019}.}

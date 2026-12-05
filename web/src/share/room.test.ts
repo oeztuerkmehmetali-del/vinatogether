@@ -1,0 +1,66 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fetchTurn, perPeer, turnFromEnv } from './room';
+
+const reply = (body: unknown, ok = true) => (async () => ({ ok, json: async () => body })) as unknown as typeof fetch;
+const s = { urls: 'turn:t.example:3478', username: 'u', credential: 'p' };
+
+describe('fetchTurn', () => {
+  it('accepts a bare list (Metered) and an iceServers object (Cloudflare)', async () => {
+    expect(await fetchTurn('https://e', reply([s]))).toEqual([s]);
+    expect(await fetchTurn('https://e', reply({ iceServers: s }))).toEqual([s]);
+  });
+  it('falls back (undefined) on no url, HTTP error, network error or empty answer', async () => {
+    expect(await fetchTurn(undefined, reply([s]))).toBeUndefined();
+    expect(await fetchTurn('https://e', reply([s], false))).toBeUndefined();
+    expect(await fetchTurn('https://e', (async () => { throw new Error('offline'); }) as typeof fetch)).toBeUndefined();
+    expect(await fetchTurn('https://e', reply({}))).toBeUndefined();
+    expect(await fetchTurn('https://e', reply([{ urls: 'turn:t.example:3478' }]))).toBeUndefined();
+    expect(await fetchTurn('https://e', reply([{ urls: 'stun:s.example' }, { urls: 'turns:t.example', username: 'u' }, s])))
+      .toEqual([{ urls: 'stun:s.example' }, s]);
+  });
+});
+
+describe('fetchTurn timeout', () => {
+  it('aborts a request that hangs for 5 s, and leaves no timer after a fast reply', async () => {
+    vi.useFakeTimers();
+    try {
+      const hang = ((_u: string, init: RequestInit) => new Promise((_, rej) => init.signal!.addEventListener('abort', () => rej(new Error('aborted'))))) as unknown as typeof fetch;
+      const slow = fetchTurn('https://e', hang);
+      await vi.advanceTimersByTimeAsync(4999);
+      expect(vi.getTimerCount()).toBe(1);
+      await vi.advanceTimersByTimeAsync(2);
+      expect(await slow).toBeUndefined();
+      expect(await fetchTurn('https://e', reply([s]))).toEqual([s]);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+});
+
+describe('turnFromEnv', () => {
+  it('is off when no TURN url is baked in', () => {
+    expect(turnFromEnv({})).toBeUndefined();
+    expect(turnFromEnv({ VITE_TURN_URLS: ' , ' })).toBeUndefined();
+    expect(turnFromEnv({ VITE_TURN_URLS: 'turn:a.example:3478', VITE_TURN_USERNAME: 'u' })).toBeUndefined();
+  });
+  it('splits a comma list and carries the credentials', () => {
+    expect(turnFromEnv({ VITE_TURN_URLS: 'turn:a.example:3478, turns:a.example:443', VITE_TURN_USERNAME: 'u', VITE_TURN_CREDENTIAL: 'p' }))
+      .toEqual([{ urls: ['turn:a.example:3478', 'turns:a.example:443'], username: 'u', credential: 'p' }]);
+  });
+});
+
+describe('perPeer', () => {
+  it('keeps at most `limit` sends on the way per peer, sends the rest in order, and drops what waits for a peer that left', async () => {
+    const sent: string[] = [], open: (() => void)[] = [];
+    const out = perPeer<number>((to, m) => new Promise<void>((r) => { sent.push(`${to}${m}`); open.push(r); }), 2);
+    for (const m of [1, 2, 3, 4]) out.send('a', m);
+    out.send('b', 1);
+    expect(sent).toEqual(['a1', 'a2', 'b1']); // a is full, b has its own line
+    open[0]();
+    await Promise.resolve();
+    expect(sent).toEqual(['a1', 'a2', 'b1', 'a3']);
+    out.drop('a');
+    open[1]();
+    await Promise.resolve();
+    expect(sent).toHaveLength(4); // a4 was waiting when a left
+  });
+});

@@ -1,1 +1,0 @@
-../../webdock/docs/scaling-2026-12-01/series_win.mjs

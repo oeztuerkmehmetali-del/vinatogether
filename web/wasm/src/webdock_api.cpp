@@ -1,0 +1,474 @@
+// webdock: C API around the scip-qvina (QuickVina 2 fork, Apache-2.0) search core.
+// Inputs are plain arrays (GridSet maps, ligand atoms/bonds), never files. There is no receptor: the
+// intermolecular term comes only from the interpolated maps, also in the refinement step and the final
+// re-scoring (the original uses exact receptor-atom sums there; see wasm/README).
+#include <atomic>
+#include <cstdio>
+#include <cmath>
+#include <cstring>
+#include <memory>
+#include <sstream>
+#include <thread>
+
+#include "cache.h"
+#include "curl.h"
+#include "terms.h"
+#include "coords.h"
+#include "current_weights.h"
+#include "everything.h"
+#include "parallel_mc.h"
+#include "parse_error.h"
+#include "parse_pdbqt.h"
+#include "precalculate.h"
+#include "quasi_newton.h"
+#include "weighted_terms.h"
+
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+#define WD_THREADS 0
+#else
+#define WD_THREADS 1
+#endif
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#define WD_API extern "C" EMSCRIPTEN_KEEPALIVE
+#else
+#define WD_API extern "C"
+#endif
+
+namespace {
+
+const char* const XS_NAMES[XS_TYPE_SIZE] = {"C_H", "C_P", "N_P", "N_D", "N_A", "N_DA", "O_P", "O_D", "O_A",
+	"O_DA", "S_P", "P_P", "F_H", "Cl_H", "Br_H", "I_H", "Met_D"};
+
+struct counter : incrementable {
+	std::atomic<unsigned long> n{0};
+	void operator++() override { n.fetch_add(1, std::memory_order_relaxed); }
+};
+
+// Exact direct-sum inter energy over receptor atoms: the same table lookup (precalculate::eval_fast) and
+// per-atom soft cap (curl) as qvina's naive_non_cache, so it is not subject to grid interpolation error.
+struct exact_igrid : igrid {
+	std::vector<vec> xyz;
+	std::vector<sz> types;
+	const precalculate* p = nullptr;
+	fl eval(const model& m, fl v) const override { return m.eval_inter_exact(xyz, types, *p, v); }
+	fl eval_deriv(model&, fl) const override { throw std::runtime_error("exact_igrid has no derivatives"); }
+};
+
+struct job {
+	exact_igrid* ex = nullptr; // borrowed from persistent S_ex when set
+	everything* t = nullptr;   // borrowed from module singleton S_t
+	weighted_terms* wt = nullptr;
+	precalculate* prec = nullptr;
+	cache* ig = nullptr;       // borrowed from persistent S_ig
+	std::unique_ptr<model> mp;
+	parallel_mc par;
+	std::unique_ptr<GlobalOctree> octree;
+	bool wide_mode = false;
+	std::vector<std::unique_ptr<mc_task> > tasks;
+	std::vector<int> order; // order[new index in the synthesized PDBQT] = original atom index
+	std::vector<int> pos;   // pos[original atom index] = new index
+	vec corner1, corner2;
+	sz num_modes = 9;
+	counter progress;
+	unsigned long total_steps = 1;
+	std::atomic<size_t> next{0};
+	std::atomic<int32_t> done{0};
+	std::vector<std::thread> pool;
+	bool async = false;
+};
+
+std::unique_ptr<everything> S_t;
+std::unique_ptr<weighted_terms> S_wt;
+std::unique_ptr<precalculate> S_prec;
+std::unique_ptr<cache> S_ig;
+grid_dims S_gd;
+bool S_has_gd = false;
+std::unique_ptr<exact_igrid> S_ex;
+
+void ensure_prec() {
+	if(S_prec) return;
+	flv weights = {-0.035579, -0.005156, 0.840245, -0.035069, -0.587439, 5 * 0.05846 / 0.1 - 1};
+	S_t.reset(new everything);
+	S_wt.reset(new weighted_terms(S_t.get(), weights));
+	S_prec.reset(new precalculate(*S_wt));
+}
+
+std::unique_ptr<job> J;
+std::string last_error;
+
+int fail(const std::string& msg) { last_error = msg; return -1; }
+
+// Synthesizes the PDBQT torsion tree from the flat ligand arrays: bond k rotates the atom set moves[k];
+// nested sets are child branches. Throws std::runtime_error on a malformed tree.
+std::string build_pdbqt(int natoms, const double* xyzq, const std::vector<std::string>& ad, int nb, const int* bonds,
+		const int* off, const int* moves, std::vector<int>& order, std::vector<int>& pos) {
+	std::vector<std::vector<char> > in(nb, std::vector<char>(natoms, 0));
+	std::vector<int> size(nb, 0);
+	for(int k = 0; k < nb; ++k) {
+		for(int i = off[k]; i < off[k + 1]; ++i) {
+			if(moves[i] < 0 || moves[i] >= natoms) throw std::runtime_error("bond moves index out of range");
+			in[k][moves[i]] = 1;
+		}
+		size[k] = off[k + 1] - off[k];
+		if(bonds[2*k] < 0 || bonds[2*k] >= natoms || bonds[2*k + 1] < 0 || bonds[2*k + 1] >= natoms || !in[k][bonds[2*k + 1]] || in[k][bonds[2*k]])
+			throw std::runtime_error("bond axis inconsistent with its moving set");
+	}
+	std::vector<int> parent(nb, -1);
+	for(int k = 0; k < nb; ++k)
+		for(int j = 0; j < nb; ++j) {
+			if(j == k || size[j] <= size[k]) continue;
+			bool sub = true;
+			for(int i = off[k]; i < off[k + 1] && sub; ++i) sub = in[j][moves[i]];
+			if(sub && (parent[k] < 0 || size[j] < size[parent[k]])) parent[k] = j;
+		}
+	std::vector<std::vector<int> > children(nb);
+	std::vector<int> top;
+	for(int k = 0; k < nb; ++k) (parent[k] < 0 ? top : children[parent[k]]).push_back(k);
+	std::vector<char> owned(natoms, 0); // claimed by a branch
+	std::vector<int> own_root;
+	order.clear();
+	std::vector<std::vector<int> > own(nb);
+	for(int k = 0; k < nb; ++k) {
+		own[k].push_back(bonds[2*k + 1]); // the axis atom comes first
+		for(int i = off[k]; i < off[k + 1]; ++i) {
+			int a = moves[i];
+			if(a == bonds[2*k + 1]) continue;
+			bool deeper = false;
+			for(int c : children[k]) deeper = deeper || in[c][a];
+			if(!deeper) own[k].push_back(a);
+		}
+		std::sort(own[k].begin() + 1, own[k].end());
+	}
+	std::vector<char> anymoved(natoms, 0);
+	for(int k = 0; k < nb; ++k) for(int i = off[k]; i < off[k + 1]; ++i) anymoved[moves[i]] = 1;
+	for(int a = 0; a < natoms; ++a) if(!anymoved[a]) own_root.push_back(a);
+	if(own_root.empty()) throw std::runtime_error("ligand has no root atoms");
+
+	std::vector<int> ser(natoms, -1);
+	auto layout = [&](auto&& self, int k) -> void {
+		for(int a : own[k]) { ser[a] = int(order.size()) + 1; order.push_back(a); }
+		for(int c : children[k]) self(self, c);
+	};
+	for(int a : own_root) { ser[a] = int(order.size()) + 1; order.push_back(a); }
+	for(int k : top) layout(layout, k);
+	if(int(order.size()) != natoms) throw std::runtime_error("torsion tree does not cover every atom exactly once");
+
+	std::ostringstream out;
+	auto atom_line = [&](int a) {
+		char buf[128];
+		std::snprintf(buf, sizeof buf, "ATOM  %5d %-4s %3s %c%4d    %8.3f%8.3f%8.3f%6.2f%6.2f    %+6.3f %-2s\n", ser[a], ad[a].c_str(),
+			"LIG", 'A', 1, xyzq[4*a], xyzq[4*a + 1], xyzq[4*a + 2], 1.0, 0.0, xyzq[4*a + 3], ad[a].c_str());
+		out << buf;
+	};
+	auto emit = [&](auto&& self, int k) -> void {
+		char buf[40];
+		std::snprintf(buf, sizeof buf, "BRANCH %4d %4d\n", ser[bonds[2*k]], ser[bonds[2*k + 1]]);
+		out << buf;
+		for(int a : own[k]) atom_line(a);
+		for(int c : children[k]) self(self, c);
+		std::snprintf(buf, sizeof buf, "ENDBRANCH %4d %4d\n", ser[bonds[2*k]], ser[bonds[2*k + 1]]);
+		out << buf;
+	};
+	out << "ROOT\n";
+	for(int a : own_root) atom_line(a);
+	out << "ENDROOT\n";
+	for(int k : top) emit(emit, k);
+	out << "TORSDOF " << nb << "\n";
+	pos.assign(natoms, 0);
+	for(int i = 0; i < natoms; ++i) pos[order[i]] = i;
+	return out.str();
+}
+
+void refine_structure(model& m, const precalculate& prec, cache& ig, output_type& out, const vec& cap, sz max_steps, bool use_tried = true) {
+	change g(m.get_size());
+	quasi_newton qn;
+	qn.max_steps = max_steps;
+	const fl slope_orig = ig.slope;
+	VINA_FOR(p, 5) {
+		ig.slope = 100 * std::pow(10.0, 2.0*p);
+		qn(m, prec, ig, out, g, cap, NULL, false, use_tried);
+		m.set(out.c);
+		if(ig.within(m)) break;
+	}
+	out.coords = m.get_heavy_atom_movable_coords();
+	if(!ig.within(m)) out.e = max_fl;
+	ig.slope = slope_orig;
+}
+
+void run_chain(size_t i) {
+	J->par.run_task(*J->tasks[i], *J->prec, *J->ig, J->corner1, J->corner2, &J->progress, J->octree.get());
+	const int32_t d = J->done.fetch_add(1, std::memory_order_release) + 1;
+#if defined(__EMSCRIPTEN_PTHREADS__)
+	if(size_t(d) >= J->tasks.size())
+		__builtin_wasm_memory_atomic_notify(reinterpret_cast<int*>(&J->done), 1);
+#else
+	(void)d;
+#endif
+}
+
+void worker() {
+	for(size_t i; (i = J->next.fetch_add(1)) < J->tasks.size();) run_chain(i);
+}
+
+int load_grids(const double* origin, double spacing, const int* dims, int ntypes, const char* type_names, const float* maps, bool reset_if_diff) {
+	grid_dims gd;
+	for(int i = 0; i < 3; ++i) {
+		if(dims[i] < 2 || !(spacing > 0)) return fail("grid needs >= 2 points per axis and spacing > 0");
+		gd[i].n = sz(dims[i] - 1);
+		gd[i].begin = origin[i];
+		gd[i].end = origin[i] + spacing * gd[i].n;
+	}
+	bool same = S_has_gd && S_ig;
+	if(same) {
+		for(int i = 0; i < 3; ++i)
+			if(S_gd[i].n != gd[i].n || S_gd[i].begin != gd[i].begin || S_gd[i].end != gd[i].end) { same = false; break; }
+	}
+	if(!same || !reset_if_diff) {
+		if(!same) {
+			S_ig.reset(new cache(gd, 1e6, atom_type::XS));
+			S_gd = gd;
+			S_has_gd = true;
+		}
+	}
+	S_ig->slope = 1e6;
+	if(maps && ntypes > 0) {
+		const size_t npts = size_t(dims[0]) * dims[1] * dims[2];
+		std::istringstream names(type_names);
+		std::string nm;
+		for(int i = 0; i < ntypes && std::getline(names, nm, '\n'); ++i) {
+			int t = -1;
+			for(int x = 0; x < int(XS_TYPE_SIZE); ++x) if(nm == XS_NAMES[x]) t = x;
+			if(t < 0) return fail("unknown grid type name: " + nm);
+			S_ig->set_map(t, maps + size_t(i) * npts);
+		}
+	}
+	return 0;
+}
+
+} // namespace
+
+WD_API const char* wd_error() { return last_error.c_str(); }
+
+// Persistent receptor grid upload: preserves already-loaded atom-type maps for the same box geometry,
+// so multi-ligand screening uploads each XS map once instead of copying 5-280 MB per ligand.
+WD_API int wd_set_grids(const double* origin, double spacing, const int* dims, int ntypes, const char* type_names, const float* maps) {
+	try {
+		return load_grids(origin, spacing, dims, ntypes, type_names, maps, true);
+	}
+	catch(const std::exception& e) { return fail(e.what()); }
+}
+
+// Address of the current job's atomic int32 `done` counter (for JS Atomics.waitAsync wakeup).
+WD_API int* wd_done_ptr() { return J ? reinterpret_cast<int*>(&J->done) : nullptr; }
+
+// origin[3] A, spacing A, dims[3] points per axis, type_names '\n'-separated XS names (one per map),
+// maps = ntypes * dims0*dims1*dims2 f32 (or NULL to reuse persistent grids from wd_set_grids),
+// xyzq = natoms * {x,y,z,charge}, ad_types '\n'-separated AutoDock names,
+// bonds = nb * {a,b}, moves_off nb+1 offsets into moves. Returns 0, or -1 and wd_error().
+WD_API int wd_begin(const double* origin, double spacing, const int* dims, int ntypes, const char* type_names, const float* maps,
+		int natoms, const double* xyzq, const char* ad_types, int nb, const int* bonds, const int* moves_off, const int* moves,
+		int exhaustiveness, int seed, int num_modes, double quick_share, int wide_mode) {
+	try {
+		ensure_prec();
+		J.reset(new job);
+		if(natoms < 1 || exhaustiveness < 1 || num_modes < 1) return fail("natoms, exhaustiveness and numModes must be >= 1");
+		if(load_grids(origin, spacing, dims, ntypes, type_names, maps, true) != 0) return -1;
+		J->corner1 = vec(S_gd[0].begin, S_gd[1].begin, S_gd[2].begin);
+		J->corner2 = vec(S_gd[0].end, S_gd[1].end, S_gd[2].end);
+		J->ig = S_ig.get();
+		J->t = S_t.get();
+		J->wt = S_wt.get();
+		J->prec = S_prec.get();
+		J->ex = S_ex.get();
+		std::vector<std::string> ad;
+		std::string nm;
+		std::istringstream adn(ad_types);
+		while(std::getline(adn, nm, '\n')) ad.push_back(nm);
+		if(int(ad.size()) != natoms) return fail("ad_types count != natoms");
+		std::istringstream pdbqt(build_pdbqt(natoms, xyzq, ad, nb, bonds, moves_off, moves, J->order, J->pos));
+		J->mp.reset(new model(parse_ligand_buffer(pdbqt.str())));
+		(*J->mp).set((*J->mp).get_initial_conf()); // coords = the parsed ones
+		// The PDBQT parser reorders atoms (branch atoms follow their parent atom), so the layout order from
+		// build_pdbqt is not the model order. Recover the true mapping from the (3-decimal) coordinates.
+		{
+			const sz nm = (*J->mp).num_movable_atoms();
+			if(int(nm) != natoms) return fail("parsed ligand has a different atom count");
+			vecv pc = (*J->mp).get_ligand_coords();
+			std::vector<char> used(natoms, 0);
+			for(int i = 0; i < natoms; ++i) {
+				int hit = -1;
+				for(int a = 0; a < natoms; ++a) {
+					if(used[a]) continue;
+					if(std::abs(pc[i][0] - xyzq[4*a]) < 6e-4 && std::abs(pc[i][1] - xyzq[4*a + 1]) < 6e-4 && std::abs(pc[i][2] - xyzq[4*a + 2]) < 6e-4) { hit = a; break; }
+				}
+				if(hit < 0) return fail("could not map parsed ligand atoms to the input (duplicate or unmatched coordinates)");
+				used[hit] = 1; J->order[i] = hit; J->pos[hit] = i;
+			}
+		}
+		VINA_CHECK(int((*J->mp).num_movable_atoms()) == natoms);
+		for(sz i = 0; i < (*J->mp).num_movable_atoms(); ++i) { // every heavy atom needs its map
+			const sz t = (*J->mp).movable_atom(i).get(atom_type::XS);
+			if(t < XS_TYPE_SIZE && !J->ig->has_map(t))
+				return fail(std::string("grid has no map for ligand atom type ") + XS_NAMES[t] + " (atom " + std::to_string(J->pos.empty() ? 0 : J->order[i]) + ")");
+		}
+		// precalculate/weighted_terms are module-level singletons (initialized by ensure_prec)
+		sz heuristic = (*J->mp).num_movable_atoms() + 10 * (*J->mp).get_size().num_degrees_of_freedom();
+		J->par.mc.num_steps = unsigned(70 * 3 * (50 + heuristic) / 2);
+		J->par.mc.ssd_par.evals = unsigned((25 + (*J->mp).num_movable_atoms()) / 3);
+		J->par.mc.min_rmsd = 1.0;
+		J->par.mc.num_saved_mins = 20;
+		J->par.mc.hunt_cap = vec(10, 10, 10);
+		// quick version: stop a chain after quick_share * its own step budget without a new best (0 = off = qvina as-is)
+		J->par.mc.early_stop_steps = quick_share > 0 ? unsigned(std::max(1.0, quick_share * J->par.mc.num_steps)) : 0;
+		J->wide_mode = wide_mode != 0;
+		J->par.num_tasks = exhaustiveness;
+		J->num_modes = num_modes;
+		J->total_steps = (unsigned long)(J->par.mc.num_steps) * exhaustiveness;
+		rng master(static_cast<rng::result_type>(seed));
+		J->tasks = J->par.make_tasks((*J->mp), master);
+		return 0;
+	}
+	catch(const std::exception& e) { return fail(e.what()); }
+	catch(const parse_error& e) { return fail("internal PDBQT: line " + std::to_string(e.line) + ": " + e.reason); }
+	catch(const internal_error& e) { return fail(std::string("internal error ") + e.file + ":" + std::to_string(e.line)); }
+}
+
+// Optional receptor atoms (xyz 3*n f32, types = index into '\n'-separated type_names, 255 = unscored) for exact
+// rescoring in wd_score_pose and wd_finish. Persists across ligands; pass n < 0 to clear. Returns 0 or -1.
+WD_API int wd_set_receptor(const float* xyz, const unsigned char* types, int n, const char* type_names) {
+	try {
+		ensure_prec();
+		if(n < 0) {
+			S_ex.reset();
+			if(J) J->ex = nullptr;
+			return 0;
+		}
+		std::vector<sz> map;
+		std::istringstream names(type_names);
+		std::string nm;
+		while(std::getline(names, nm, '\n')) {
+			sz t = XS_TYPE_SIZE;
+			for(int x = 0; x < int(XS_TYPE_SIZE); ++x) if(nm == XS_NAMES[x]) t = x;
+			map.push_back(t);
+		}
+		S_ex.reset(new exact_igrid);
+		S_ex->p = S_prec.get();
+		S_ex->xyz.reserve(size_t(n));
+		S_ex->types.reserve(size_t(n));
+		for(int i = 0; i < n; ++i) {
+			S_ex->xyz.push_back(vec(xyz[3*i], xyz[3*i + 1], xyz[3*i + 2]));
+			S_ex->types.push_back(types[i] < map.size() ? map[types[i]] : XS_TYPE_SIZE);
+		}
+		if(J) J->ex = S_ex.get();
+		return 0;
+	}
+	catch(const std::exception& e) { return fail(e.what()); }
+}
+
+// Intramolecular ligand pair energy (qvina's eval_intramolecular terms, curled) of coordinates in original atom order.
+WD_API double wd_intra(const float* coords) {
+	try {
+		vecv c(J->pos.size());
+		for(size_t i = 0; i < c.size(); ++i) { const int o = J->order[i]; c[i] = vec(coords[3*o], coords[3*o + 1], coords[3*o + 2]); }
+		(*J->mp).set_ligand_coords(c);
+		return (*J->mp).intra_of_coords(*J->prec, vec(1000, 1000, 1000));
+	}
+	catch(...) { last_error = "intra failed"; return 1e30; }
+}
+
+// Score of the coordinates (3*natoms, original atom order) as given: sum of map values, divided by the
+// rotatable-bond term, the same quantity as vina --score_only without a receptor.
+WD_API double wd_score_pose(const float* coords) {
+	try {
+		vecv c(J->pos.size());
+		for(size_t i = 0; i < c.size(); ++i) {
+			const int o = J->order[i];
+			c[i] = vec(coords[3*o], coords[3*o + 1], coords[3*o + 2]);
+		}
+		(*J->mp).set_ligand_coords(c);
+		const fl e = J->ex ? J->ex->eval((*J->mp), 1000) : J->ig->eval((*J->mp), 1000);
+		return J->wt->conf_independent((*J->mp), e); // inter terms with exact Vina num_tors divisor, matching qvina --score_only
+	}
+	catch(...) { last_error = "scoring failed"; return 1e30; }
+}
+
+// Starts the chains on `threads` std::threads and returns at once (pthread builds). With threads <= 1 or
+// without pthreads nothing starts; wd_pump then runs one chain per call on the calling thread.
+WD_API int wd_start(int threads) {
+	J->async = WD_THREADS && threads > 1;
+	if(J->wide_mode) {
+		const vec center = fl(0.5) * (J->corner1 + J->corner2);
+		const vec span = J->corner2 - J->corner1;
+		J->octree.reset(new GlobalOctree(
+			Vec3(float(center[0]), float(center[1]), float(center[2])),
+			Vec3(float(span[0]),   float(span[1]),   float(span[2])),
+			J->async));
+	}
+	if(!J->async) return 0;
+	const size_t n = std::min<size_t>(size_t(threads), J->tasks.size());
+	for(size_t i = 0; i < n; ++i) J->pool.emplace_back(worker);
+	return 0;
+}
+
+WD_API int wd_pump() {
+	if(!J->async) {
+		const size_t i = J->next.fetch_add(1);
+		if(i < J->tasks.size()) run_chain(i);
+	}
+	return int(J->done.load());
+}
+
+WD_API double wd_progress() {
+	const double steps = double(J->progress.n.load(std::memory_order_relaxed)) / double(J->total_steps);
+	const double chains = double(J->done.load()) / double(J->tasks.size()); // early-stopped chains never fill the step count
+	return (std::min)(1.0, (std::max)(steps, chains));
+}
+
+// Joins, merges, refines. Writes coords (npose * 3 * natoms f32, original atom order) and per pose
+// {affinity, rmsd l.b., rmsd u.b.}; returns the pose count or -1.
+WD_API int wd_finish(float* coords_out, double* stats_out) {
+	try {
+		for(auto& th : J->pool) th.join();
+		J->pool.clear();
+		const precalculate& prec = *J->prec;
+		const vec authentic_v(1000, 1000, 1000);
+		model& m = (*J->mp);
+		output_container out_cont;
+		J->par.merge(J->tasks, out_cont);
+		VINA_FOR_IN(i, out_cont)
+			refine_structure(m, prec, *J->ig, out_cont[i], authentic_v, J->par.mc.ssd_par.evals, !J->wide_mode);
+		if(out_cont.empty()) return 0;
+		out_cont.sort();
+		const fl best_intra = m.eval_intramolecular(prec, authentic_v, out_cont[0].c);
+		VINA_FOR_IN(i, out_cont)
+			if(not_max(out_cont[i].e))
+				out_cont[i].e = m.eval_adjusted(*J->wt, prec, J->ex ? static_cast<const igrid&>(*J->ex) : static_cast<const igrid&>(*J->ig), authentic_v, out_cont[i].c, best_intra);
+		out_cont.sort();
+		output_container uniq;
+		VINA_FOR_IN(i, out_cont) add_to_output_container(uniq, out_cont[i], 1, out_cont.size());
+		model best = m;
+		best.set(uniq.front().c);
+		const sz natoms = J->pos.size();
+		int count = 0;
+		VINA_FOR_IN(i, uniq) {
+			if(count >= int(J->num_modes) || !not_max(uniq[i].e) || uniq[i].e > uniq[0].e + 3.0) break;
+			m.set(uniq[i].c);
+			stats_out[3*count] = uniq[i].e;
+			stats_out[3*count + 1] = m.rmsd_lower_bound(best);
+			stats_out[3*count + 2] = m.rmsd_upper_bound(best);
+			const vecv lc = m.get_ligand_coords();
+			for(sz a = 0; a < natoms; ++a) {
+				const vec& p = lc[J->pos[a]];
+				for(int d = 0; d < 3; ++d) coords_out[size_t(count) * 3 * natoms + 3*a + d] = float(p[d]);
+			}
+			++count;
+		}
+		return count;
+	}
+	catch(const std::exception& e) { return fail(e.what()); }
+	catch(const internal_error& e) { return fail(std::string("internal error ") + e.file + ":" + std::to_string(e.line)); }
+}
+
+WD_API void wd_end() { J.reset(); }

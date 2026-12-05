@@ -1,0 +1,249 @@
+// Resumable run state: autosaved in the browser (IndexedDB) and carried in the session file, so a run survives a
+// reload, a closed browser or a move to another machine. Granularity is one ligand: a finished ligand is kept,
+// the one in flight is docked again.
+import type { Ligand, Pose } from '../core/types';
+import type { Box, MolInput } from './client';
+import { WIDE_MAX_SIZE, type Pocket } from './box';
+import type { RunSettings } from './session';
+
+export interface SavedRow {
+  name: string;
+  smiles: string;
+  mol: (MolInput & { smiles: string }) | null;
+  ligand: Ligand | null;
+  poses: Pose[];
+  input: string;
+  inputFormat: string;
+  secs: number | null;
+  lag?: number | null;
+  t0?: string | null;
+  t1?: string | null;
+  status: string;
+}
+
+export interface RunState {
+  v: 1;
+  saved: string;
+  raw: MolInput;
+  receptor: MolInput;
+  smilesText: string;
+  prepared: boolean;
+  preset: string;
+  wideMode?: boolean;
+  exhaustiveness: number;
+  seed: number;
+  numModes: number;
+  box: Box;
+  rows: SavedRow[];
+  lastRun: RunSettings | null;
+  // panel choices; optional so runs saved before they existed still open
+  gpu?: boolean;
+  /** Percent of the ligands that start on the GPU (0..100); replaces `gpu`. */
+  gpuShare?: number;
+  sticks?: boolean;
+  pockets?: Pocket[];
+  pocket?: number | null;
+}
+
+/** The settings that decide a docking result; engine, environment and start time are left out on purpose. */
+// box at 2 decimals: that is what the panel shows and writes back on restore
+export const settingsKey = (s: Pick<RunSettings, 'quickShare' | 'wideMode' | 'exhaustiveness' | 'seed' | 'numModes' | 'box'>) =>
+  JSON.stringify([s.quickShare, Boolean(s.wideMode), s.exhaustiveness, s.seed, s.numModes, [...s.box.center, ...s.box.size].map((x) => x.toFixed(2))]);
+
+/** Rows still to dock when continuing `state.lastRun` with settings `now`; empty when there is nothing to continue. */
+export function pendingRows<R extends { mol: unknown; poses: unknown[] }>(rows: R[], lastRun: RunSettings | null, now: Parameters<typeof settingsKey>[0]): R[] {
+  if (!lastRun || settingsKey(lastRun) !== settingsKey(now)) return [];
+  const dockable = rows.filter((r) => r.mol);
+  const left = dockable.filter((r) => !r.poses.length);
+  return left.length < dockable.length ? left : []; // nothing docked yet = a fresh run, not a continuation
+}
+
+// JSON cannot hold typed arrays: they travel as tagged plain arrays (f32 values survive the round trip exactly).
+const TAGS = { $f32: Float32Array, $u32: Uint32Array } as const;
+const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+export const MAX_TYPED_ARRAY_LEN = 2_000_000;
+export const MAX_ROWS_CAP = 50_000;
+const ALLOWED_FORMATS = new Set(['pdb', 'pdbqt', 'sdf', 'mol', 'mol2', 'smi']);
+const ALLOWED_PRESETS = new Set(['quick', 'normal', 'blind']);
+
+/** Also used for results sent between browsers in a shared campaign. */
+export const pack = (v: unknown): unknown =>
+  JSON.parse(JSON.stringify(v, (_k, x) => (x instanceof Float32Array ? { $f32: Array.from(x) } : x instanceof Uint32Array ? { $u32: Array.from(x) } : x)));
+export const unpack = (raw: unknown, maxTotalElems = MAX_TYPED_ARRAY_LEN): unknown => {
+  let totalElems = 0;
+  return JSON.parse(JSON.stringify(raw), (k, v) => {
+    if (BAD_KEYS.has(k)) return undefined;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      for (const [tag, T] of Object.entries(TAGS)) {
+        if (Array.isArray(v[tag]) && Object.keys(v).length === 1) {
+          const arr = v[tag] as unknown[];
+          totalElems += arr.length;
+          if (arr.length > MAX_TYPED_ARRAY_LEN || totalElems > maxTotalElems || !arr.every((n) => typeof n === 'number' && Number.isFinite(n))) {
+            throw new Error('session file or message contains oversized or non-finite array');
+          }
+          return T.from(arr as number[]);
+        }
+      }
+    }
+    return v;
+  });
+};
+export const encodeState = (s: RunState): unknown => pack(s);
+/** The inputs text of a shared run; its SHA-256 is the link id. Hashed: receptors, SMILES text, prepared flag, preset, exhaustiveness, seed, modes, box (2 decimals, as the panel shows it) and each row's inputs.
+ *  Left out: results, save time, GPU choice (each computer's own) and pure display state (sticks, pocket list and choice; the box is what docking uses), so the same run hashes the same after a reload. */
+export const sharedInputs = (s: RunState): string => {
+  const { sticks: _s, pocket: _p, pockets: _ps, ...rest } = s, two = (v: number[]) => v.map((x) => Number(x.toFixed(2)));
+  return JSON.stringify(pack({ ...rest, saved: '', gpu: undefined, gpuShare: undefined, lastRun: null, box: { center: two(s.box.center), size: two(s.box.size) },
+    // t0/t1 are taken out and put back last: a row gets them in a different order (or not at all) depending on its history, and the hash reads key order
+    rows: s.rows.map(({ t0: _t0, t1: _t1, lag: _lag, ...r }) => ({ ...r, poses: [], ligand: null, secs: null, t0: null, t1: null, status: r.mol ? 'queued' : r.status })) })); // lag is a result like secs: never part of the id
+};
+/** Poses are usable only with the ligand they were docked from: finite scores and coordinates, one xyz per ligand atom, typed atoms (the viewer reads them). */
+export const okPoses = (ligand: Ligand | null, poses: Pose[]): boolean => Array.isArray(poses)
+  && poses.every((p) => !!p && p.coords instanceof Float32Array && Number.isFinite(p.affinity) && p.coords.every(Number.isFinite))
+  && (!poses.length || (!!ligand && Array.isArray(ligand.atoms) && ligand.atoms.every((a) => !!a && typeof a.type === 'string' && !!a.type)
+    && poses.every((p) => p.coords.length === 3 * ligand.atoms.length)));
+
+const isMol = (m: unknown): m is MolInput =>
+  !!m && typeof m === 'object'
+  && ['name', 'format', 'text'].every((k) => typeof (m as Record<string, unknown>)[k] === 'string')
+  && ALLOWED_FORMATS.has((m as MolInput).format)
+  && (m as MolInput).name.length <= 512;
+const isBox = (b: unknown): b is Box => !!b && typeof b === 'object' && (() => {
+  const c = (b as Record<string, unknown>).center, sz = (b as Record<string, unknown>).size;
+  return Array.isArray(c) && c.length === 3 && c.every((x) => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) <= 100_000)
+    && Array.isArray(sz) && sz.length === 3 && sz.every((x) => typeof x === 'number' && Number.isFinite(x) && x > 0 && x <= WIDE_MAX_SIZE);
+})();
+
+/** Reads the resume block of a session file (untrusted input): throws a readable error when it cannot be continued. */
+export function decodeState(session: unknown): RunState {
+  const raw = (session as { resume?: unknown } | null)?.resume;
+  if (!raw) throw new Error('this file has no resume data (not a VinaTogether session, or saved by an older version)');
+  let s: RunState;
+  try { s = unpack(raw) as RunState; } catch { throw new Error('session file is damaged or from an incompatible version'); }
+  const okRow = (r: SavedRow) => !!r && [r.name, r.status, r.input, r.smiles, r.inputFormat].every((x) => typeof x === 'string')
+    && r.name.length <= 512 && r.status.length <= 512 && r.smiles.length <= 4096 && ALLOWED_FORMATS.has(r.inputFormat)
+    && (r.secs === null || (typeof r.secs === 'number' && Number.isFinite(r.secs) && r.secs >= 0 && r.secs <= 86_400))
+    && [r.t0, r.t1].every((t) => t == null || (typeof t === 'string' && t.length <= 64))
+    && (r.mol === null || isMol(r.mol)) && okPoses(r.ligand, r.poses);
+  if (!s || typeof s !== 'object' || typeof s.saved !== 'string' || typeof s.smilesText !== 'string' || typeof s.preset !== 'string' || !ALLOWED_PRESETS.has(s.preset) || typeof s.prepared !== 'boolean')
+    throw new Error('session file is damaged or from an incompatible version');
+  const okInt = (n: unknown, lo: number, hi: number) => typeof n === 'number' && Number.isInteger(n) && n >= lo && n <= hi;
+  if (s.v !== 1 || !isMol(s.raw) || !isMol(s.receptor) || !isBox(s.box)
+    || !Array.isArray(s.rows) || s.rows.length > MAX_ROWS_CAP || !s.rows.every(okRow)
+    || !okInt(s.exhaustiveness, 1, 128) || !okInt(s.seed, 0, 2147483647) || !okInt(s.numModes, 1, 20)
+    || (s.gpuShare !== undefined && !(typeof s.gpuShare === 'number' && Number.isFinite(s.gpuShare) && s.gpuShare >= 0 && s.gpuShare <= 100))
+    || (s.lastRun !== null && (!s.lastRun || typeof s.lastRun !== 'object' || !isBox(s.lastRun.box)
+      || !okInt(s.lastRun.exhaustiveness, 1, 128) || !okInt(s.lastRun.seed, 0, 2147483647) || !okInt(s.lastRun.numModes, 1, 20)))
+    || (s.pockets !== undefined && !(Array.isArray(s.pockets) && s.pockets.length <= 500 && s.pockets.every((p) => isBox(p) && Number.isFinite(p.rank) && Number.isFinite(p.score) && Number.isFinite(p.volume) && Array.isArray(p.residues) && p.residues.length <= 2000))))
+    throw new Error('session file is damaged or from an incompatible version');
+  return s;
+}
+
+// --- browser autosave (IndexedDB v2): metadata in `run` + per-ligand results in `results` (O(changed) writes, not O(N^2)) ---
+const DB = 'webdock', STORE = 'run', RESULTS = 'results', KEY = 'last', META_KEY = 'meta';
+interface RowResult { ligand: Ligand | null; poses: Pose[]; secs: number | null; lag?: number | null; t0?: string | null; t1?: string | null; status: string }
+type SlimRow = Omit<SavedRow, keyof RowResult> & { status: string };
+interface StoredMeta extends Omit<RunState, 'rows'> { rows: SlimRow[]; _v2: true }
+
+function openDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(DB, 2);
+    open.onupgradeneeded = () => {
+      const db = open.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+      if (!db.objectStoreNames.contains(RESULTS)) db.createObjectStore(RESULTS);
+    };
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => resolve(open.result);
+  });
+}
+
+// writes run one after another, so an older snapshot can never land after a newer one
+let writes: Promise<unknown> = Promise.resolve();
+let lastRunSig = '';
+let lastRowSigs: string[] = [];
+
+const rowSig = (r: SavedRow) => `${r.status}|${r.poses.length}|${r.secs}|${r.t0 ?? ''}|${r.t1 ?? ''}`;
+const runSig = (s: RunState) => `${s.raw.name}:${s.raw.text.length}|${s.receptor.text.length}|${s.rows.length}|${s.prepared}|${s.preset}|${s.wideMode ?? false}|${s.exhaustiveness}|${s.seed}|${s.numModes}|${s.box.center.join(',')}|${s.box.size.join(',')}`;
+
+export const saveLast = (s: RunState): Promise<void> => {
+  const p = writes.then(async () => {
+    const db = await openDb();
+    if (!db) return;
+    const sig = runSig(s);
+    const full = sig !== lastRunSig || lastRowSigs.length !== s.rows.length;
+    await new Promise<void>((resolve, reject) => {
+      const t = db.transaction([STORE, RESULTS], 'readwrite');
+      const stRun = t.objectStore(STORE), stRes = t.objectStore(RESULTS);
+      const slimRows: SlimRow[] = s.rows.map(({ ligand: _l, poses: _p, secs: _sc, lag: _lg, t0: _t0, t1: _t1, ...rest }) => rest);
+      const meta: StoredMeta = { ...s, rows: slimRows, _v2: true };
+      stRun.put(meta, META_KEY);
+      if (full) {
+        stRun.delete(KEY);
+        stRes.clear();
+        lastRowSigs = new Array(s.rows.length).fill('');
+      }
+      for (let i = 0; i < s.rows.length; i++) {
+        const r = s.rows[i], rs = rowSig(r);
+        if (full || lastRowSigs[i] !== rs) {
+          const rr: RowResult = { ligand: r.ligand, poses: r.poses, secs: r.secs, lag: r.lag, t0: r.t0, t1: r.t1, status: r.status };
+          stRes.put(rr, i);
+          lastRowSigs[i] = rs;
+        }
+      }
+      t.oncomplete = () => { lastRunSig = sig; db.close(); resolve(); };
+      t.onabort = () => { db.close(); reject(t.error); };
+    });
+  });
+  writes = p.catch(() => undefined);
+  return p;
+};
+
+export const loadLast = async (): Promise<RunState | null> => {
+  const db = await openDb();
+  if (!db) return null;
+  return new Promise((resolve, reject) => {
+    const t = db.transaction([STORE, RESULTS], 'readonly');
+    const stRun = t.objectStore(STORE), stRes = t.objectStore(RESULTS);
+    const reqMeta = stRun.get(META_KEY);
+    const reqLegacy = stRun.get(KEY);
+    const reqAllRes = stRes.getAll();
+    const reqAllKeys = stRes.getAllKeys();
+    t.oncomplete = () => {
+      db.close();
+      const meta = reqMeta.result as StoredMeta | undefined;
+      if (meta && meta._v2) {
+        const byIdx = new Map<number, RowResult>();
+        const keys = reqAllKeys.result as number[], vals = reqAllRes.result as RowResult[];
+        for (let k = 0; k < keys.length; k++) byIdx.set(keys[k], vals[k]);
+        const rows: SavedRow[] = meta.rows.map((sr, i) => {
+          const rr = byIdx.get(i);
+          return rr ? { ...sr, ...rr } : { ...sr, ligand: null, poses: [], secs: null };
+        });
+        const { _v2: _, ...rest } = meta;
+        resolve({ ...rest, rows });
+        return;
+      }
+      resolve((reqLegacy.result as RunState | undefined) ?? null);
+    };
+    t.onabort = () => { db.close(); reject(t.error); };
+  });
+};
+
+export const clearLast = (): Promise<void> => {
+  const p = writes.then(async () => {
+    const db = await openDb();
+    if (!db) return;
+    await new Promise<void>((resolve, reject) => {
+      const t = db.transaction([STORE, RESULTS], 'readwrite');
+      t.objectStore(STORE).delete(KEY);
+      t.objectStore(STORE).delete(META_KEY);
+      t.objectStore(RESULTS).clear();
+      t.oncomplete = () => { lastRunSig = ''; lastRowSigs = []; db.close(); resolve(); };
+      t.onabort = () => { db.close(); reject(t.error); };
+    });
+  });
+  writes = p.catch(() => undefined);
+  return p;
+};

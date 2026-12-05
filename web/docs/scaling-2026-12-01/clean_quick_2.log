@@ -1,0 +1,16 @@
+PREPARED 26 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
+JOINED host: 1 other computer(s) connected
+JOINED joiners: {"1 other computer(s) connected":1}
+GUESTS-READY 1 of 1 | button: Dock for the shared run (100 left)
+DEVICE HOST | Compute: GPU (WebGPU) + CPU, parallel (21 threads) | preset quick
+DEVICE home | Compute: CPU, parallel (6 threads) | preset quick
+END 104 s | shared run finished: 100 ligand(s) | 1 other computer(s) connected
+SETTLED 104 s
+HOST {"rows":100,"docked":100,"computers":2,"perComputer":[90,10],"computeS":192,"byDevice":{"this computer":[90,125.2],"computer 2":[10,67.2]},"notDocked":{}}
+OWN home=[10,67.2]
+JOINER-VIEWS {"rows=100 docked=100":1}
+RUNTIME Started: 12/1/2026, 21:20:28, finished: 12/1/2026, 21:22:11
+Duration: 0 h 1 min 43 s
+Total compute in 3 devices: 0 h 3 min 12 s (sum of docking times)
+Preparing and waiting: 0 h 5 min 5 s (grids, engine start, queue; not docking)
+EXC 0 

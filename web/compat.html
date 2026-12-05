@@ -1,0 +1,104 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>webdock compat probe</title>
+<!-- Dev-server only (not in the build): docks BEN into 3PTB on every engine and reports what worked. ?b=webgl,wasm-st  ?both=0  ?t=<attempt seconds>  ?report=<url>&id=<id> -->
+<pre id="out">running...</pre>
+<script type="module">
+import { detectBackend } from '/src/core/capabilities.ts';
+import { withEngineFallback } from '/src/ui/engine.ts';
+import { WorkerDockingClient } from '/src/ui/client.ts';
+import { cleanReceptor } from '/src/prep/clean.ts';
+import { prepareAll } from '/src/tools/api.ts';
+
+const q = new URLSearchParams(location.search);
+const ALL = ['webgpu', 'webgl', 'wasm-mt', 'wasm-st'];
+const only = q.get('b') ? q.get('b').split(',') : ALL;
+const limit = (Number(q.get('t')) || 120) * 1000;
+const msg = (e) => (e instanceof Error ? e.message : String(e));
+const box = { center: [-1.8, 14.3, 16.7], size: [20, 20, 20] };
+const params = { box, exhaustiveness: 2, seed: 1, numModes: 3 };
+const R = { id: q.get('id'), env: {}, backends: {}, auto: null, both: null };
+
+/** One dock on a fresh client; a timeout is a failure and the client's workers are terminated. */
+async function attempt(rec, lig, backend, shared) {
+  const client = shared ?? new WorkerDockingClient();
+  let timer;
+  try {
+    return await Promise.race([
+      client.run(rec, lig, params, backend, () => {}),
+      new Promise((_, no) => { timer = setTimeout(() => no(new Error(`timeout after ${limit / 1000} s`)), limit); }),
+    ]);
+  } finally { clearTimeout(timer); if (!shared) client.dispose(); } // a shared client is the caller's to dispose: the first run to finish must not kill the other lane
+}
+const summary = (o) => ({ backend: o.result.backend, best: o.result.poses[0]?.affinity ?? null, poses: o.result.poses.length });
+
+/** Largest gap between consecutive setTimeout(0) ticks while running. */
+function stallMeter() {
+  let on = true, max = 0, last = performance.now();
+  (function tick() { const n = performance.now(); max = Math.max(max, n - last); last = n; if (on) setTimeout(tick, 0); })();
+  return () => { on = false; return Math.round(max); };
+}
+
+async function main() {
+  const gl = (() => {
+    try {
+      const c = new OffscreenCanvas(1, 1), g = c.getContext('webgl2');
+      if (!g) return 'no webgl2 context';
+      const d = g.getExtension('WEBGL_debug_renderer_info');
+      return String(d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER));
+    } catch (e) { return `error: ${msg(e)}`; }
+  })();
+  Object.assign(R.env, {
+    userAgent: navigator.userAgent, crossOriginIsolated: self.crossOriginIsolated, sharedArrayBuffer: typeof SharedArrayBuffer,
+    hardwareConcurrency: navigator.hardwareConcurrency, navigatorGpu: 'gpu' in navigator, offscreenCanvas: typeof OffscreenCanvas, webgl2: gl,
+    detectGpu: await detectBackend(undefined, true).catch((e) => ({ error: msg(e) })),
+    detectCpu: await detectBackend(undefined, false).catch((e) => ({ error: msg(e) })),
+  });
+
+  const [pdb, sdf] = await Promise.all(['/samples/3PTB.pdb', '/samples/BEN.sdf'].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.text(); })));
+  const cleaned = cleanReceptor(pdb);
+  const res = await prepareAll({ receptor: { text: cleaned.text, format: 'pdb' }, ligands: [{ name: 'BEN', smiles: '', text: sdf, format: 'sdf' }] });
+  if (!res.ligands[0].ok) throw new Error(`ligand prepare failed: ${res.ligands[0].error}`);
+  const rec = { name: '3PTB', format: res.receptor.format, text: res.receptor.text };
+  const lig = { name: 'BEN', format: 'sdf', text: res.ligands[0].mol };
+
+  let stall = 0;
+  for (const b of ALL.filter((x) => only.includes(x))) {
+    const gpu = b === 'webgpu' || b === 'webgl', stop = gpu ? stallMeter() : null, t0 = performance.now();
+    try { R.backends[b] = { ok: true, ...summary(await attempt(rec, lig, b)), secs: 0 }; }
+    catch (e) { R.backends[b] = { ok: false, error: msg(e), secs: 0 }; }
+    R.backends[b].secs = +((performance.now() - t0) / 1000).toFixed(2);
+    if (stop) { R.backends[b].stallMs = stop(); stall = Math.max(stall, R.backends[b].stallMs); }
+  }
+  R.stallMs = stall;
+
+  const start = R.env.detectGpu.backend, t0 = performance.now();
+  try {
+    const out = await withEngineFallback(start, (b) => attempt(rec, lig, b));
+    R.auto = { ok: true, start, backend: out.backend, failed: out.failed, ...summary(out.value), secs: +((performance.now() - t0) / 1000).toFixed(2) };
+  } catch (e) { R.auto = { ok: false, start, error: msg(e), secs: +((performance.now() - t0) / 1000).toFixed(2) }; }
+
+  const okB = (l) => l.find((b) => R.backends[b]?.ok);
+  const g = okB(['webgpu', 'webgl']), c = okB(['wasm-mt', 'wasm-st']);
+  if (q.get('both') === '0') R.both = { skipped: 'both=0' };
+  else if (!g || !c) R.both = { skipped: `needs a working GPU and CPU backend (gpu ${g ?? 'none'}, cpu ${c ?? 'none'})` };
+  else {
+    const client = new WorkerDockingClient(), span = {};
+    const go = async (b) => {
+      span[b] = { start: performance.now() };
+      try { span[b].best = summary(await attempt(rec, lig, b, client)).best; span[b].ok = true; } catch (e) { span[b].ok = false; span[b].error = msg(e); }
+      span[b].end = performance.now();
+    };
+    await Promise.all([go(g), go(c)]);
+    client.dispose();
+    const [a, b] = [span[g], span[c]];
+    R.both = { gpu: g, cpu: c, runs: Object.fromEntries(Object.entries(span).map(([k, v]) => [k, { ...v, start: Math.round(v.start), end: Math.round(v.end), secs: +((v.end - v.start) / 1000).toFixed(2) }])), overlap: a.start < b.end && b.start < a.end, ok: !!(a.ok && b.ok) };
+  }
+}
+
+try { await main(); } catch (e) { R.fatal = msg(e); }
+const text = JSON.stringify(R, null, 2);
+document.getElementById('out').textContent = text;
+const url = q.get('report');
+if (url) await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: text }).catch((e) => { document.title = `report failed: ${msg(e)}`; });
+</script>

@@ -1,0 +1,2133 @@
+{
+  "preset": "normal",
+  "settledS": 78,
+  "byDevice": {
+    "computer 3": [
+      70,
+      138.2
+    ],
+    "computer 2": [
+      137,
+      147
+    ],
+    "this computer": [
+      71,
+      289.4
+    ],
+    "computer 5": [
+      6,
+      88
+    ],
+    "computer 4": [
+      14,
+      140.7
+    ]
+  },
+  "own": {
+    "home": [
+      6,
+      88
+    ],
+    "nikon": [
+      137,
+      147
+    ],
+    "bwcloud-tools": [
+      70,
+      138.2
+    ]
+  },
+  "docked": 298,
+  "notDocked": {
+    "prepare failed: invalid SMILES: atom 9 (O) has 2 b": 2
+  },
+  "runtime": "Started: 12/5/2026, 00:56:22, finished: 12/5/2026, 00:57:39\nDuration: 0 h 1 min 17 s\nTotal compute in 7 devices: 0 h 13 min 24 s (sum of docking times)\nPreparing and waiting: 0 h 1 min 51 s (grids, engine start, queue; not docking)",
+  "table": [
+    [
+      "active_CHEMBL354419",
+      null,
+      "computer 3",
+      3.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000727968",
+      null,
+      "computer 2",
+      2.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000052495",
+      null,
+      "computer 2",
+      1.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000158210",
+      null,
+      "computer 2",
+      1.6,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL256382",
+      null,
+      "this computer",
+      7.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000051946",
+      null,
+      "computer 2",
+      1.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000426890",
+      null,
+      "this computer",
+      5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000029018",
+      null,
+      "this computer",
+      4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000047418",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000024247",
+      null,
+      "computer 2",
+      1.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000064098",
+      null,
+      "this computer",
+      3.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000001654",
+      null,
+      "this computer",
+      3.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000043702",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000075293",
+      null,
+      "computer 2",
+      1.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000047805",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000124801",
+      null,
+      "computer 2",
+      1.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000267535",
+      null,
+      "this computer",
+      6.3,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL257982",
+      null,
+      "computer 2",
+      1.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000180447",
+      null,
+      "computer 5",
+      42.8,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL113542",
+      null,
+      "this computer",
+      5.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000034707",
+      null,
+      "computer 2",
+      1.3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000080051",
+      null,
+      "this computer",
+      4.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000027165",
+      null,
+      "computer 3",
+      2.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000047918",
+      null,
+      "computer 2",
+      1.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000052708",
+      null,
+      "computer 2",
+      1.1,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL426530",
+      null,
+      "computer 3",
+      2.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000044217",
+      null,
+      "computer 2",
+      1.2,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL259832",
+      null,
+      "computer 2",
+      1.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000051343",
+      null,
+      "this computer",
+      5.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000286491",
+      null,
+      "computer 3",
+      3.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000051049",
+      null,
+      "computer 3",
+      3.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000082397",
+      null,
+      "computer 2",
+      0.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000062522",
+      null,
+      "computer 2",
+      0.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000032058",
+      null,
+      "computer 3",
+      2.3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000030197",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000048374",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000196353",
+      null,
+      "this computer",
+      4.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000038959",
+      null,
+      "computer 2",
+      1.3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000045767",
+      null,
+      "this computer",
+      4.2,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL398272",
+      null,
+      "computer 3",
+      3.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000062510",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL564473",
+      null,
+      "computer 3",
+      4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000020253",
+      null,
+      "computer 3",
+      2.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000001033",
+      null,
+      "computer 2",
+      2.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000045410",
+      null,
+      "computer 2",
+      1.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000001310",
+      null,
+      "this computer",
+      3.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000052434",
+      null,
+      "this computer",
+      4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000105120",
+      null,
+      "this computer",
+      1.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000045127",
+      null,
+      "this computer",
+      3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000113484",
+      null,
+      "this computer",
+      3.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000058512",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000086885",
+      null,
+      "computer 2",
+      1.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000130690",
+      null,
+      "computer 3",
+      2.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000043503",
+      null,
+      "computer 2",
+      1.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000106650",
+      null,
+      "computer 2",
+      2.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000053231",
+      null,
+      "computer 2",
+      1.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000051313",
+      null,
+      "computer 2",
+      1.1,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL124788",
+      null,
+      "this computer",
+      4.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000006000",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000495834",
+      null,
+      "computer 3",
+      3.4,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL165760",
+      null,
+      "computer 3",
+      2.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000034258",
+      null,
+      "computer 2",
+      1.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000084114",
+      null,
+      "computer 2",
+      1.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000026534",
+      null,
+      "computer 2",
+      0.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000601301",
+      null,
+      "computer 2",
+      1.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000623325",
+      null,
+      "computer 2",
+      2.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000092395",
+      null,
+      "this computer",
+      2.3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000033795",
+      null,
+      "this computer",
+      5.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000048025",
+      null,
+      "computer 2",
+      0.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000052691",
+      null,
+      "computer 3",
+      2.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000162806",
+      null,
+      "computer 3",
+      2.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000030207",
+      null,
+      "computer 2",
+      0.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000032773",
+      null,
+      "computer 4",
+      11.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000067728",
+      null,
+      "computer 4",
+      15.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000052131",
+      null,
+      "computer 2",
+      2,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL178435",
+      null,
+      "computer 2",
+      0.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000034184",
+      null,
+      "computer 3",
+      2.4,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL177330",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000055436",
+      null,
+      "computer 5",
+      9.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000607793",
+      null,
+      "this computer",
+      4.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000033374",
+      null,
+      "computer 2",
+      1.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000002857",
+      null,
+      "computer 3",
+      2.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000005602",
+      null,
+      "computer 4",
+      10,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000120587",
+      null,
+      "computer 2",
+      0.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000047392",
+      null,
+      "this computer",
+      3.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000156028",
+      null,
+      "computer 2",
+      0.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000040788",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000008960",
+      null,
+      "computer 3",
+      2.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000034723",
+      null,
+      "computer 3",
+      2.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000002330",
+      null,
+      "computer 2",
+      0.9,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL1095999",
+      null,
+      "computer 3",
+      1.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000000913",
+      null,
+      "computer 3",
+      2.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000030914",
+      null,
+      "computer 2",
+      1.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000069678",
+      null,
+      "computer 3",
+      2.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000028457",
+      null,
+      "this computer",
+      3.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000036265",
+      null,
+      "computer 4",
+      9.3,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL325237",
+      null,
+      "this computer",
+      5.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000061359",
+      null,
+      "computer 4",
+      3.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000084622",
+      null,
+      "computer 4",
+      11.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000105358",
+      null,
+      "computer 2",
+      0.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000067921",
+      null,
+      "computer 2",
+      1.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000033679",
+      null,
+      "this computer",
+      2.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000146813",
+      null,
+      "computer 4",
+      12,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000149575",
+      null,
+      "computer 2",
+      1.9,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL110047",
+      null,
+      "this computer",
+      10.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000015121",
+      null,
+      "computer 2",
+      1.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000067911",
+      null,
+      "computer 2",
+      1.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000033922",
+      null,
+      "computer 2",
+      1.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000063419",
+      null,
+      "this computer",
+      3.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000002070",
+      null,
+      "computer 2",
+      0.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000023542",
+      null,
+      "computer 2",
+      1.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000622322",
+      null,
+      "computer 2",
+      2.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000022952",
+      null,
+      "computer 4",
+      8.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000004091",
+      null,
+      "computer 2",
+      1.3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000175529",
+      null,
+      "computer 3",
+      2.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000031932",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000008787",
+      null,
+      "computer 2",
+      0.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000009341",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000042954",
+      null,
+      "computer 4",
+      17.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000028513",
+      null,
+      "computer 2",
+      1.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000039212",
+      null,
+      "computer 3",
+      2.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000038140",
+      null,
+      "computer 2",
+      1.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000034170",
+      null,
+      "computer 2",
+      1.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000053825",
+      null,
+      "computer 4",
+      12.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000004046",
+      null,
+      "computer 2",
+      0.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000035372",
+      null,
+      "computer 2",
+      0.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000069713",
+      null,
+      "computer 3",
+      1.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000350810",
+      null,
+      "computer 3",
+      2.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000087506",
+      null,
+      "computer 2",
+      1.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000081868",
+      null,
+      "computer 2",
+      1.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000033716",
+      null,
+      "computer 2",
+      1.2,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL508786",
+      null,
+      "this computer",
+      4.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000042240",
+      null,
+      "computer 2",
+      0.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000002152",
+      null,
+      "computer 3",
+      2.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000048767",
+      null,
+      "computer 2",
+      1.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000080445",
+      null,
+      "computer 2",
+      1.7,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL248298",
+      null,
+      "computer 3",
+      2.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000054551",
+      null,
+      "computer 3",
+      1.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000156650",
+      null,
+      "computer 2",
+      0.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000055207",
+      null,
+      "computer 3",
+      1.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000000340",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000034252",
+      null,
+      "computer 2",
+      0.5,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL166429",
+      null,
+      "this computer",
+      3.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000007680",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000169714",
+      null,
+      "computer 2",
+      1.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000030005",
+      null,
+      "this computer",
+      2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000028011",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000175688",
+      null,
+      "computer 5",
+      7.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000309437",
+      null,
+      "computer 2",
+      1.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000037156",
+      null,
+      "computer 3",
+      1.3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000392775",
+      null,
+      "this computer",
+      1.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000005108",
+      null,
+      "computer 2",
+      1.3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000013447",
+      null,
+      "computer 3",
+      2.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000040190",
+      null,
+      "computer 2",
+      0.9,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL1079801",
+      null,
+      "computer 3",
+      1.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000076134",
+      null,
+      "this computer",
+      4.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000033728",
+      null,
+      "computer 3",
+      0.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000043514",
+      null,
+      "computer 2",
+      0.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000066415",
+      null,
+      "this computer",
+      1.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000036668",
+      null,
+      "computer 2",
+      1.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000623139",
+      null,
+      "this computer",
+      5.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000045196",
+      null,
+      "computer 2",
+      1.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000156997",
+      null,
+      "this computer",
+      1.5,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL405234",
+      null,
+      "this computer",
+      4.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000169553",
+      null,
+      "this computer",
+      8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000051664",
+      null,
+      "this computer",
+      5.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000103087",
+      null,
+      "computer 2",
+      0.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000096225",
+      null,
+      "this computer",
+      2.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000045673",
+      null,
+      "this computer",
+      3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000375499",
+      null,
+      "computer 3",
+      2.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000413107",
+      null,
+      "computer 3",
+      2.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000031463",
+      null,
+      "this computer",
+      3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000057061",
+      null,
+      "computer 2",
+      0.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000087590",
+      null,
+      "computer 4",
+      5.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000000726",
+      null,
+      "computer 2",
+      0.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000035827",
+      null,
+      "computer 3",
+      1.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000027921",
+      null,
+      "computer 2",
+      0.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000106617",
+      null,
+      "computer 3",
+      0.6,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL1092271",
+      null,
+      "computer 2",
+      1.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000040907",
+      null,
+      "computer 3",
+      2.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000045811",
+      null,
+      "computer 3",
+      2.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000008492",
+      null,
+      "computer 3",
+      0.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000036163",
+      null,
+      "computer 3",
+      2.1,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL334873",
+      null,
+      "computer 3",
+      1.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000072154",
+      null,
+      "computer 3",
+      1.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000000550",
+      null,
+      "computer 2",
+      0.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000054605",
+      null,
+      "computer 3",
+      3.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000029694",
+      null,
+      "this computer",
+      6.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000030150",
+      null,
+      "computer 3",
+      2.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000010968",
+      null,
+      "computer 3",
+      1.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000006676",
+      null,
+      "computer 3",
+      1.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000004778",
+      null,
+      "computer 2",
+      0.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000042138",
+      null,
+      "computer 2",
+      0.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000233287",
+      null,
+      "computer 3",
+      0.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000150446",
+      null,
+      "computer 2",
+      0.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000027725",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL196258",
+      null,
+      "computer 3",
+      1.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000055255",
+      null,
+      "computer 3",
+      2.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000034094",
+      null,
+      "this computer",
+      1.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000039948",
+      null,
+      "computer 2",
+      0.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000002036",
+      null,
+      "computer 2",
+      1.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000077146",
+      null,
+      "this computer",
+      2.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000204344",
+      null,
+      "this computer",
+      7.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000342261",
+      null,
+      "computer 3",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000033010",
+      null,
+      "computer 2",
+      1.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000001156",
+      null,
+      "computer 2",
+      0.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000006765",
+      null,
+      "computer 2",
+      1.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000076794",
+      null,
+      "computer 3",
+      1.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000115526",
+      null,
+      "computer 4",
+      6.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000030491",
+      null,
+      "computer 2",
+      0.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000003248",
+      null,
+      "computer 2",
+      0.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000229162",
+      null,
+      "computer 2",
+      1.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000074321",
+      null,
+      "computer 3",
+      1.3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000034242",
+      null,
+      "this computer",
+      4.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000123866",
+      null,
+      "computer 2",
+      0.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000092114",
+      null,
+      "computer 4",
+      9.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000068620",
+      null,
+      "computer 2",
+      1.3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000008767",
+      null,
+      "computer 3",
+      1.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000063846",
+      null,
+      "computer 2",
+      0.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000076856",
+      null,
+      "computer 3",
+      1.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000041979",
+      null,
+      "computer 2",
+      1.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000004355",
+      null,
+      "this computer",
+      2.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000332072",
+      null,
+      "this computer",
+      1.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000168814",
+      null,
+      "this computer",
+      1.6,
+      "9 modes"
+    ],
+    [
+      "active_CHEMBL408624",
+      null,
+      "this computer",
+      2.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000036676",
+      null,
+      "this computer",
+      2.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000007677",
+      null,
+      "computer 3",
+      0.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000118137",
+      null,
+      "this computer",
+      2.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000002255",
+      null,
+      "computer 3",
+      2.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000030266",
+      null,
+      "computer 2",
+      0.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000039795",
+      null,
+      "computer 2",
+      0.3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000053290",
+      null,
+      "this computer",
+      6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000094166",
+      null,
+      "computer 2",
+      0.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000017891",
+      null,
+      "computer 2",
+      0.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000192223",
+      null,
+      "computer 2",
+      0.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000041464",
+      null,
+      "computer 2",
+      1.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000013845",
+      null,
+      "this computer",
+      2.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000165356",
+      null,
+      "computer 3",
+      0.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000115795",
+      null,
+      "computer 3",
+      1.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000609285",
+      null,
+      "this computer",
+      10.3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000093304",
+      null,
+      "computer 5",
+      13.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000043602",
+      null,
+      "this computer",
+      4.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000076307",
+      null,
+      "computer 2",
+      1.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000030415",
+      null,
+      "computer 3",
+      1.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000028271",
+      null,
+      "computer 2",
+      0.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000150131",
+      null,
+      "computer 2",
+      0.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000004221",
+      null,
+      "this computer",
+      2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000026449",
+      null,
+      "computer 2",
+      0.3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000030938",
+      null,
+      "computer 2",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000004029",
+      null,
+      "this computer",
+      1.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000021664",
+      null,
+      "this computer",
+      3.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000028307",
+      null,
+      "computer 2",
+      0.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000001272",
+      null,
+      "computer 3",
+      1.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000002170",
+      null,
+      "this computer",
+      0.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000049277",
+      null,
+      "this computer",
+      3.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000078273",
+      null,
+      "this computer",
+      4.3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000079560",
+      null,
+      "computer 2",
+      1.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000287509",
+      null,
+      "computer 3",
+      1.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000025974",
+      null,
+      "this computer",
+      1.2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000125503",
+      null,
+      "this computer",
+      4.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000000645",
+      null,
+      "computer 2",
+      1.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000029499",
+      null,
+      "computer 2",
+      0.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000001131",
+      null,
+      "this computer",
+      1.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000077544",
+      null,
+      "this computer",
+      3.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000158910",
+      null,
+      "computer 5",
+      7.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000064647",
+      null,
+      "this computer",
+      4.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000111997",
+      null,
+      "computer 3",
+      1.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000040378",
+      null,
+      "computer 3",
+      1.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000030649",
+      null,
+      "this computer",
+      2.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000029877",
+      null,
+      "computer 3",
+      1.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000072874",
+      null,
+      "this computer",
+      10.6,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000083200",
+      null,
+      "computer 2",
+      0.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000088743",
+      null,
+      "computer 3",
+      0.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000406622",
+      null,
+      "computer 2",
+      2.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000116190",
+      null,
+      "computer 2",
+      0.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000006118",
+      null,
+      "computer 2",
+      0.9,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000152324",
+      null,
+      "computer 2",
+      0.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000000450",
+      null,
+      "this computer",
+      2.1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000029179",
+      null,
+      "computer 3",
+      2,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000030532",
+      null,
+      "computer 2",
+      0.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000086530",
+      null,
+      "computer 2",
+      0.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000033631",
+      null,
+      "computer 4",
+      6.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000000007",
+      null,
+      "computer 2",
+      1.3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000036458",
+      null,
+      "computer 2",
+      0.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000117596",
+      null,
+      "computer 2",
+      0.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000040100",
+      null,
+      "computer 2",
+      0.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000066364",
+      null,
+      "this computer",
+      18.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000033245",
+      null,
+      "computer 2",
+      0.7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000136382",
+      null,
+      "computer 3",
+      0.8,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000162384",
+      null,
+      "computer 2",
+      0.3,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000390649",
+      null,
+      "computer 2",
+      0.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000156459",
+      null,
+      "this computer",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000039598",
+      null,
+      "computer 3",
+      1,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000095821",
+      null,
+      "computer 2",
+      0.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000009390",
+      null,
+      "computer 3",
+      1.5,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000030112",
+      null,
+      "computer 5",
+      7,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000002686",
+      null,
+      "computer 2",
+      0.4,
+      "9 modes"
+    ],
+    [
+      "decoy_ZINC000000087547",
+      null,
+      "computer 2",
+      0.6,
+      "9 modes"
+    ]
+  ]
+}

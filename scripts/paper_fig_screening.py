@@ -1,1 +1,0 @@
-../../bioinformatics/docking/sharevina_paper/fig_screening.py

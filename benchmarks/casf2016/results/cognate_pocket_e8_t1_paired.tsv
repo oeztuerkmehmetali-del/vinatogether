@@ -1,0 +1,6 @@
+baseline	arm	metric	n_targets	mean_base	mean_arm	mean_diff	ci_lo	ci_hi
+qv21	qvw	Top1_le2A	57	62.81	61.05	-1.75	-4.91	+1.40
+qv21	vt_std_quick	Top1_le2A	57	62.81	55.44	-7.37	-10.88	-4.21
+qv21	vt_std	Top1_le2A	57	62.81	61.05	-1.75	-4.21	+0.70
+qv21	vt_w_quick	Top1_le2A	57	62.81	58.95	-3.86	-7.72	-0.35
+qv21	vt_w	Top1_le2A	57	62.81	61.05	-1.75	-4.91	+1.40

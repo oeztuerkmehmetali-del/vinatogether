@@ -1,0 +1,121 @@
+// Native .pdbqt parsing for receptor and ligand (fixed-column PDBQT, as parse_pdbqt.cpp).
+import type { Ligand, RotatableBond } from '../core/types';
+import { adInfo, adIsHydrogen, assignXs, bondsByDistance, XS_NAMES } from './atomTypes';
+
+export interface Receptor {
+  /** 3*n Angstrom, double precision as parsed. */
+  xyz: Float64Array;
+  /** XS index per atom, -1 for hydrogens (never scored). */
+  xs: Int8Array;
+  ad: string[];
+}
+
+export interface ParsedLigand {
+  ligand: Ligand;
+  /** qvina's conf-independent num_tors (fractional); affinity = e / (1 + 0.0585 * numTors). */
+  numTors: number;
+  /** Neighbor lists from the bond graph, used for numTors. */
+  neighbors: number[][];
+}
+
+interface PdbqtAtom { x: number; y: number; z: number; charge: number; ad: string; serial: number }
+
+function parseAtom(line: string): PdbqtAtom {
+  const num = (a: number, b: number, what: string) => {
+    const v = Number(line.slice(a, b));
+    if (!Number.isFinite(v) || line.slice(a, b).trim() === '') throw new Error(`bad ${what} in PDBQT line: ${line}`);
+    return v;
+  };
+  const chargeStr = line.slice(68, 76).trim();
+  const ad = line.slice(77, 79).trim() || line.trim().split(/\s+/).pop()!;
+  adInfo(ad); // validates
+  return {
+    serial: num(6, 11, 'atom number'), x: num(30, 38, 'x'), y: num(38, 46, 'y'), z: num(46, 54, 'z'),
+    charge: chargeStr ? Number(chargeStr) : 0, ad,
+  };
+}
+
+/** Lines of the first MODEL only. */
+function* atomLines(text: string): Generator<string> {
+  for (const line of text.split(/\r?\n/)) {
+    if (line.startsWith('ENDMDL')) return;
+    yield line;
+  }
+}
+
+export function parseReceptorPdbqt(text: string): Receptor {
+  const atoms: PdbqtAtom[] = [];
+  for (const l of atomLines(text)) if (l.startsWith('ATOM') || l.startsWith('HETATM')) atoms.push(parseAtom(l));
+  if (!atoms.length) throw new Error('receptor PDBQT has no ATOM records');
+  const xyz = new Float64Array(3 * atoms.length);
+  atoms.forEach((a, i) => { xyz[3 * i] = a.x; xyz[3 * i + 1] = a.y; xyz[3 * i + 2] = a.z; });
+  const ad = atoms.map((a) => a.ad);
+  return { xyz, xs: assignXs(ad, bondsByDistance(ad, xyz)), ad };
+}
+
+/** qvina num_tors: 0.5 * sum over heavy atoms of rotatable bonds to heavy atoms with >1 heavy neighbors. */
+export function vinaNumTors(ad: string[], neighbors: number[][], bonds: { a: number; b: number }[]): number {
+  const heavy = (i: number) => !adIsHydrogen(ad[i]);
+  const nHeavy = (i: number) => neighbors[i].filter(heavy).length;
+  let t = 0;
+  for (const { a, b } of bonds) {
+    if (heavy(a) && heavy(b)) {
+      if (nHeavy(b) > 1) t += 0.5; // seen from atom a
+      if (nHeavy(a) > 1) t += 0.5; // seen from atom b
+    }
+  }
+  return t;
+}
+
+export function parseLigandPdbqt(text: string, name = 'ligand'): ParsedLigand {
+  const atoms: PdbqtAtom[] = [];
+  const seg: number[] = [];                       // segment id per atom (0 = root)
+  const segAxis: number[] = [-1];                 // parent axis atom (index) per segment
+  const stack: { seg: number; a: number; b: number; start: number }[] = [];
+  const bondsOut: { a: number; b: number; start: number; end: number }[] = [];
+  const serialToIdx = new Map<number, number>();
+  const cur = () => (stack.length ? stack[stack.length - 1].seg : 0);
+  for (const l of atomLines(text)) {
+    if (l.startsWith('ATOM') || l.startsWith('HETATM')) {
+      const a = parseAtom(l);
+      serialToIdx.set(a.serial, atoms.length);
+      atoms.push(a); seg.push(cur());
+    } else if (l.startsWith('BRANCH')) {
+      const [, a, b] = l.trim().split(/\s+/).map(Number);
+      const ai = serialToIdx.get(a);
+      if (ai === undefined) throw new Error(`BRANCH references unknown atom ${a}`);
+      segAxis.push(ai);
+      stack.push({ seg: segAxis.length - 1, a, b, start: atoms.length });
+    } else if (l.startsWith('ENDBRANCH')) {
+      const br = stack.pop();
+      if (!br) throw new Error('ENDBRANCH without BRANCH');
+      const bi = serialToIdx.get(br.b);
+      if (bi === undefined || bi < br.start || bi >= atoms.length) throw new Error(`BRANCH axis atom ${br.b} not inside its branch`);
+      bondsOut.push({ a: serialToIdx.get(br.a)!, b: bi, start: br.start, end: atoms.length });
+    } else if (l.startsWith('MODEL') && atoms.length) throw new Error('multi-MODEL ligand PDBQT');
+  }
+  if (stack.length) throw new Error('unterminated BRANCH');
+  if (!atoms.length) throw new Error('ligand PDBQT has no ATOM records');
+
+  const ad = atoms.map((a) => a.ad);
+  const xyz = new Float64Array(3 * atoms.length);
+  atoms.forEach((a, i) => { xyz[3 * i] = a.x; xyz[3 * i + 1] = a.y; xyz[3 * i + 2] = a.z; });
+  // atom pairs that do not move relative to each other: same segment, or axis-begin atom vs its child segment
+  const fixedPair = (i: number, j: number) =>
+    seg[i] === seg[j] || segAxis[seg[j]] === i || segAxis[seg[i]] === j;
+  const neighbors = bondsByDistance(ad, xyz, fixedPair);
+  const xs = assignXs(ad, neighbors);
+
+  const rotatableBonds: RotatableBond[] = bondsOut
+    .sort((p, q) => p.start - q.start) // parent before child
+    .map((b) => ({ a: b.a, b: b.b, moves: Uint32Array.from({ length: b.end - b.start }, (_, k) => b.start + k) }));
+  return {
+    ligand: {
+      name,
+      atoms: atoms.map((a, i) => ({ x: a.x, y: a.y, z: a.z, charge: a.charge, ad: a.ad, type: xs[i] < 0 ? 'H' : XS_NAMES[xs[i]] })),
+      rotatableBonds,
+    },
+    numTors: vinaNumTors(ad, neighbors, bondsOut),
+    neighbors,
+  };
+}

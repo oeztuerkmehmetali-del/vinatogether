@@ -1,0 +1,15 @@
+PREPARED 26 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
+JOINED host: 0 other computer(s) connected. No other computer found yet. Mobile networks often block direct links; try Wi-Fi.
+JOINED joiners: {}
+GUESTS-READY 0 of 0 | button: 
+DEVICE HOST | Compute: GPU (WebGPU) + CPU, parallel (21 threads) | preset normal
+END 197 s | shared run finished: 100 ligand(s) | 0 other computer(s) connected. No other computer found yet. Mobile networks often block direct links; try Wi-Fi.
+SETTLED 197 s
+HOST {"rows":100,"docked":100,"computers":1,"perComputer":[100],"computeS":565,"byDevice":{"this computer":[100,564.7]},"notDocked":{}}
+OWN 
+JOINER-VIEWS {}
+RUNTIME Started: 12/1/2026, 21:27:38, finished: 12/1/2026, 21:30:54
+Duration: 0 h 3 min 16 s
+Total compute in 2 devices: 0 h 9 min 25 s (sum of docking times)
+Preparing and waiting: 0 h 3 min 23 s (grids, engine start, queue; not docking)
+EXC 0 

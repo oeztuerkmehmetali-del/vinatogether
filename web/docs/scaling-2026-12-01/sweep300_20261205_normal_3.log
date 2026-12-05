@@ -1,0 +1,18 @@
+PREPARED 8 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
+SHARE_LINK https://192-52-42-129.sslip.io/#join=02eeac3acf9e59b6c0966157098aa969fdd1683e042444b940106d86d5810054.88f63ce6bee6c1378124aa939c03fc4c
+JOINED host: 2 other computer(s) connected
+JOINED joiners: {"2 other computer(s) connected":2}
+GUESTS-READY 2 of 2 | button: Dock for the shared run (300 left)
+DEVICE HOST | Compute: GPU (WebGPU) + CPU, parallel (21 threads) | preset normal
+DEVICE home | Compute: GPU (WebGPU) + CPU, parallel (5 threads) | preset normal
+DEVICE nikon | Compute: CPU, parallel (16 threads) | preset normal
+END 114 s | shared run finished: 300 ligand(s) | 2 other computer(s) connected
+SETTLED 114 s
+HOST {"rows":300,"docked":300,"computers":3,"perComputer":[198,94,8],"computeS":836,"byDevice":{"computer 2":[198,218.1],"this computer":[94,421],"computer 3":[8,197]},"notDocked":{}}
+OWN home=[8,197] nikon=[198,218.1]
+JOINER-VIEWS {"rows=300 docked=300":2}
+RUNTIME Started: 12/5/2026, 02:29:54, finished: 12/5/2026, 02:31:48
+Duration: 0 h 1 min 54 s
+Total compute in 5 devices: 0 h 13 min 57 s (sum of docking times)
+Preparing and waiting: 0 h 0 min 40 s (grids, engine start, queue; not docking)
+EXC 0 

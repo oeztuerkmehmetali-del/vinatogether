@@ -1,0 +1,17 @@
+PREPARED 7 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
+SHARE_LINK https://192-52-42-129.sslip.io/#join=88dceb21db086a8d5274bd6b1ac779fe7bfec0483dab6b510e2cf1fd481ad53b.0842c754b02be7c9201acf607d6d509c
+JOINED host: 1 other computer(s) connected
+JOINED joiners: {"1 other computer(s) connected":1}
+GUESTS-READY 1 of 1 | button: Dock for the shared run (298 left)
+DEVICE HOST | Compute: GPU (WebGPU) + CPU, parallel (21 threads) | preset quick
+DEVICE home | Compute: GPU (WebGPU) + CPU, parallel (5 threads) | preset quick
+END 85 s | shared run finished: 298 ligand(s) | 1 other computer(s) connected
+SETTLED 85 s
+HOST {"rows":300,"docked":298,"computers":2,"perComputer":[275,23],"computeS":417,"byDevice":{"this computer":[275,309.8],"computer 2":[23,106.8]},"notDocked":{"prepare failed: invalid SMILES: atom 9 (O) has 2 b":2}}
+OWN home=[23,106.8]
+JOINER-VIEWS {"rows=300 docked=298":1}
+RUNTIME Started: 12/5/2026, 00:31:10, finished: 12/5/2026, 00:32:35
+Duration: 0 h 1 min 25 s
+Total compute in 4 devices: 0 h 6 min 56 s (sum of docking times)
+Preparing and waiting: 0 h 0 min 48 s (grids, engine start, queue; not docking)
+EXC 0 

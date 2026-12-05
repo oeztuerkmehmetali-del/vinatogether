@@ -1,1 +1,0 @@
-../../bioinformatics/docking/casf2016/run_casf2016.py

@@ -1,0 +1,18 @@
+PREPARED 33 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
+JOINED host: 3 other computer(s) connected
+JOINED joiners: {"3 other computer(s) connected":3}
+GUESTS-READY 3 of 3 | button: Dock for the shared run (100 left)
+DEVICE HOST | Compute: GPU (WebGPU) + CPU, parallel (21 threads) | preset normal
+DEVICE home | Compute: CPU, parallel (6 threads) | preset normal
+DEVICE nikon | Compute: CPU, parallel (16 threads) | preset normal
+DEVICE bwcloud-tools | Compute: CPU, parallel (8 threads) | preset normal
+END 71 s | shared run finished: 100 ligand(s) | 3 other computer(s) connected
+SETTLED 71 s
+HOST {"rows":100,"docked":100,"computers":4,"perComputer":[54,32,10,4],"computeS":333,"byDevice":{"this computer":[32,168.3],"computer 2":[54,90.9],"computer 4":[10,49.9],"computer 3":[4,23.7]},"notDocked":{}}
+OWN home=[4,23.7] nikon=[54,90.9] bwcloud-tools=[10,49.9]
+JOINER-VIEWS {"rows=100 docked=100":3}
+RUNTIME Started: 12/1/2026, 21:39:15, finished: 12/1/2026, 21:40:24
+Duration: 0 h 1 min 9 s
+Total compute in 5 devices: 0 h 5 min 33 s (sum of docking times)
+Preparing and waiting: 0 h 2 min 10 s (grids, engine start, queue; not docking)
+EXC 0 

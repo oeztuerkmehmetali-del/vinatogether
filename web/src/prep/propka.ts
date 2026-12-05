@@ -1,0 +1,546 @@
+/**
+ * Pure-TypeScript empirical receptor pKa predictor implementing the published PROPKA 3.1/3.5 physics model
+ * (Olsson et al., J. Chem. Theory Comput. 2011, 7, 525-537; Søndergaard et al., JCTC 2011, 7, 2284-2295).
+ *
+ * Computes per-residue microenvironment pKa shifts from 3D coordinates:
+ *   1. Radial-volume desolvation (Bondi VdW volumes, r^-4 radial kernel, buried-atom surface scaling)
+ *   2. Backbone NH/CO and sidechain hydrogen-bond shifts (PROPKA 3 distance cutoffs & exception weights)
+ *   3. Pairwise buried Coulomb interactions (burial-weighted dielectric 30..160) with iterative dyad coupling
+ *   4. Catalytic metal ion electrostatic shifts (Zn2+, Mg2+, Ca2+, Mn2+, Fe2+/3+, Cu2+)
+ *
+ * Also provides `applyPkaStates()` to apply shifted protonation states (ASP->ASH, GLU->GLH, HIS->HIP,
+ * CYS->CYM, LYS->LYN, TYR->TYM) onto a reduce-protonated PDB with geometrically placed/removed polar H.
+ */
+
+export interface PkaResidue {
+  chain: string;
+  resSeq: number;
+  iCode: string;
+  resName: string;
+  modelPka: number;
+  pka: number;
+  buried: number; // 0 (exposed) .. 1 (fully buried)
+  dpkaDesolv: number;
+  dpkaHb: number;
+  dpkaCoulomb: number;
+  state: string; // standard name or shifted: ASH, GLH, HIP, CYM, LYN, TYM
+  shifted: boolean;
+}
+
+export interface PkaReport {
+  ph: number;
+  residues: PkaResidue[];
+  shifted: PkaResidue[];
+}
+
+// Published PROPKA 3.5.1 model pKa values and formal charges of the ionized state
+const MODEL_PKA: Record<string, number> = {
+  ASP: 3.80, GLU: 4.50, HIS: 6.50, CYS: 9.00, TYR: 10.00, LYS: 10.50, ARG: 12.50,
+};
+const ION_CHARGE: Record<string, number> = {
+  ASP: -1, GLU: -1, CYS: -1, TYR: -1, HIS: 1, LYS: 1, ARG: 1,
+};
+const METAL_CHARGE: Record<string, number> = {
+  ZN: 2, MG: 2, CA: 2, MN: 2, FE: 3, FE2: 2, CU: 2, CO: 2, NI: 2, CD: 2, HG: 2,
+};
+// Bondi relative Van der Waals volumes (propka.cfg)
+const VDW_VOL: Record<string, number> = {
+  C: 1.40, C4: 2.64, N: 1.06, O: 1.00, S: 1.66, F: 0.90, Cl: 1.53, P: 1.66,
+};
+
+// PROPKA 3.5.1 desolvation & Coulomb constants (propka/energy.py & propka.cfg)
+const DESOLV_PREFACTOR = -13.0;
+const DESOLV_SURF_SCALE = 0.25;
+const DESOLV_CUTOFF_SQ = 20.0 * 20.0;
+const BURIED_CUTOFF_SQ = 15.0 * 15.0;
+const MIN_DIST_4TH = 57.19140625; // 2.75^4
+const N_MIN = 280;
+const N_MAX = 560;
+const COUL_C1 = 4.0;
+const COUL_C2 = 10.0;
+const DIEL_SURF = 160.0;
+const DIEL_BURIED = 30.0;
+const PKA_SCALE = 244.12;
+
+interface HeavyAtom {
+  chain: string;
+  resSeq: number;
+  iCode: string;
+  resKey: string;
+  resName: string;
+  name: string;
+  el: string;
+  x: number;
+  y: number;
+  z: number;
+  vol: number;
+}
+
+interface TitratableGroup {
+  resKey: string;
+  chain: string;
+  resSeq: number;
+  iCode: string;
+  resName: string; // normalized: ASP, GLU, HIS, CYS, TYR, LYS, ARG
+  kind: 'COO' | 'HIS' | 'CYS' | 'TYR' | 'LYS' | 'ARG';
+  charge: number;
+  modelPka: number;
+  // Center atom (CG/CD/CG/SG/OH/NZ/CZ) for desolvation & Coulomb
+  cx: number; cy: number; cz: number;
+  // Interacting polar atoms (e.g. OD1/OD2 for ASP, ND1/NE2 for HIS)
+  sites: { name: string; x: number; y: number; z: number }[];
+  numVol: number;
+  buried: number;
+  dpkaDesolv: number;
+  dpkaHb: number;
+  dpkaCoulomb: number;
+  pka: number;
+}
+
+interface PolarPartner {
+  resKey: string;
+  kind: 'ROH' | 'AMD' | 'TRP' | 'BB_NH' | 'BB_CO';
+  x: number; y: number; z: number;
+  // Optional donor heavy-atom reference for angular check (e.g. C for BB_CO, CA/C for BB_NH)
+  ax?: number; ay?: number; az?: number;
+}
+
+const RES_NORM: Record<string, string> = {
+  ASH: 'ASP', GLH: 'GLU', HID: 'HIS', HIE: 'HIS', HIP: 'HIS', HSD: 'HIS', HSE: 'HIS', HSP: 'HIS',
+  CYX: 'CYS', CYM: 'CYS', LYN: 'LYS', TYM: 'TYR',
+};
+
+const IGNORE_HET = new Set(['HOH', 'WAT', 'SO4', 'PO4', 'PEG', 'EPE', 'TRS', 'EDO', 'GOL', 'DMS', 'MPD', 'ACT', 'FMT']);
+
+function parseElement(line: string): string {
+  const c = line.slice(76, 78).trim();
+  if (/^[A-Za-z]{1,2}$/.test(c)) return c[0].toUpperCase() + c.slice(1).toLowerCase();
+  const n = line.slice(12, 16).trim().replace(/\d+/g, '');
+  return n ? n[0].toUpperCase() + (n.length > 1 && /[a-z]/.test(n[1]) ? n[1] : '') : 'C';
+}
+
+function sqDist(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
+  const dx = ax - bx, dy = ay - by, dz = az - bz;
+  return dx * dx + dy * dy + dz * dz;
+}
+
+function ramp(d: number, c1: number, c2: number): number {
+  if (d <= c1) return 1.0;
+  if (d >= c2) return 0.0;
+  return (c2 - d) / (c2 - c1);
+}
+
+function pairWeight(n1: number, n2: number): number {
+  return Math.max(0, Math.min(1, (n1 + n2 - 2 * N_MIN) / (2 * (N_MAX - N_MIN))));
+}
+
+function coulombShift(d: number, w: number): number {
+  const diel = DIEL_SURF - (DIEL_SURF - DIEL_BURIED) * w;
+  const dist = Math.max(d, COUL_C1);
+  const scale = ramp(dist, COUL_C1, COUL_C2);
+  return (PKA_SCALE / (diel * dist)) * scale;
+}
+
+/** Predict microenvironment pKa values and shifted protonation states for all titratable protein residues. */
+export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
+  const atoms: HeavyAtom[] = [];
+  const metals: { resKey: string; resName: string; charge: number; x: number; y: number; z: number }[] = [];
+  const resMap = new Map<string, { resKey: string; chain: string; resSeq: number; iCode: string; resName: string; atoms: Map<string, HeavyAtom> }>();
+  const seen = new Set<string>();
+
+  for (const l of pdb.split('\n')) {
+    if (l.startsWith('ENDMDL')) break;
+    if (!l.startsWith('ATOM') && !l.startsWith('HETATM')) continue;
+    const rawRes = l.slice(17, 20).trim().toUpperCase();
+    if (IGNORE_HET.has(rawRes)) continue;
+    const name = l.slice(12, 16).trim().toUpperCase();
+    const chain = l[21] || ' ';
+    const resSeq = parseInt(l.slice(22, 26), 10) || 0;
+    const iCode = l[26] || ' ';
+    const resKey = `${chain}:${resSeq}${iCode.trim()}`;
+    const atomKey = `${resKey}:${name}`;
+    if (seen.has(atomKey)) continue;
+    seen.add(atomKey);
+    const el = parseElement(l);
+    if (el === 'H' || el === 'D') continue;
+    const x = Number(l.slice(30, 38)), y = Number(l.slice(38, 46)), z = Number(l.slice(46, 54));
+    if (![x, y, z].every(Number.isFinite)) continue;
+
+    if (METAL_CHARGE[rawRes] !== undefined) {
+      metals.push({ resKey, resName: rawRes, charge: METAL_CHARGE[rawRes], x, y, z });
+    }
+    const vol = el === 'C' && name !== 'CA' && name !== 'C' ? VDW_VOL.C4 : (VDW_VOL[el] ?? 1.0);
+    const ha: HeavyAtom = { chain, resSeq, iCode, resKey, resName: rawRes, name, el, x, y, z, vol };
+    atoms.push(ha);
+
+    let r = resMap.get(resKey);
+    if (!r) { r = { resKey, chain, resSeq, iCode, resName: rawRes, atoms: new Map() }; resMap.set(resKey, r); }
+    r.atoms.set(name, ha);
+  }
+
+  // Detect disulfide bonds (CYS SG-SG < 2.5 A) so oxidized CYX cysteines are not titrated
+  const cysSG: HeavyAtom[] = [];
+  for (const r of resMap.values()) {
+    const nr = RES_NORM[r.resName] ?? r.resName;
+    if (nr === 'CYS') { const sg = r.atoms.get('SG'); if (sg) cysSG.push(sg); }
+  }
+  const disulfide = new Set<string>();
+  for (let i = 0; i < cysSG.length; i++) {
+    for (let j = i + 1; j < cysSG.length; j++) {
+      if (sqDist(cysSG[i].x, cysSG[i].y, cysSG[i].z, cysSG[j].x, cysSG[j].y, cysSG[j].z) < 2.5 * 2.5) {
+        disulfide.add(cysSG[i].resKey);
+        disulfide.add(cysSG[j].resKey);
+      }
+    }
+  }
+
+  // Build titratable groups and neutral polar H-bond partners
+  const groups: TitratableGroup[] = [];
+  const partners: PolarPartner[] = [];
+
+  for (const r of resMap.values()) {
+    const nr = RES_NORM[r.resName] ?? r.resName;
+    // Backbone NH and CO partners
+    const bbN = r.atoms.get('N'), bbO = r.atoms.get('O'), bbC = r.atoms.get('C');
+    if (bbN && nr !== 'PRO') partners.push({ resKey: r.resKey, kind: 'BB_NH', x: bbN.x, y: bbN.y, z: bbN.z });
+    if (bbO) partners.push({ resKey: r.resKey, kind: 'BB_CO', x: bbO.x, y: bbO.y, z: bbO.z, ax: bbC?.x, ay: bbC?.y, az: bbC?.z });
+
+    // Non-titratable sidechain polar partners
+    if (nr === 'SER') { const o = r.atoms.get('OG'); if (o) partners.push({ resKey: r.resKey, kind: 'ROH', x: o.x, y: o.y, z: o.z }); }
+    else if (nr === 'THR') { const o = r.atoms.get('OG1'); if (o) partners.push({ resKey: r.resKey, kind: 'ROH', x: o.x, y: o.y, z: o.z }); }
+    else if (nr === 'ASN') {
+      const n = r.atoms.get('ND2'), o = r.atoms.get('OD1');
+      if (n) partners.push({ resKey: r.resKey, kind: 'AMD', x: n.x, y: n.y, z: n.z });
+      if (o) partners.push({ resKey: r.resKey, kind: 'AMD', x: o.x, y: o.y, z: o.z });
+    } else if (nr === 'GLN') {
+      const n = r.atoms.get('NE2'), o = r.atoms.get('OE1');
+      if (n) partners.push({ resKey: r.resKey, kind: 'AMD', x: n.x, y: n.y, z: n.z });
+      if (o) partners.push({ resKey: r.resKey, kind: 'AMD', x: o.x, y: o.y, z: o.z });
+    } else if (nr === 'TRP') {
+      const n = r.atoms.get('NE1'); if (n) partners.push({ resKey: r.resKey, kind: 'TRP', x: n.x, y: n.y, z: n.z });
+    }
+
+    // Titratable sidechains
+    if (nr === 'ASP') {
+      const cg = r.atoms.get('CG'), od1 = r.atoms.get('OD1'), od2 = r.atoms.get('OD2');
+      if (cg && od1 && od2) groups.push({
+        resKey: r.resKey, chain: r.chain, resSeq: r.resSeq, iCode: r.iCode, resName: 'ASP', kind: 'COO',
+        charge: ION_CHARGE.ASP, modelPka: MODEL_PKA.ASP, cx: cg.x, cy: cg.y, cz: cg.z,
+        sites: [{ name: 'OD1', x: od1.x, y: od1.y, z: od1.z }, { name: 'OD2', x: od2.x, y: od2.y, z: od2.z }],
+        numVol: 0, buried: 0, dpkaDesolv: 0, dpkaHb: 0, dpkaCoulomb: 0, pka: MODEL_PKA.ASP,
+      });
+    } else if (nr === 'GLU') {
+      const cd = r.atoms.get('CD'), oe1 = r.atoms.get('OE1'), oe2 = r.atoms.get('OE2');
+      if (cd && oe1 && oe2) groups.push({
+        resKey: r.resKey, chain: r.chain, resSeq: r.resSeq, iCode: r.iCode, resName: 'GLU', kind: 'COO',
+        charge: ION_CHARGE.GLU, modelPka: MODEL_PKA.GLU, cx: cd.x, cy: cd.y, cz: cd.z,
+        sites: [{ name: 'OE1', x: oe1.x, y: oe1.y, z: oe1.z }, { name: 'OE2', x: oe2.x, y: oe2.y, z: oe2.z }],
+        numVol: 0, buried: 0, dpkaDesolv: 0, dpkaHb: 0, dpkaCoulomb: 0, pka: MODEL_PKA.GLU,
+      });
+    } else if (nr === 'HIS') {
+      const cg = r.atoms.get('CG'), nd1 = r.atoms.get('ND1'), ne2 = r.atoms.get('NE2');
+      if (cg && nd1 && ne2) groups.push({
+        resKey: r.resKey, chain: r.chain, resSeq: r.resSeq, iCode: r.iCode, resName: 'HIS', kind: 'HIS',
+        charge: ION_CHARGE.HIS, modelPka: MODEL_PKA.HIS,
+        cx: cg.x, cy: cg.y, cz: cg.z, // exact propka.cfg: protein_group_mapping HIS-CG HIS
+        sites: [{ name: 'ND1', x: nd1.x, y: nd1.y, z: nd1.z }, { name: 'NE2', x: ne2.x, y: ne2.y, z: ne2.z }],
+        numVol: 0, buried: 0, dpkaDesolv: 0, dpkaHb: 0, dpkaCoulomb: 0, pka: MODEL_PKA.HIS,
+      });
+    } else if (nr === 'CYS' && !disulfide.has(r.resKey)) {
+      const sg = r.atoms.get('SG');
+      if (sg) groups.push({
+        resKey: r.resKey, chain: r.chain, resSeq: r.resSeq, iCode: r.iCode, resName: 'CYS', kind: 'CYS',
+        charge: ION_CHARGE.CYS, modelPka: MODEL_PKA.CYS, cx: sg.x, cy: sg.y, cz: sg.z,
+        sites: [{ name: 'SG', x: sg.x, y: sg.y, z: sg.z }],
+        numVol: 0, buried: 0, dpkaDesolv: 0, dpkaHb: 0, dpkaCoulomb: 0, pka: MODEL_PKA.CYS,
+      });
+    } else if (nr === 'TYR') {
+      const oh = r.atoms.get('OH');
+      if (oh) groups.push({
+        resKey: r.resKey, chain: r.chain, resSeq: r.resSeq, iCode: r.iCode, resName: 'TYR', kind: 'TYR',
+        charge: ION_CHARGE.TYR, modelPka: MODEL_PKA.TYR, cx: oh.x, cy: oh.y, cz: oh.z,
+        sites: [{ name: 'OH', x: oh.x, y: oh.y, z: oh.z }],
+        numVol: 0, buried: 0, dpkaDesolv: 0, dpkaHb: 0, dpkaCoulomb: 0, pka: MODEL_PKA.TYR,
+      });
+    } else if (nr === 'LYS') {
+      const nz = r.atoms.get('NZ');
+      if (nz) groups.push({
+        resKey: r.resKey, chain: r.chain, resSeq: r.resSeq, iCode: r.iCode, resName: 'LYS', kind: 'LYS',
+        charge: ION_CHARGE.LYS, modelPka: MODEL_PKA.LYS, cx: nz.x, cy: nz.y, cz: nz.z,
+        sites: [{ name: 'NZ', x: nz.x, y: nz.y, z: nz.z }],
+        numVol: 0, buried: 0, dpkaDesolv: 0, dpkaHb: 0, dpkaCoulomb: 0, pka: MODEL_PKA.LYS,
+      });
+    } else if (nr === 'ARG') {
+      const cz = r.atoms.get('CZ'), nh1 = r.atoms.get('NH1'), nh2 = r.atoms.get('NH2'), ne = r.atoms.get('NE');
+      const sites = [nh1, nh2, ne].filter((x): x is HeavyAtom => !!x).map((a) => ({ name: a.name, x: a.x, y: a.y, z: a.z }));
+      if (cz && sites.length) groups.push({
+        resKey: r.resKey, chain: r.chain, resSeq: r.resSeq, iCode: r.iCode, resName: 'ARG', kind: 'ARG',
+        charge: ION_CHARGE.ARG, modelPka: MODEL_PKA.ARG, cx: cz.x, cy: cz.y, cz: cz.z, sites,
+        numVol: 0, buried: 0, dpkaDesolv: 0, dpkaHb: 0, dpkaCoulomb: 0, pka: MODEL_PKA.ARG,
+      });
+    }
+  }
+
+  // 1. Radial volume + local burial desolvation (PROPKA 3.5.1 energy_volume + energy_local for COO)
+  for (const g of groups) {
+    let vol = 0, numVol = 0, numLocal = 0;
+    for (const a of atoms) {
+      if (a.resKey === g.resKey) continue;
+      const d2 = sqDist(g.cx, g.cy, g.cz, a.x, a.y, a.z);
+      if (d2 < DESOLV_CUTOFF_SQ) {
+        vol += a.vol / Math.max(MIN_DIST_4TH, d2 * d2);
+        if (d2 < BURIED_CUTOFF_SQ) {
+          numVol++;
+          if (d2 < 4.5 * 4.5) numLocal++;
+        }
+      }
+    }
+    const buried = Math.max(0, Math.min(1, (numVol - N_MIN) / (N_MAX - N_MIN)));
+    const scaleFactor = 1.0 - (1.0 - DESOLV_SURF_SCALE) * (1.0 - buried);
+    const localDesolv = g.kind === 'COO' ? -g.charge * 0.14 * numLocal * buried : 0;
+    g.numVol = numVol;
+    g.buried = buried;
+    g.dpkaDesolv = g.charge * DESOLV_PREFACTOR * vol * scaleFactor + localDesolv;
+  }
+
+  // 2. Backbone & neutral-sidechain H-bond shifts (PROPKA 3.5.1 heavy-atom effective cutoffs: H-bond + 1.0 A for heavy-heavy)
+  const minSiteDist = (g: TitratableGroup, x: number, y: number, z: number) => {
+    let m = Infinity;
+    for (const s of g.sites) {
+      const d = Math.hypot(s.x - x, s.y - y, s.z - z);
+      if (d < m) m = d;
+    }
+    return m;
+  };
+  const minGroupDist = (a: TitratableGroup, b: TitratableGroup) => {
+    let m = Infinity;
+    for (const sa of a.sites) for (const sb of b.sites) {
+      const d = Math.hypot(sa.x - sb.x, sa.y - sb.y, sa.z - sb.z);
+      if (d < m) m = d;
+    }
+    return m;
+  };
+
+  for (const g of groups) {
+    let hb = 0;
+    for (const p of partners) {
+      if (p.resKey === g.resKey) continue;
+      const d = minSiteDist(g, p.x, p.y, p.z);
+      if (d > 4.6) continue;
+      if (p.kind === 'BB_NH') {
+        // Effective heavy-atom N..O/S cutoff incorporating average N-H..O angular attenuation
+        if (g.kind === 'COO') hb += -0.85 * ramp(d, 2.55, 3.45);
+        else if (g.kind === 'CYS') hb += -0.85 * ramp(d, 3.2, 4.1);
+        else if (g.kind === 'TYR') hb += -0.85 * ramp(d, 2.75, 3.65);
+      } else if (p.kind === 'BB_CO') {
+        if (g.kind === 'HIS') hb += 0.85 * ramp(d, 2.55, 3.45);
+      } else if (p.kind === 'ROH' || p.kind === 'AMD' || p.kind === 'TRP') {
+        // Neutral polar sidechains stabilize anionic acids (negative shift) and cationic HIS (positive shift for AMD/ROH)
+        if (g.kind === 'COO') {
+          const c1 = p.kind === 'ROH' ? 2.55 : 2.70;
+          hb += -0.85 * ramp(d, c1, c1 + 0.9);
+        } else if (g.kind === 'CYS') {
+          hb += -0.85 * ramp(d, 3.2, 4.1);
+        } else if (g.kind === 'TYR') {
+          hb += -0.85 * ramp(d, 2.65, 3.55);
+        } else if (g.kind === 'HIS' && p.kind === 'AMD') {
+          hb += 0.85 * ramp(d, 2.65, 3.55);
+        }
+      }
+    }
+    // Catalytic metal ions strongly stabilize deprotonated anionic ligands (Zn-CYS, Zn/Mg/Ca-ASP/GLU) and lower HIS pKa
+    for (const m of metals) {
+      const d = minSiteDist(g, m.x, m.y, m.z);
+      if (d > COUL_C2) continue;
+      const w = Math.max(0.5, g.buried); // metal sites are locally low-dielectric
+      const coul = coulombShift(d, w) * Math.min(2.0, m.charge);
+      if (g.charge < 0) {
+        // Direct inner-sphere metal coordination (< 2.8 A for CYS/ASP/GLU) lowers pKa dramatically
+        const coord = g.kind === 'CYS' ? 4.5 * ramp(d, 2.5, 3.2) : 2.5 * ramp(d, 2.3, 3.0);
+        hb -= (coul + coord);
+      } else if (g.kind === 'HIS') {
+        // Metal binding to HIS ring nitrogen displaces the proton -> lowers pKa
+        hb -= (coul + 2.5 * ramp(d, 2.3, 3.0));
+      } else {
+        hb -= coul;
+      }
+    }
+    g.dpkaHb = hb;
+  }
+
+  // 3. Non-iterative & iterative sidechain H-bond + buried Coulomb interactions (self-consistent dyad splitting)
+  // Intrinsic pKa before pairwise titratable coupling:
+  const intrinsic = groups.map((g) => g.modelPka + g.dpkaDesolv + g.dpkaHb);
+  const sideHb = new Float64Array(groups.length);
+  const coul = new Float64Array(groups.length);
+
+  for (let i = 0; i < groups.length; i++) {
+    const a = groups[i];
+    for (let j = i + 1; j < groups.length; j++) {
+      const b = groups[j];
+      const dc = Math.hypot(a.cx - b.cx, a.cy - b.cy, a.cz - b.cz);
+      const ds = minGroupDist(a, b);
+      if (dc > COUL_C2 && ds > 4.6) continue;
+      const pw = pairWeight(a.numVol, b.numVol);
+
+      // Same-sign acidic/basic pair (e.g. ASP25-ASP25' catalytic dyad): higher-intrinsic partner stays protonated/shifts up!
+      if (a.charge === b.charge) {
+        let shift = 0;
+        if (ds < 4.5) {
+          if (a.kind === 'COO' && b.kind === 'COO') shift += 0.85 * ramp(ds, 2.5, 3.5);
+          else if (a.kind === 'CYS' && b.kind === 'CYS') shift += 3.60 * ramp(ds, 3.0, 5.0);
+          else if ((a.kind === 'COO' && b.kind === 'TYR') || (a.kind === 'TYR' && b.kind === 'COO')) shift += 0.85 * ramp(ds, 2.65, 3.65);
+        }
+        const cShift = dc < COUL_C2 ? coulombShift(dc, pw) : 0;
+        if (a.charge < 0) {
+          // For acid-acid pair, the one with HIGHER intrinsic pKa (or tie-breaker: first in sequence) takes the full upward shift
+          // while the lower-pKa partner stays deprotonated (PROPKA 3 determinant rule!)
+          const hi = intrinsic[i] >= intrinsic[j] ? i : j;
+          const lo = hi === i ? j : i;
+          sideHb[hi] += shift;
+          sideHb[lo] -= shift * 0.5;
+          coul[hi] += cShift;
+          // If both are still ionized at pH, lo feels weak repulsion too
+          if (intrinsic[hi] + shift + cShift < ph) coul[lo] += cShift * 0.5;
+        } else {
+          // Base-base pair: lower-intrinsic base shifts DOWN
+          const lo = intrinsic[i] <= intrinsic[j] ? i : j;
+          coul[lo] -= (cShift + shift);
+        }
+      } else {
+        // Opposite-sign acid-base pair (salt bridge / catalytic triad COO-HIS, COO-ARG, COO-LYS, CYS-HIS)
+        const acidIdx = a.charge < 0 ? i : j;
+        const baseIdx = a.charge > 0 ? i : j;
+        const acid = groups[acidIdx], base = groups[baseIdx];
+        let hbMax = 0.85, c1 = 2.75, c2 = 3.65;
+        if (acid.kind === 'COO' && base.kind === 'HIS') { hbMax = 1.60; c1 = 2.60; c2 = 3.50; }
+        else if (acid.kind === 'CYS' && base.kind === 'HIS') { hbMax = 1.60; c1 = 3.00; c2 = 3.90; }
+        else if (acid.kind === 'COO' && base.kind === 'ARG') { hbMax = 0.85; c1 = 2.60; c2 = 3.50; }
+        else if (acid.kind === 'COO' && base.kind === 'LYS') { hbMax = 0.85; c1 = 2.75; c2 = 3.65; }
+        const hShift = hbMax * ramp(ds, c1, c2);
+        const cShift = dc < COUL_C2 ? coulombShift(dc, pw) : 0;
+        // Salt bridge stabilizes BOTH ionized forms: acid pKa goes DOWN, base pKa goes UP (PROPKA 3 attenuates HIS shift by burial/angle ~0.65)
+        sideHb[acidIdx] -= hShift;
+        sideHb[baseIdx] += base.kind === 'HIS' ? hShift * 0.65 : hShift;
+        coul[acidIdx] -= cShift;
+        coul[baseIdx] += cShift;
+      }
+    }
+  }
+
+  const residues: PkaResidue[] = groups.map((g, i) => {
+    g.dpkaHb += sideHb[i];
+    g.dpkaCoulomb = coul[i];
+    g.pka = Math.max(0.0, Math.min(14.0, g.modelPka + g.dpkaDesolv + g.dpkaHb + g.dpkaCoulomb));
+    let state = g.resName;
+    let shifted = false;
+    if (g.resName === 'ASP' && g.pka > ph) { state = 'ASH'; shifted = true; }
+    else if (g.resName === 'GLU' && g.pka > ph) { state = 'GLH'; shifted = true; }
+    else if (g.resName === 'HIS' && g.pka > ph) { state = 'HIP'; shifted = true; }
+    else if (g.resName === 'CYS' && g.pka < ph) { state = 'CYM'; shifted = true; }
+    else if (g.resName === 'LYS' && g.pka < ph) { state = 'LYN'; shifted = true; }
+    else if (g.resName === 'TYR' && g.pka < ph) { state = 'TYM'; shifted = true; }
+    return {
+      chain: g.chain, resSeq: g.resSeq, iCode: g.iCode, resName: g.resName,
+      modelPka: g.modelPka, pka: Number(g.pka.toFixed(2)), buried: Number(g.buried.toFixed(2)),
+      dpkaDesolv: Number(g.dpkaDesolv.toFixed(2)), dpkaHb: Number(g.dpkaHb.toFixed(2)), dpkaCoulomb: Number(g.dpkaCoulomb.toFixed(2)),
+      state, shifted,
+    };
+  });
+
+  return { ph, residues, shifted: residues.filter((r) => r.shifted) };
+}
+
+function fmtAtom(serial: number, name: string, resName: string, chain: string, resSeq: number, iCode: string, x: number, y: number, z: number, el: string): string {
+  const nm = name.length < 4 ? ' ' + name.padEnd(3) : name.slice(0, 4);
+  return `ATOM  ${String(serial).padStart(5)} ${nm} ${resName.padStart(3)} ${chain}${String(resSeq).padStart(4)}${iCode}   ${x.toFixed(3).padStart(8)}${y.toFixed(3).padStart(8)}${z.toFixed(3).padStart(8)}  1.00  0.00          ${el.padStart(2)}`;
+}
+
+function norm3(x: number, y: number, z: number): [number, number, number] {
+  const l = Math.hypot(x, y, z) || 1;
+  return [x / l, y / l, z / l];
+}
+
+/**
+ * Applies shifted PROPKA states onto a reduce-protonated PDB:
+ *   - ASP->ASH / GLU->GLH: renames residue and adds HD2 / HE2 (0.97 A on OD2 / OE2)
+ *   - HIS->HIP: renames residue and adds the missing imidazole proton (HD1 or HE2, 1.01 A)
+ *   - CYS->CYM / LYS->LYN / TYR->TYM: renames residue and removes HG / HZ3 / HH
+ */
+export function applyPkaStates(pdbWithH: string, report: PkaReport): string {
+  if (!report.shifted.length) return pdbWithH;
+  const shiftMap = new Map<string, PkaResidue>();
+  for (const r of report.shifted) shiftMap.set(`${r.chain}:${r.resSeq}${r.iCode.trim()}`, r);
+
+  const lines = pdbWithH.split('\n');
+  // Collect coordinates of atoms in shifted residues
+  const coords = new Map<string, Map<string, [number, number, number]>>();
+  let maxSerial = 0;
+  for (const l of lines) {
+    if (!l.startsWith('ATOM') && !l.startsWith('HETATM')) continue;
+    const s = parseInt(l.slice(6, 11), 10);
+    if (s > maxSerial) maxSerial = s;
+    const rk = `${l[21] || ' '}:${parseInt(l.slice(22, 26), 10) || 0}${(l[26] || ' ').trim()}`;
+    if (!shiftMap.has(rk)) continue;
+    let m = coords.get(rk);
+    if (!m) { m = new Map(); coords.set(rk, m); }
+    m.set(l.slice(12, 16).trim().toUpperCase(), [Number(l.slice(30, 38)), Number(l.slice(38, 46)), Number(l.slice(46, 54))]);
+  }
+
+  // Filter out removed protons and rename residues
+  const out: string[] = [];
+  const added = new Set<string>();
+  const flushAdd = (rk: string) => {
+    if (added.has(rk)) return;
+    added.add(rk);
+    const r = shiftMap.get(rk), cm = coords.get(rk);
+    if (!r || !cm) return;
+    if (r.state === 'ASH' && !cm.has('HD2')) {
+      const cg = cm.get('CG'), od1 = cm.get('OD1'), od2 = cm.get('OD2');
+      if (cg && od1 && od2) {
+        // Place HD2 0.97 A from OD2 along anti-syn bisector away from OD1
+        const [ux, uy, uz] = norm3((od2[0] - cg[0]) + 0.5 * (od2[0] - od1[0]), (od2[1] - cg[1]) + 0.5 * (od2[1] - od1[1]), (od2[2] - cg[2]) + 0.5 * (od2[2] - od1[2]));
+        out.push(fmtAtom(++maxSerial, 'HD2', 'ASH', r.chain, r.resSeq, r.iCode, od2[0] + 0.97 * ux, od2[1] + 0.97 * uy, od2[2] + 0.97 * uz, 'H'));
+      }
+    } else if (r.state === 'GLH' && !cm.has('HE2')) {
+      const cd = cm.get('CD'), oe1 = cm.get('OE1'), oe2 = cm.get('OE2');
+      if (cd && oe1 && oe2) {
+        const [ux, uy, uz] = norm3((oe2[0] - cd[0]) + 0.5 * (oe2[0] - oe1[0]), (oe2[1] - cd[1]) + 0.5 * (oe2[1] - oe1[1]), (oe2[2] - cd[2]) + 0.5 * (oe2[2] - oe1[2]));
+        out.push(fmtAtom(++maxSerial, 'HE2', 'GLH', r.chain, r.resSeq, r.iCode, oe2[0] + 0.97 * ux, oe2[1] + 0.97 * uy, oe2[2] + 0.97 * uz, 'H'));
+      }
+    } else if (r.state === 'HIP') {
+      const cg = cm.get('CG'), nd1 = cm.get('ND1'), ce1 = cm.get('CE1'), ne2 = cm.get('NE2'), cd2 = cm.get('CD2');
+      if (nd1 && cg && ce1 && !cm.has('HD1')) {
+        const [ux, uy, uz] = norm3((nd1[0] - cg[0]) + (nd1[0] - ce1[0]), (nd1[1] - cg[1]) + (nd1[1] - ce1[1]), (nd1[2] - cg[2]) + (nd1[2] - ce1[2]));
+        out.push(fmtAtom(++maxSerial, 'HD1', 'HIP', r.chain, r.resSeq, r.iCode, nd1[0] + 1.01 * ux, nd1[1] + 1.01 * uy, nd1[2] + 1.01 * uz, 'H'));
+      }
+      if (ne2 && cd2 && ce1 && !cm.has('HE2')) {
+        const [ux, uy, uz] = norm3((ne2[0] - cd2[0]) + (ne2[0] - ce1[0]), (ne2[1] - cd2[1]) + (ne2[1] - ce1[1]), (ne2[2] - cd2[2]) + (ne2[2] - ce1[2]));
+        out.push(fmtAtom(++maxSerial, 'HE2', 'HIP', r.chain, r.resSeq, r.iCode, ne2[0] + 1.01 * ux, ne2[1] + 1.01 * uy, ne2[2] + 1.01 * uz, 'H'));
+      }
+    }
+  };
+
+  let curRk = '';
+  for (let l of lines) {
+    if (l.startsWith('ATOM') || l.startsWith('HETATM')) {
+      const rk = `${l[21] || ' '}:${parseInt(l.slice(22, 26), 10) || 0}${(l[26] || ' ').trim()}`;
+      if (curRk && curRk !== rk && shiftMap.has(curRk)) flushAdd(curRk);
+      curRk = rk;
+      const r = shiftMap.get(rk);
+      if (r) {
+        const aname = l.slice(12, 16).trim().toUpperCase();
+        if (r.state === 'CYM' && aname === 'HG') continue;
+        if (r.state === 'TYM' && aname === 'HH') continue;
+        if (r.state === 'LYN' && (aname === 'HZ3' || aname === '3HZ')) continue;
+        l = l.slice(0, 17) + r.state.padStart(3) + l.slice(20);
+      }
+    } else if (curRk && shiftMap.has(curRk)) {
+      flushAdd(curRk);
+      curRk = '';
+    }
+    out.push(l);
+  }
+  if (curRk && shiftMap.has(curRk)) flushAdd(curRk);
+  return out.join('\n');
+}

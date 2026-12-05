@@ -1,0 +1,19 @@
+PREPARED 8 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
+SHARE_LINK https://192-52-42-129.sslip.io/#join=9adc8883fe24c8c032f8b77d4b6052b640ea2c2069641a689c2532f5601cd6a3.08e937f0095789357c233efab2be2285
+JOINED host: 3 other computer(s) connected
+JOINED joiners: {"3 other computer(s) connected":3}
+GUESTS-READY 3 of 3 | button: Dock for the shared run (298 left)
+DEVICE HOST | Compute: GPU (WebGPU) + CPU, parallel (21 threads) | preset quick
+DEVICE home | Compute: GPU (WebGPU) + CPU, parallel (5 threads) | preset quick
+DEVICE nikon | Compute: CPU, parallel (16 threads) | preset quick
+DEVICE bwcloud-tools | Compute: CPU, parallel (16 threads) | preset quick
+END 35 s | shared run finished: 298 ligand(s) | 3 other computer(s) connected
+SETTLED 35 s
+HOST {"rows":300,"docked":298,"computers":4,"perComputer":[138,86,66,8],"computeS":257,"byDevice":{"this computer":[86,109.3],"computer 3":[66,57.3],"computer 2":[138,62.7],"computer 4":[8,27.2]},"notDocked":{"prepare failed: invalid SMILES: atom 9 (O) has 2 b":2}}
+OWN home=[8,27.2] nikon=[138,62.7] bwcloud-tools=[66,57.3]
+JOINER-VIEWS {"rows=300 docked=293":1,"rows=300 docked=298":2}
+RUNTIME Started: 12/5/2026, 00:34:37, finished: 12/5/2026, 00:35:12
+Duration: 0 h 0 min 35 s
+Total compute in 6 devices: 0 h 4 min 17 s (sum of docking times)
+Preparing and waiting: 0 h 0 min 55 s (grids, engine start, queue; not docking)
+EXC 0 

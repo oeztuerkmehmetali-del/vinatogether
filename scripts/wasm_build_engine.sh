@@ -1,1 +1,0 @@
-../../webdock/wasm/build.sh

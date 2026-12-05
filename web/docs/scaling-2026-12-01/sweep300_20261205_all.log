@@ -1,0 +1,181 @@
+=== [02:10:23] START 300-mol preset=quick devices=1 remotes='' ===
+PREPARED 7 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
+SHARE_LINK https://192-52-42-129.sslip.io/#join=8d3d0375b3f494723d65bf2bc7d9d5a0afcb223eb0f504de92368202c9fbf217.f04397fc8010025df8cdb8b59042c137
+JOINED host: 0 other computer(s) connected
+JOINED joiners: {}
+GUESTS-READY 0 of 0 | button: 
+DEVICE HOST | Compute: GPU (WebGPU) + CPU, parallel (21 threads) | preset quick
+END 100 s | shared run finished: 300 ligand(s) | 0 other computer(s) connected. No other computer found yet. Mobile networks often block direct links; try Wi-Fi.
+SETTLED 100 s
+HOST {"rows":300,"docked":300,"computers":1,"perComputer":[300],"computeS":358,"byDevice":{"this computer":[300,358.3]},"notDocked":{}}
+OWN 
+JOINER-VIEWS {}
+RUNTIME Started: 12/5/2026, 02:10:46, finished: 12/5/2026, 02:12:24
+Duration: 0 h 1 min 38 s
+Total compute in 2 devices: 0 h 5 min 58 s (sum of docking times)
+Preparing and waiting: 0 h 0 min 23 s (grids, engine start, queue; not docking)
+EXC 0 
+=== [02:12:27] DONE 300-mol preset=quick devices=1 rc=0 ===
+=== [02:12:30] START 300-mol preset=quick devices=2 remotes='home' ===
+PREPARED 8 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
+SHARE_LINK https://192-52-42-129.sslip.io/#join=8846cf39025c7fc4405c0c04bd2d5e742e32f0d7b7de78b55b383ee98a1d914c.afd5e58d28b8bfce4b068d3ef9fdadbc
+JOINED host: 1 other computer(s) connected
+JOINED joiners: {"1 other computer(s) connected":1}
+GUESTS-READY 1 of 1 | button: Dock for the shared run (300 left)
+DEVICE HOST | Compute: GPU (WebGPU) + CPU, parallel (21 threads) | preset quick
+DEVICE home | Compute: GPU (WebGPU) + CPU, parallel (5 threads) | preset quick
+END 102 s | shared run finished: 300 ligand(s) | 1 other computer(s) connected
+SETTLED 102 s
+HOST {"rows":300,"docked":300,"computers":2,"perComputer":[264,36],"computeS":521,"byDevice":{"this computer":[264,360.8],"computer 2":[36,160.4]},"notDocked":{}}
+OWN home=[36,160.4]
+JOINER-VIEWS {"rows=300 docked=300":1}
+RUNTIME Started: 12/5/2026, 02:12:59, finished: 12/5/2026, 02:14:40
+Duration: 0 h 1 min 40 s
+Total compute in 4 devices: 0 h 8 min 41 s (sum of docking times)
+Preparing and waiting: 0 h 0 min 54 s (grids, engine start, queue; not docking)
+EXC 0 
+=== [02:14:42] DONE 300-mol preset=quick devices=2 rc=0 ===
+=== [02:14:45] START 300-mol preset=quick devices=3 remotes='home,nikon' ===
+PREPARED 9 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
+SHARE_LINK https://192-52-42-129.sslip.io/#join=40460d414e41271ff719e779fc7ad15dfaaf74165fd055569a6647aa17aef3d7.5fbabb836df5f435d7a826ebde519984
+JOINED host: 2 other computer(s) connected
+JOINED joiners: {"2 other computer(s) connected":2}
+GUESTS-READY 2 of 2 | button: Dock for the shared run (300 left)
+DEVICE HOST | Compute: GPU (WebGPU) + CPU, parallel (21 threads) | preset quick
+DEVICE home | Compute: GPU (WebGPU) + CPU, parallel (5 threads) | preset quick
+DEVICE nikon | Compute: CPU, parallel (16 threads) | preset quick
+END 47 s | shared run finished: 300 ligand(s) | 2 other computer(s) connected
+SETTLED 47 s
+HOST {"rows":300,"docked":300,"computers":3,"perComputer":[182,109,9],"computeS":279,"byDevice":{"computer 2":[182,83],"this computer":[109,149.1],"computer 3":[9,47.2]},"notDocked":{}}
+OWN home=[9,47.2] nikon=[182,83]
+JOINER-VIEWS {"rows=300 docked=300":2}
+RUNTIME Started: 12/5/2026, 02:15:17, finished: 12/5/2026, 02:16:04
+Duration: 0 h 0 min 46 s
+Total compute in 5 devices: 0 h 4 min 39 s (sum of docking times)
+Preparing and waiting: 0 h 0 min 45 s (grids, engine start, queue; not docking)
+EXC 0 
+=== [02:16:06] DONE 300-mol preset=quick devices=3 rc=0 ===
+=== [02:16:09] START 300-mol preset=quick devices=4 remotes='home,nikon,bwcloud-tools' ===
+FAIL Error: HOST debug port 9876 never answered
+EXC 0 
+node:fs:1193
+  binding.rmdir(path);
+          ^
+
+Error: ENOTEMPTY: directory not empty, rmdir '/tmp/pl_prof_Gp75UX/Default'
+    at Object.rmdirSync (node:fs:1193:11)
+    at _rmdirSync (node:internal/fs/rimraf:261:21)
+    at rimrafSync (node:internal/fs/rimraf:194:7)
+    at node:internal/fs/rimraf:254:9
+    at Array.forEach (<anonymous>)
+    at _rmdirSync (node:internal/fs/rimraf:251:7)
+    at rimrafSync (node:internal/fs/rimraf:194:7)
+    at Object.rmSync (node:fs:1239:10)
+    at file:///home/mehmet/projects/webdock/docs/scaling-2026-12-01/series_win.mjs:109:27
+    at Array.forEach (<anonymous>) {
+  errno: -39,
+  code: 'ENOTEMPTY',
+  syscall: 'rmdir',
+  path: '/tmp/pl_prof_Gp75UX/Default'
+}
+
+Node.js v22.23.2
+=== [02:17:13] DONE 300-mol preset=quick devices=4 rc=1 ===
+=== [02:17:16] START 300-mol preset=normal devices=1 remotes='' ===
+PREPARED 9 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
+SHARE_LINK https://192-52-42-129.sslip.io/#join=8c77704a3086b69849df636d666f314cebc0f838ca285a85669dd99d0db71c6c.083abc58ad89751bbc4c02466204071a
+JOINED host: 0 other computer(s) connected
+JOINED joiners: {}
+GUESTS-READY 0 of 0 | button: 
+DEVICE HOST | Compute: GPU (WebGPU) + CPU, parallel (21 threads) | preset normal
+END 336 s | shared run finished: 300 ligand(s) | 0 other computer(s) connected. No other computer found yet. Mobile networks often block direct links; try Wi-Fi.
+SETTLED 336 s
+HOST {"rows":300,"docked":300,"computers":1,"perComputer":[300],"computeS":1288,"byDevice":{"this computer":[300,1287.8]},"notDocked":{}}
+OWN 
+JOINER-VIEWS {}
+RUNTIME Started: 12/5/2026, 02:17:43, finished: 12/5/2026, 02:23:18
+Duration: 0 h 5 min 35 s
+Total compute in 2 devices: 0 h 21 min 29 s (sum of docking times)
+Preparing and waiting: 0 h 0 min 32 s (grids, engine start, queue; not docking)
+EXC 0 
+=== [02:23:20] DONE 300-mol preset=normal devices=1 rc=0 ===
+=== [02:23:23] START 300-mol preset=normal devices=2 remotes='home' ===
+PREPARED 8 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
+SHARE_LINK https://192-52-42-129.sslip.io/#join=b1a1224336e7a3f98ca5cf62a414164263d55c32f1f16c826880d1728cf7b0f3.64c8857eda719549e3c4d1f3dc88fefd
+JOINED host: 1 other computer(s) connected
+JOINED joiners: {"1 other computer(s) connected":1}
+GUESTS-READY 1 of 1 | button: Dock for the shared run (300 left)
+DEVICE HOST | Compute: GPU (WebGPU) + CPU, parallel (21 threads) | preset normal
+DEVICE home | Compute: GPU (WebGPU) + CPU, parallel (5 threads) | preset normal
+END 325 s | shared run finished: 300 ligand(s) | 1 other computer(s) connected
+SETTLED 325 s
+HOST {"rows":300,"docked":300,"computers":2,"perComputer":[277,23],"computeS":1791,"byDevice":{"this computer":[277,1229.7],"computer 2":[23,561.2]},"notDocked":{}}
+OWN home=[23,561.2]
+JOINER-VIEWS {"rows=300 docked=300":1}
+RUNTIME Started: 12/5/2026, 02:23:54, finished: 12/5/2026, 02:29:17
+Duration: 0 h 5 min 23 s
+Total compute in 4 devices: 0 h 29 min 51 s (sum of docking times)
+Preparing and waiting: 0 h 0 min 57 s (grids, engine start, queue; not docking)
+EXC 0 
+=== [02:29:20] DONE 300-mol preset=normal devices=2 rc=0 ===
+=== [02:29:23] START 300-mol preset=normal devices=3 remotes='home,nikon' ===
+PREPARED 8 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
+SHARE_LINK https://192-52-42-129.sslip.io/#join=02eeac3acf9e59b6c0966157098aa969fdd1683e042444b940106d86d5810054.88f63ce6bee6c1378124aa939c03fc4c
+JOINED host: 2 other computer(s) connected
+JOINED joiners: {"2 other computer(s) connected":2}
+GUESTS-READY 2 of 2 | button: Dock for the shared run (300 left)
+DEVICE HOST | Compute: GPU (WebGPU) + CPU, parallel (21 threads) | preset normal
+DEVICE home | Compute: GPU (WebGPU) + CPU, parallel (5 threads) | preset normal
+DEVICE nikon | Compute: CPU, parallel (16 threads) | preset normal
+END 114 s | shared run finished: 300 ligand(s) | 2 other computer(s) connected
+SETTLED 114 s
+HOST {"rows":300,"docked":300,"computers":3,"perComputer":[198,94,8],"computeS":836,"byDevice":{"computer 2":[198,218.1],"this computer":[94,421],"computer 3":[8,197]},"notDocked":{}}
+OWN home=[8,197] nikon=[198,218.1]
+JOINER-VIEWS {"rows=300 docked=300":2}
+RUNTIME Started: 12/5/2026, 02:29:54, finished: 12/5/2026, 02:31:48
+Duration: 0 h 1 min 54 s
+Total compute in 5 devices: 0 h 13 min 57 s (sum of docking times)
+Preparing and waiting: 0 h 0 min 40 s (grids, engine start, queue; not docking)
+EXC 0 
+=== [02:31:50] DONE 300-mol preset=normal devices=3 rc=0 ===
+=== [02:31:53] START 300-mol preset=normal devices=4 remotes='home,nikon,bwcloud-tools' ===
+PREPARED 7 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
+SHARE_LINK https://192-52-42-129.sslip.io/#join=bca65b5aca01db85e7dee624a9e2da18c5d1064f288b20df70457478169018ec.3addf87000d470f154993fcdd9c69f2d
+JOINED host: 3 other computer(s) connected
+JOINED joiners: {"3 other computer(s) connected":3}
+GUESTS-READY 3 of 3 | button: Dock for the shared run (300 left)
+DEVICE HOST | Compute: GPU (WebGPU) + CPU, parallel (21 threads) | preset normal
+DEVICE home | Compute: GPU (WebGPU) + CPU, parallel (5 threads) | preset normal
+DEVICE nikon | Compute: CPU, parallel (16 threads) | preset normal
+DEVICE bwcloud-tools | Compute: CPU, parallel (16 threads) | preset normal
+END 84 s | shared run finished: 300 ligand(s) | 3 other computer(s) connected
+SETTLED 84 s
+HOST {"rows":300,"docked":300,"computers":4,"perComputer":[140,79,75,6],"computeS":706,"byDevice":{"computer 3":[79,147.3],"this computer":[75,305.9],"computer 2":[140,152.3],"computer 4":[6,100.5]},"notDocked":{}}
+OWN home=[6,100.5] nikon=[140,152.3] bwcloud-tools=[79,147.3]
+JOINER-VIEWS {"rows=300 docked=300":3}
+RUNTIME Started: 12/5/2026, 02:32:26, finished: 12/5/2026, 02:33:48
+Duration: 0 h 1 min 23 s
+Total compute in 6 devices: 0 h 11 min 46 s (sum of docking times)
+Preparing and waiting: 0 h 0 min 37 s (grids, engine start, queue; not docking)
+EXC 0 
+=== [02:33:52] DONE 300-mol preset=normal devices=4 rc=0 ===
+=== [02:33:55] ALL_8_300MOL_RUNS_FINISHED ===
+PREPARED 8 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
+SHARE_LINK https://192-52-42-129.sslip.io/#join=541cd3ec5bdcf62dc114cb133b93369d7dda57f2850b22ce0ef947330fb28764.3faa9c64eae3884a4dcc37444fafafc6
+JOINED host: 3 other computer(s) connected
+JOINED joiners: {"3 other computer(s) connected":3}
+GUESTS-READY 3 of 3 | button: Dock for the shared run (300 left)
+DEVICE HOST | Compute: GPU (WebGPU) + CPU, parallel (21 threads) | preset quick
+DEVICE home | Compute: GPU (WebGPU) + CPU, parallel (5 threads) | preset quick
+DEVICE nikon | Compute: CPU, parallel (16 threads) | preset quick
+DEVICE bwcloud-tools | Compute: CPU, parallel (16 threads) | preset quick
+END 37 s | shared run finished: 300 ligand(s) | 3 other computer(s) connected
+SETTLED 37 s
+HOST {"rows":300,"docked":300,"computers":4,"perComputer":[138,93,61,8],"computeS":281,"byDevice":{"computer 3":[61,58.6],"this computer":[93,120],"computer 2":[138,65.4],"computer 4":[8,37.2]},"notDocked":{}}
+OWN home=[8,37.2] nikon=[138,65.4] bwcloud-tools=[61,58.6]
+JOINER-VIEWS {"rows=300 docked=300":3}
+RUNTIME Started: 12/5/2026, 02:34:50, finished: 12/5/2026, 02:35:27
+Duration: 0 h 0 min 36 s
+Total compute in 6 devices: 0 h 4 min 41 s (sum of docking times)
+Preparing and waiting: 0 h 0 min 43 s (grids, engine start, queue; not docking)
+EXC 0 

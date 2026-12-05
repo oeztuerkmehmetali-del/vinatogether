@@ -1,0 +1,16 @@
+PREPARED 9 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
+SHARE_LINK https://192-52-42-129.sslip.io/#join=8c77704a3086b69849df636d666f314cebc0f838ca285a85669dd99d0db71c6c.083abc58ad89751bbc4c02466204071a
+JOINED host: 0 other computer(s) connected
+JOINED joiners: {}
+GUESTS-READY 0 of 0 | button: 
+DEVICE HOST | Compute: GPU (WebGPU) + CPU, parallel (21 threads) | preset normal
+END 336 s | shared run finished: 300 ligand(s) | 0 other computer(s) connected. No other computer found yet. Mobile networks often block direct links; try Wi-Fi.
+SETTLED 336 s
+HOST {"rows":300,"docked":300,"computers":1,"perComputer":[300],"computeS":1288,"byDevice":{"this computer":[300,1287.8]},"notDocked":{}}
+OWN 
+JOINER-VIEWS {}
+RUNTIME Started: 12/5/2026, 02:17:43, finished: 12/5/2026, 02:23:18
+Duration: 0 h 5 min 35 s
+Total compute in 2 devices: 0 h 21 min 29 s (sum of docking times)
+Preparing and waiting: 0 h 0 min 32 s (grids, engine start, queue; not docking)
+EXC 0 

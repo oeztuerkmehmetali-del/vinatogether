@@ -1,0 +1,25 @@
+# Build outputs & dependencies
+engine/build/
+web/node_modules/
+web/dist/
+web/.vitest/
+web/tools/vendor/
+web/src/engines/webgpu/harness/
+
+# LaTeX build intermediates
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/build/
+
+# Large external benchmark archives (>50 MB, fetched separately)
+benchmarks/casf2016/inputs/
+benchmarks/casf2016/runs/
+
+# OS / Python caches
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,1 +1,0 @@
-../../webdock/scripts/sync-all.sh
