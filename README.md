@@ -7,6 +7,7 @@ Institute for Biology & Center for Integrative Biological Signalling Studies (CI
 
 [![Live Web App](https://img.shields.io/badge/Live%20Web%20App-Open%20VinaTogether-004a99?style=for-the-badge)](https://192-52-42-129.sslip.io/vinatogether/)
 [![Paper PDF](https://img.shields.io/badge/Manuscript-Download%20PDF-1a7f4b?style=for-the-badge)](paper/VinaTogether_paper.pdf)
+[![License](https://img.shields.io/badge/License-Apache--2.0%20%2F%20MIT-555555?style=for-the-badge)](LICENSE)
 
 ---
 
@@ -160,6 +161,12 @@ python3 scripts/eval_casf2016.py --prep inputs/prep --runs runs/ --out results/
 ```
 
 ---
+
+## License
+
+- **Native C++ engine (`engine/`):** Apache-2.0 ([`engine/LICENSE`](engine/LICENSE))
+- **Browser app (`web/src/`), benchmarks, and paper scripts:** MIT ([`LICENSE`](LICENSE))
+- **Standalone third-party Wasm modules & datasets** (including Open Babel under GPL-2.0-only, `reduce` under Apache-2.0, and `fpocket` under MIT): see [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) for full notices, modifications, and source links.
 
 ## Funding & Acknowledgements
 
