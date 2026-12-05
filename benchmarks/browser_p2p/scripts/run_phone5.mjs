@@ -6,10 +6,11 @@ import fs from 'node:fs';
 import http from 'node:http';
 
 const PRESET = process.env.PRESET || 'quick';
-const URL_ = process.argv[2] ?? 'https://192-52-42-129.sslip.io/';
+const URL_ = process.argv[2] ?? 'https://192-52-42-129.sslip.io/vinatogether/';
 const REMOTES = (process.env.REMOTE || 'home,nikon,bwcloud-tools').split(',').filter(Boolean);
-const LIB = process.env.LIB || '/home/mehmet/projects/webdock/docs/scaling-2026-12-01/zinc300.sdf';
-const OUT_SCORES = process.env.OUT_SCORES || `/home/mehmet/projects/webdock/docs/scaling-2026-12-01/scores300_${PRESET}_5.json`;
+const REC = process.env.REC || new URL('../inputs/3PTB.pdb', import.meta.url).pathname;
+const LIB = process.env.LIB || new URL('../inputs/zinc300.sdf', import.meta.url).pathname;
+const OUT_SCORES = process.env.OUT_SCORES || new URL(`../results/scores300_${PRESET}_5.json`, import.meta.url).pathname;
 const STATE_FILE = `/tmp/phone5_${PRESET}_state.json`;
 const GO_FLAG = `/tmp/go_phone5_${PRESET}`;
 try { fs.unlinkSync(GO_FLAG); } catch {}
@@ -89,7 +90,7 @@ try {
   const H = await browser(PORT_BASE, 'HOST');
   await H.send('Page.navigate', { url: URL_ }); await sleep(3000);
   await H.ev(`document.querySelector('[data-preset="${PRESET}"]').click()`);
-  await H.setFile('#rec', '/home/mehmet/projects/webdock/samples/3PTB.pdb'); await H.setFile('#lig', LIB);
+  await H.setFile('#rec', REC); await H.setFile('#lig', LIB);
   await H.waitFor(`!document.getElementById('fpocket').disabled`); await H.ev(`document.getElementById('fpocket').click()`);
   await H.waitFor(`document.querySelectorAll('#pockets li').length>0`); await H.ev(`document.querySelector('#pockets li').click()`); await sleep(500);
   await H.waitFor(`!document.getElementById('prep').disabled`); const tp = Date.now(); await H.ev(`document.getElementById('prep').click()`);
