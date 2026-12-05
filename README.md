@@ -39,12 +39,12 @@ Each engine was evaluated head-to-head on identical prepared CASF-2016 inputs, b
 
 *External published CASF-2016 de novo docking baselines:* Bare AutoDock Vina `EF₁% = 7.70` (Su et al., 2019), `52.3%` pocket Top-1 (Cai et al., 2024, RDKit 3D), `34–47%` blind Top-1 (Che & Zhang, 2025, monomer chains, exh 8–64); SMINA `47.3%`, QuickVina 2.1 `35.8%`, QuickVina-W `35.5%` (Lacour et al., 2026, single SMILES-rebuilt conformers).
 
-### 2. Live 5-Device Browser Pooling (`N = 300` ChEMBL actives + ZINC decoys on PDB 3PTB)
+### 2. VinaTogether Live 5-Device Browser Pooling (`N = 300` ChEMBL actives + ZINC decoys on PDB 3PTB)
 
-| Mode | 1 Device (Laptop) | 5 Devices (4 PCs + Phone) | Multi-Device Speed-up | Quick vs Standard Parity | Active Recovery |
+| VinaTogether Mode | 1 Device (Laptop) | 5 Devices (4 PCs + Phone) | Multi-Device Speed-up | Quick vs Standard Parity | Active Recovery |
 |---|---:|---:|---:|---:|---|
-| **Standard** | 336 s (5.6 min) | **78 s (1.3 min)** | **4.3×** | ρ = 0.951 | 70.8% ROC-AUC, identical top-5 hits |
-| **Quick** | 100 s | **34 s** | **2.9×** | ρ = 0.951 | 70.0% ROC-AUC, identical top-5 hits |
+| **VinaTogether Standard** (ours) | 336 s (5.6 min) | **78 s (1.3 min)** | **4.3×** | ρ = 0.951 | 70.8% ROC-AUC, identical top-5 hits |
+| **VinaTogether Quick** (ours) | 100 s | **34 s** | **2.9×** | ρ = 0.951 | 70.0% ROC-AUC, identical top-5 hits |
 
 All **300/300** compounds prepared cleanly at pH 7.4 across x86 CPU, WebGPU, and mobile ARM peers with **0 pose verification rejections**.
 
