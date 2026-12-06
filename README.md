@@ -82,7 +82,7 @@ vinatogether/
   README.md                       Landing page, performance tables, build & reproduction guide
   engine/                         Native C++ docking engine (scip-qvina perf-0.10)
   web/                            Zero-install browser app (WebGPU, WebGL2, Wasm, WebRTC P2P, 234 tests)
-    public/example-session.json   Completed 3PTB trypsin example session (4 docked ligands, 9 modes)
+    public/example-session.json   Completed 3PTB trypsin example session (300 ChEMBL/ZINC docked ligands, 9 modes)
     public/VinaTogether_paper.pdf Compiled manuscript linked directly in the browser UI
     deploy/bwcloud-user-data.yaml Production nginx configuration (COOP/COEP/CORP/CSP)
   benchmarks/
