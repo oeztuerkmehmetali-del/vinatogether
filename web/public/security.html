@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./security.css" />
+  <title>VinaTogether — Security, Privacy &amp; Institutional Hosting Brief</title>
+</head>
+<body>
+  <main>
+    <nav class="topbar" aria-label="Document navigation">
+      <a href="./">&larr; Back to VinaTogether</a>
+      <div class="toplinks">
+        <a href="./SECURITY.md">Raw Markdown (SECURITY.md)</a>
+        <a href="./THIRD_PARTY_LICENSES.txt">Open-Source Licenses</a>
+        <a href="./VinaTogether_paper.pdf">Manuscript (PDF)</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <h1>Security, Privacy &amp; Institutional Hosting Brief</h1>
+      <p>Technical architecture reference for University IT, Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs).</p>
+      <dl class="meta-grid">
+        <dt>Service</dt>
+        <dd>VinaTogether — Browser-Based Molecular Docking &amp; Opt-In Peer Compute</dd>
+        <dt>Institution</dt>
+        <dd>Institute for Biology II &amp; CIBSS, Albert-Ludwigs-Universität Freiburg</dd>
+        <dt>Technical Contact</dt>
+        <dd>Dr. Mehmet Ali Öztürk (<a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de">mehmet.oeztuerk@biologie.uni-freiburg.de</a> · Tel. +49 761 203-2693)</dd>
+        <dt>Data Protection Officer</dt>
+        <dd><a href="mailto:datenschutzbeauftragter@uni-freiburg.de">datenschutzbeauftragter@uni-freiburg.de</a></dd>
+      </dl>
+    </header>
+
+    <section class="card">
+      <h2>1. Quick Answers for IT &amp; Data Protection Reviewers</h2>
+      <table>
+        <thead>
+          <tr><th>Reviewer Question</th><th>VinaTogether Guarantee</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Are proteins or ligands uploaded to the server?</strong></td><td><strong>No.</strong> 100% of preparation and docking execute locally in the user's browser.</td></tr>
+          <tr><td><strong>Can a peer execute code on another participant's computer?</strong></td><td><strong>No.</strong> Peers exchange only JSON 3D coordinates and scalar numbers—never code, scripts, or shaders.</td></tr>
+          <tr><td><strong>Does VinaTogether share a browser origin with other lab apps?</strong></td><td><strong>No.</strong> Isolated on a dedicated origin (<code>vinatogether.*</code>) with <code>Origin-Agent-Cluster: ?1</code>.</td></tr>
+          <tr><td><strong>What happens before clicking <em>Join</em> on an invite link?</strong></td><td><strong>Zero</strong> WebSocket, WebRTC, STUN, or <code>IndexedDB</code> operations occur prior to explicit consent.</td></tr>
+          <tr><td><strong>Are cookies, user accounts, or analytics used?</strong></td><td><strong>No.</strong> Ephemeral in-memory room keys only; zero cookies or persistent identifiers.</td></tr>
+          <tr><td><strong>Can a malicious peer inject fake docking scores?</strong></td><td><strong>No.</strong> Every received 3D pose is physically re-scored locally (<code>&lt; 0.3 ms</code>) before acceptance.</td></tr>
+          <tr><td><strong>Does the signaling relay write IP addresses or molecules to disk?</strong></td><td><strong>No.</strong> Loopback-only, BIP-340 signature-verified, RAM-only, with disk logs disabled.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>2. Browser &amp; Peer-to-Peer Security Controls</h2>
+
+      <h3>2.1 Dedicated Browser Origin &amp; Static-Only Hosting</h3>
+      <ul>
+        <li>Served from an isolated HTTPS virtual host (<code>https://vinatogether.192-52-42-129.sslip.io/vinatogether/</code>, or a campus-assigned FQDN such as <code>vinatogether.biologie.uni-freiburg.de</code>).</li>
+        <li>Legacy URLs on shared lab hosts issue an immediate HTTP <code>301</code> redirect so no co-hosted application shares VinaTogether's RFC 6454 browser origin or <code>IndexedDB</code>.</li>
+        <li>Nginx serves static files (<code>GET</code>/<code>HEAD</code> only) and proxies one loopback WebSocket endpoint (<code>/vinatogether/relay</code>)—no server-side file uploads, databases, or dynamic web backends.</li>
+      </ul>
+
+      <h3>2.2 Fixed Physics Compute Only (Zero Code Exchange)</h3>
+      <ul>
+        <li>Each browser runs its own same-origin AutoDock Vina / QuickVina WebAssembly binaries (<code>wd-st.wasm</code>, <code>wd-mt.wasm</code>) and compiled WebGPU/WebGL2 shaders inside isolated Web Workers.</li>
+        <li>Default-deny Content-Security-Policy (<code>default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'</code>) forbids inline scripts, <code>eval()</code>, inline styles, and external origins.</li>
+        <li>All 3Dmol.js inputs pass through <code>sanitizeMolText()</code> to strip <code>&gt; &lt;3DMOL_STYLE&gt;</code> blocks across <code>\n</code>, <code>\r\n</code>, and <code>\r</code> line breaks, preventing prototype pollution.</li>
+      </ul>
+
+      <h3>2.3 Zero-Click Consent Gate on Invite Links</h3>
+      <ul>
+        <li>Invite parameters (<code>#join=&lt;sha256&gt;.&lt;secret&gt;</code>) remain inside the client-side URL fragment (<code>Referrer-Policy: no-referrer</code>) and never leave the browser in HTTP requests.</li>
+        <li>Opening an invite link displays an IP-disclosure notice before opening any WebSocket, WebRTC, STUN, or <code>IndexedDB</code> resource.</li>
+        <li>Users can disconnect anytime (<em>Leave shared run</em>) and erase local browser autosaves in one click (<em>Clear saved copy</em> or <em>Discard</em>).</li>
+      </ul>
+
+      <h3>2.4 Cryptographic &amp; Physical Zero-Trust Pose Verification</h3>
+      <ul>
+        <li><strong>SHA-256 Input Binding:</strong> Guests verify that session inputs stay below <code>32 MB</code>, match the invite link's SHA-256 digest, carry no pre-stuffed results, and obey safe parameter bounds (exhaustiveness <code>1–128</code>, modes <code>1–20</code>, box side <code>&le; 100 &Aring;</code>).</li>
+        <li><strong>ECDSA P-256 Result Authorship:</strong> Non-extractable per-room WebCrypto P-256 keypairs bind each <code>author</code> fingerprint 1-to-1 to its authenticated WebRTC channel, blocking peer-ID grinding, self-impersonation, and third-party ID squatting.</li>
+        <li><strong>Local Physics Re-Scoring (<code>&lt; 0.3 ms</code>):</strong> Every incoming 3D pose is checked for atom counts and X-Score types, rigid torsion-segment distances (<code>&plusmn;0.15 &Aring;</code>), 1–2 covalent bond lengths (<code>&plusmn;0.25 &Aring;</code>), 1–3 bond angles (<code>&plusmn;0.375 &Aring;</code>), signed tetrahedral chirality, inter-mode RMSD (<code>&ge; 0.5 &Aring;</code>), box-centroid margin (<code>+12 &Aring;</code>), and exact AutoDock Vina energy (<code>&plusmn;0.50 kcal/mol</code>) before storing locally rescored affinities.</li>
+      </ul>
+
+      <h3>2.5 Memory Caps, Worker Watchdogs &amp; Safe Exports</h3>
+      <ul>
+        <li><strong>Pre-Parse Wire Caps:</strong> WebRTC DataChannels drop control messages <code>&gt; 256 KB</code> and pose payloads <code>&gt; 2 MB</code> before allocation or JSON parsing, with nesting depth (<code>&le; 32</code>) and typed-array caps (<code>&le; 2,000,000</code>).</li>
+        <li><strong>Bounded Wasm Sandboxes:</strong> All five Wasm modules compile with <code>-sSTACK_OVERFLOW_CHECK=1</code>, <code>1–4 MB</code> stacks, strict memory ceilings (<code>1 GB</code> preparation, <code>4 GB</code> docking), and a <code>60 s</code> Web Worker watchdog.</li>
+        <li><strong>Safe Exports:</strong> CSV exports neutralize leading spreadsheet formula triggers (<code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, <code>|</code>, <code>%</code>, leading whitespace) per OWASP CWE-1236; SDF and PDBQT exports enforce fixed columns and escape record delimiters.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>3. Ephemeral Signaling Relay &amp; Server Hardening</h2>
+      <ul>
+        <li><strong>Loopback &amp; Origin Isolation:</strong> <code>nostr-relay.py</code> listens only on <code>127.0.0.1:7777</code> and enforces strict HTTP <code>Origin</code> allowlisting at both Nginx and Python layers.</li>
+        <li><strong>BIP-340 Authentication &amp; No Wildcards:</strong> Subscriptions require explicit ephemeral kinds (<code>20000–29999</code>) and <code>#x</code> room topics (<code>&ge; 16</code> chars); every event is verified against <strong>NIP-01 SHA-256</strong> and <strong>BIP-340 secp256k1 Schnorr</strong> signatures.</li>
+        <li><strong>Zero Disk Retention &amp; Systemd Sandbox:</strong> Runs under <code>DynamicUser=yes</code>, <code>ProtectSystem=strict</code>, <code>PrivateTmp=yes</code>, <code>NoNewPrivileges=yes</code>, <code>MemoryMax=128M</code>, and <code>CPUQuota=50%</code>, with IPv6 <code>/64</code> HMAC rate quotas and both Nginx <code>access_log</code> and <code>error_log</code> disabled on <code>/vinatogether/relay</code>.</li>
+        <li><strong>Transport &amp; Firewall:</strong> HTTP/2 over TLS 1.2/1.3 (AEAD-only GCM &amp; CHACHA20-POLY1305, <code>ssl_session_tickets off</code>); <code>ufw</code> allows only TCP <code>80</code>, <code>443</code>, and key-only SSH (forwarding disabled), protected by <code>fail2ban</code> (<code>sshd</code> and <code>nginx-limit-req</code>).</li>
+      </ul>
+      <pre><code>Strict-Transport-Security: max-age=63072000; includeSubDomains
+Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' wss://&lt;vinatogether-origin&gt;; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+Cross-Origin-Resource-Policy: same-origin
+Origin-Agent-Cluster: ?1
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY</code></pre>
+      <div class="callout">
+        <strong>Campus Production DNS Note:</strong> For permanent institutional branding, Campus IT can assign a university-managed <code>A</code>/<code>AAAA</code> record (e.g. <code>vinatogether.biologie.uni-freiburg.de</code> &rarr; <code>192.52.42.129</code> / <code>2001:7c0:2300:1048:f816:3eff:fe1c:5950</code>) to eliminate external <code>sslip.io</code> DNS resolution.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4. GDPR, Terminal Storage &amp; Open-Source Licensing</h2>
+      <table>
+        <thead>
+          <tr><th>Operation</th><th>Data Processed</th><th>Retention &amp; Storage</th><th>Legal Basis</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Local docking</strong></td>
+            <td>Receptor, ligands, 3D poses</td>
+            <td>Browser RAM &amp; local <code>IndexedDB</code> (<code>webdock</code>) only; zero server transfer; one-click erase via <em>Clear saved copy</em></td>
+            <td>&sect; 25(2) Nr. 2 TDDDG (user-requested crash/reload recovery)</td>
+          </tr>
+          <tr>
+            <td><strong>Static HTTPS files</strong></td>
+            <td>Client IP, timestamp, URL, User-Agent</td>
+            <td>7 days on bwCloud Nginx (<code>rotate 7</code>), then auto-deleted</td>
+            <td>Art. 6(1)(e) GDPR + &sect; 4 LDSG BW; Art. 6(1)(f) GDPR</td>
+          </tr>
+          <tr>
+            <td><strong>Opt-in room signaling</strong></td>
+            <td>Encrypted WebRTC SDP &amp; <code>/64</code> HMAC counter</td>
+            <td>RAM only (max 90 s TTL); zero disk logs</td>
+            <td>Art. 6(1)(a) GDPR (explicit click consent; revocable via <em>Leave</em>)</td>
+          </tr>
+          <tr>
+            <td><strong>Opt-in WebRTC &amp; STUN</strong></td>
+            <td>Participating client IP &amp; UDP port</td>
+            <td>Active session only (<code>stun:stun.cloudflare.com:3478</code>, Cloudflare USA)</td>
+            <td>Art. 6(1)(a) GDPR, &sect; 25(1) TDDDG, EU-US DPF (Art. 45 GDPR)</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><strong>Open-Source Notices:</strong> Complete verbatim license texts (GPL-2.0, Apache-2.0, BSL-1.0, UCSF <code>libpdb</code>, MIT, BSD-3-Clause, Qhull, CC BY-SA 3.0) are published at <a href="./THIRD_PARTY_LICENSES.txt"><code>THIRD_PARTY_LICENSES.txt</code></a>.</li>
+        <li><strong>GPL-2.0 &sect; 3(a) Source Archive:</strong> Complete buildable Open Babel 3.1.1 Wasm source code is hosted directly on this server at <a href="./source/obabel-3.1.1-vinatogether-src.tar.gz"><code>./source/obabel-3.1.1-vinatogether-src.tar.gz</code></a>.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>5. Campus Self-Hosting &amp; Vulnerability Reporting</h2>
+      <pre><code>cd web &amp;&amp; npm ci &amp;&amp; npx vitest run
+VITE_NOSTR_RELAYS="wss://vinatogether.uni-example.edu/vinatogether/relay" \
+VITE_STUN_URLS="stun:stun.uni-example.edu:3478" \
+VITE_CSP_CONNECT_SRC="wss://vinatogether.uni-example.edu" \
+npm run build</code></pre>
+      <p>Report suspected security or privacy issues directly to <strong>Dr. Mehmet Ali Öztürk</strong> (<a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de">mehmet.oeztuerk@biologie.uni-freiburg.de</a>). Reports are acknowledged within 48 hours and patched promptly.</p>
+    </section>
+  </main>
+</body>
+</html>
