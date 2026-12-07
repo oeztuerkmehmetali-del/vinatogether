@@ -1,8 +1,12 @@
-# Third-Party Licenses & Verbatim Notices
+# VinaTogether & Third-Party Open-Source Licenses
 
-VinaTogether executes third-party scientific preparation tools inside the browser as **separate, standalone WebAssembly CLI modules** communicating exclusively via text files in Emscripten MEMFS (never linked into the Apache-2.0 docking engine binary).
+## VinaTogether First-Party License (`MIT` & `Apache-2.0`)
 
-## Component Summary
+- **Browser Application, WebGPU/WebGL2 Backends, Zero-Trust P2P Verification, Signaling Relay & Benchmark/Paper Scripts (`web/src/`, `web/deploy/`, `benchmarks/`, `paper/`):** **MIT License** — `Copyright (c) 2026 Mehmet Ali Öztürk and Simon J. Elsässer` (see root `LICENSE` / `./LICENSE.txt`).
+- **Unified C++ & WebAssembly Docking Engine (`engine/`, `wd-st.wasm`, `wd-mt.wasm`):** **Apache License, Version 2.0** (see `engine/LICENSE` and Appendix B below).
+- **Standalone Third-Party Preparation Modules:** VinaTogether executes third-party scientific preparation tools inside the browser as **separate, standalone WebAssembly CLI modules** communicating exclusively via text files in Emscripten MEMFS (never linked into the Apache-2.0 docking engine binary or MIT web application).
+
+## Third-Party Component Summary
 
 | Component | Role in VinaTogether | License | Source / Appendix |
 | :--- | :--- | :--- | :--- |

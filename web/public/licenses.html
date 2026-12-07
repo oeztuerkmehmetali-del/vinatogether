@@ -6,29 +6,107 @@
   <meta name="referrer" content="no-referrer" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="stylesheet" href="./security.css" />
-  <title>VinaTogether — Open-Source Licenses &amp; Verbatim Notices</title>
+  <title>VinaTogether — Project &amp; Third-Party Open-Source Licenses</title>
 </head>
 <body>
   <main>
     <nav class="topbar" aria-label="Document navigation">
       <a href="./">&larr; Back to VinaTogether</a>
       <div class="toplinks">
-        <a href="./THIRD_PARTY_LICENSES.txt">Raw Verbatim Text (.txt)</a>
+        <a href="./LICENSE.txt">VinaTogether LICENSE (.txt)</a>
+        <a href="./THIRD_PARTY_LICENSES.txt">Third-Party Notices (.txt)</a>
         <a href="./source/obabel-3.1.1-vinatogether-src.tar.gz">Open Babel GPL-2.0 Source (.tar.gz)</a>
         <a href="./security.html">Security &amp; IT Brief</a>
       </div>
     </nav>
 
     <header class="hero">
-      <h1>Open-Source Licenses &amp; Software Credits</h1>
-      <p>Attribution, license isolation architecture, corresponding source downloads, and complete verbatim notices for every scientific and browser component in VinaTogether.</p>
-      <div class="callout">
-        <strong>Standalone Process / MEMFS Isolation:</strong> Third-party structure-preparation utilities (<code>obabel.wasm</code>, <code>reduce.wasm</code>, <code>fpocket.wasm</code>) execute inside Web Workers as <strong>separate standalone CLI WebAssembly binaries</strong> exchanging only plain-text molecular files over Emscripten MEMFS. They are never statically or dynamically linked into the Apache-2.0 docking core (<code>wd-st.wasm</code>, <code>wd-mt.wasm</code>).
-      </div>
+      <h1>VinaTogether &amp; Third-Party Open-Source Licenses</h1>
+      <p>First-party open-source license terms for VinaTogether alongside attribution, corresponding source downloads, and verbatim notices for every bundled scientific tool.</p>
+      <dl class="meta-grid">
+        <dt>Copyright Holders</dt>
+        <dd>&copy; 2026 Mehmet Ali &Ouml;zt&uuml;rk &amp; Simon J. Els&auml;sser (Institute for Biology II &amp; CIBSS, University of Freiburg)</dd>
+        <dt>Web App, GPU &amp; Relay</dt>
+        <dd><span class="badge">MIT License</span> (<code>web/src/</code>, WebGPU/WebGL2 shaders, P2P verification, signaling relay, <code>benchmarks/</code>, <code>paper/</code>)</dd>
+        <dt>C++ / Wasm Docking Core</dt>
+        <dd><span class="badge">Apache-2.0</span> (<code>engine/</code>, <code>wd-st.wasm</code>, <code>wd-mt.wasm</code>)</dd>
+      </dl>
     </header>
 
     <section class="card">
-      <h2>1. Components &amp; Licenses at a Glance</h2>
+      <h2>1. VinaTogether First-Party License</h2>
+      <table>
+        <thead>
+          <tr><th>VinaTogether Module</th><th>Scope</th><th>License</th><th>License Text</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Browser Platform, GPU Backends, Relay &amp; Benchmarks</strong></td>
+            <td>TypeScript web UI, WebGPU &amp; WebGL2 docking shaders, PROPKA 3-inspired empirical pKa estimator, WebRTC P2P room verification, zero-retention signaling relay, CASF-2016 &amp; figure scripts (<code>web/</code>, <code>benchmarks/</code>, <code>paper/</code>)</td>
+            <td><span class="badge">MIT</span></td>
+            <td><a href="./LICENSE.txt"><code>LICENSE.txt</code></a></td>
+          </tr>
+          <tr>
+            <td><strong>Unified Native C++ &amp; WebAssembly Docking Core</strong></td>
+            <td>Accelerated pocket &amp; QuickVina-W blind docking engine compiled to native CLI and SIMD128/pthread WebAssembly (<code>engine/</code>, <code>wd-st.wasm</code>, <code>wd-mt.wasm</code>)</td>
+            <td><span class="badge">Apache-2.0</span></td>
+            <td>Appendix B below</td>
+          </tr>
+        </tbody>
+      </table>
+      <details class="lic-drawer" open>
+        <summary>VinaTogether Project License (MIT &amp; Apache-2.0 Overview — Copyright &copy; 2026 M. A. &Ouml;zt&uuml;rk &amp; S. J. Els&auml;sser)</summary>
+        <pre><code>VinaTogether Licensing Overview
+===============================
+
+VinaTogether is composed of modular components distributed under the following open-source licenses:
+
+1. Native C++ Docking Engine (`engine/` and compiled `wd-st.wasm` / `wd-mt.wasm`)
+   Licensed under the Apache License, Version 2.0 (see `engine/LICENSE`),
+   derived from AutoDock Vina, QuickVina 2, QuickVina-W, and scip-qvina.
+
+2. Browser Application, WebGPU/WebGL2 Backends, and Benchmark/Paper Scripts (`web/src/`, `benchmarks/`, `paper/`)
+   Licensed under the MIT License (full text below).
+
+3. Standalone Third-Party WebAssembly Modules &amp; External Datasets
+   Third-party tools invoked as separate standalone WebAssembly CLI modules
+   (including Open Babel under GPL-2.0-only, reduce under Apache-2.0, and
+   fpocket/Qhull under MIT/Qhull) and benchmark datasets retain their respective
+   upstream licenses. See `THIRD_PARTY_LICENSES.md` for complete notices,
+   modifications, and corresponding source links.
+
+--------------------------------------------------------------------------------
+
+MIT License (applies to `web/src/`, `benchmarks/`, and `paper/`)
+
+Copyright (c) 2026 Mehmet Ali Öztürk and Simon J. Elsässer
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</code></pre>
+      </details>
+      <div class="callout">
+        <strong>Standalone Process / MEMFS Isolation:</strong> Third-party structure-preparation utilities (<code>obabel.wasm</code>, <code>reduce.wasm</code>, <code>fpocket.wasm</code>) run inside Web Workers as <strong>separate standalone CLI WebAssembly binaries</strong> exchanging only plain-text molecular files over Emscripten MEMFS. They are never statically or dynamically linked into VinaTogether's MIT web code or Apache-2.0 docking engine.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Third-Party Components at a Glance</h2>
       <table>
         <thead>
           <tr><th>Component</th><th>Role in VinaTogether</th><th>License</th><th>Source / Reference</th></tr>
@@ -36,7 +114,7 @@
         <tbody>
           <tr>
             <td><strong>AutoDock Vina / QuickVina 2 &amp; W / scip-qvina</strong><br><code>wd-st.wasm</code>, <code>wd-mt.wasm</code>, <code>engine/</code></td>
-            <td>Core molecular docking, BFGS local refinement &amp; Vina scoring</td>
+            <td>Upstream molecular docking, BFGS refinement &amp; Vina scoring foundation</td>
             <td><span class="badge">Apache-2.0</span></td>
             <td><a href="https://github.com/quantori/scip-qvina" target="_blank" rel="noopener noreferrer">quantori/scip-qvina</a></td>
           </tr>
@@ -54,7 +132,7 @@
           </tr>
           <tr>
             <td><strong>reduce 4.16 &amp; UCSF libpdb</strong><br><code>reduce.wasm</code> (+ 59-entry het dictionary)</td>
-            <td>Standalone receptor hydrogen placement &amp; Asn/Gln/His H-bond flips (paired with VinaTogether's TypeScript PROPKA 3-inspired pKa estimator)</td>
+            <td>Standalone receptor hydrogen placement &amp; Asn/Gln/His H-bond flips</td>
             <td><span class="badge">Apache-2.0</span><br><span class="badge">UC Regents</span></td>
             <td><a href="https://github.com/rlabduke/reduce" target="_blank" rel="noopener noreferrer">rlabduke/reduce</a></td>
           </tr>
@@ -93,7 +171,7 @@
     </section>
 
     <section class="card">
-      <h2>2. GPL-2.0 Corresponding Source for Standalone <code>obabel.wasm</code></h2>
+      <h2>3. GPL-2.0 Corresponding Source for Standalone <code>obabel.wasm</code></h2>
       <p>In accordance with <strong>GPL-2.0 &sect; 1 and &sect; 3(a)</strong>, the Complete Corresponding Source for <code>obabel.wasm</code>—comprising pinned Open Babel <code>3.1.1</code> (commit <code>cbd4db43</code>), VinaTogether's patched medicinal-chemistry protonation rules (<code>dict/phmodel.txt</code>, incorporating Apache-2.0 Dimorphite-DL SMARTS patterns after Ropp et al., <em>J. Cheminform.</em> 11:14, 2019), and the self-contained Emscripten build script (<code>build-obabel.sh</code>)—is hosted directly on this server:</p>
       <ul>
         <li><strong>Direct Same-Server Download:</strong> <a href="./source/obabel-3.1.1-vinatogether-src.tar.gz"><code>obabel-3.1.1-vinatogether-src.tar.gz</code></a></li>
@@ -102,8 +180,8 @@
     </section>
 
     <section class="card">
-      <h2>3. Verbatim Copyright Notices &amp; Full License Texts</h2>
-      <p>Click any component below to expand its complete verbatim license and copyright notice (or download all notices in a single file at <a href="./THIRD_PARTY_LICENSES.txt"><code>THIRD_PARTY_LICENSES.txt</code></a>).</p>
+      <h2>4. Verbatim Third-Party Copyright Notices &amp; Full License Texts</h2>
+      <p>Click any third-party component below to expand its complete verbatim license and copyright notice (or download all notices in a single file at <a href="./THIRD_PARTY_LICENSES.txt"><code>THIRD_PARTY_LICENSES.txt</code></a>).</p>
 
       <details class="lic-drawer">
         <summary>GNU General Public License, Version 2.0 (Open Babel — obabel.wasm)</summary>
@@ -390,7 +468,7 @@ POSSIBILITY OF SUCH DAMAGES.
       </details>
 
       <details class="lic-drawer">
-        <summary>Apache License, Version 2.0 (AutoDock Vina / QuickVina / scip-qvina, reduce &amp; Dimorphite-DL rules)</summary>
+        <summary>Apache License, Version 2.0 (VinaTogether Docking Core, AutoDock Vina / QuickVina / scip-qvina, reduce &amp; Dimorphite-DL)</summary>
         <pre><code>Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/

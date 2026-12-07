@@ -140,9 +140,15 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 | **Opt-in WebRTC & STUN** | Participating client IP & UDP port | Active session only (`stun:stun.cloudflare.com:3478`, Cloudflare USA) | Art. 6(1)(a) GDPR, § 25(1) TDDDG, EU-US DPF (Art. 45 GDPR) |
 
 ### 4.2 Open-Source & GPL-2.0 § 3(a) Redistribution
-- **Complete Verbatim Notices:** Full license texts for all components (GPL-2.0 for standalone
-  `obabel.wasm`, Apache-2.0, BSL-1.0, UCSF `libpdb`, MIT, BSD-3-Clause, Qhull, and CC BY-SA 3.0)
-  are shipped in `THIRD_PARTY_LICENSES.md` and served at `./THIRD_PARTY_LICENSES.txt`.
+- **VinaTogether First-Party License:** VinaTogether itself is open-source: the browser
+  application, WebGPU/WebGL2 shaders, peer verification, signaling relay, and benchmark/paper
+  scripts are licensed under the **MIT License** (`Copyright (c) 2026 Mehmet Ali Öztürk and
+  Simon J. Elsässer`, `./LICENSE.txt`), and the unified C++/Wasm docking engine (`engine/`,
+  `wd-st.wasm`, `wd-mt.wasm`) is licensed under **Apache-2.0**.
+- **Complete Verbatim Third-Party Notices:** Full license texts for all third-party components
+  (GPL-2.0 for standalone `obabel.wasm`, Apache-2.0, BSL-1.0, UCSF `libpdb`, MIT, BSD-3-Clause,
+  Qhull, and CC BY-SA 3.0) are shipped in `THIRD_PARTY_LICENSES.md` and served at
+  `./THIRD_PARTY_LICENSES.txt` and `./licenses.html`.
 - **Same-Server Corresponding Source:** Satisfying GPL-2.0 § 3(a) without external GitHub
   dependency, the complete buildable Open Babel 3.1.1 Wasm source archive is hosted directly
   on the same server at `./source/obabel-3.1.1-vinatogether-src.tar.gz`.
