@@ -104,8 +104,19 @@ const html = `
 <div class="row viewbar"><button type="button" id="showlast" class="tog" aria-pressed="true" title="Always show the newest result">Show last</button><button type="button" id="pockvis2" class="tog" aria-pressed="true" title="Show or hide the search box and all pockets in the 3D view">Box</button><button type="button" id="stk2" class="tog" aria-pressed="true" title="Show the picked pocket's residues as sticks (off: cartoon only)">Sticks</button></div>
 <div class="hint vinanote">AutoDock Vina scores (kcal/mol) are empirical ranking estimates for non-covalent binding, not calibrated thermodynamic ΔG.</div>
 <div class="tw"><table id="results"><thead><tr><th>#</th><th data-k="ligand" title="Sort">ligand</th><th id="besth" data-k="best" title="Sort">best kcal/mol</th><th data-k="device" title="Sort">device</th><th data-k="time" title="Sort">time s</th><th data-k="source" title="Sort">source</th><th data-k="status" title="Sort">status</th><th data-k="smiles" title="Sort">SMILES</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="8" id="runtime" role="status"></td></tr></tfoot></table></div>
-<div class="licnote">Ligand protonation and 3D: Open Babel with extended medicinal-chemistry pKa rules (GPL-2.0). Receptor: PROPKA 3-inspired empirical residue pKa estimation + reduce H-bond network optimization. <a href="./THIRD_PARTY_LICENSES.txt" target="_blank" rel="noopener noreferrer">Licenses &amp; notices</a> • <a href="./security.html" target="_blank" rel="noopener noreferrer">Security &amp; IT brief</a></div>
-<div class="foot">Authors: Mehmet Ali Öztürk (<a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de">mehmet.oeztuerk@biologie.uni-freiburg.de</a>, <a href="https://orcid.org/0000-0002-0840-1402" target="_blank" rel="noopener noreferrer">ORCID</a>) &amp; Simon J. Elsässer (<a href="https://orcid.org/0000-0001-8724-4849" target="_blank" rel="noopener noreferrer">ORCID</a>) — Institute for Biology &amp; CIBSS, University of Freiburg.
+<footer class="foot">
+<div class="foot-authors"><b>Mehmet Ali Öztürk</b> (<a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de">E-mail</a> · <a href="https://orcid.org/0000-0002-0840-1402" target="_blank" rel="noopener noreferrer">ORCID</a>) &amp; <b>Simon J. Elsässer</b> (<a href="https://orcid.org/0000-0001-8724-4849" target="_blank" rel="noopener noreferrer">ORCID</a>)<div class="foot-affil">Institute for Biology II &amp; CIBSS · University of Freiburg</div></div>
+<div class="foot-links"><a href="./licenses.html" target="_blank" rel="noopener noreferrer">Licenses &amp; Software Credits</a><span>·</span><a href="./security.html" target="_blank" rel="noopener noreferrer">Security &amp; IT Brief</a></div>
+<details class="legal"><summary>Preparation &amp; Docking Software Stack</summary>
+<div class="legal-card">
+<dl class="legal-dl">
+  <dt>Docking core</dt><dd>AutoDock Vina / QuickVina 2 &amp; W / scip-qvina (Apache-2.0 + Boost BSL-1.0)</dd>
+  <dt>Ligand prep</dt><dd>Open Babel 3.1.1 with extended medicinal-chemistry pKa rules (standalone Wasm, GPL-2.0)</dd>
+  <dt>Receptor prep</dt><dd>PROPKA 3-inspired empirical residue pKa estimation + Richardson Lab <code>reduce</code> H-bond flips (Apache-2.0)</dd>
+  <dt>Pockets &amp; 3D</dt><dd><code>fpocket</code> 4.2 + Qhull (MIT) · <code>3Dmol.js</code> viewer (BSD-3-Clause) — <a href="./licenses.html" target="_blank" rel="noopener noreferrer">full notices &amp; source archive</a></dd>
+</dl>
+</div>
+</details>
 <details class="legal"><summary>Imprint &amp; Privacy (Impressum &amp; Datenschutz)</summary>
 <div class="legal-card">
 <div class="legal-h">Impressum (§ 5 DDG)</div>
@@ -123,7 +134,8 @@ const html = `
   <li><b>Your rights:</b> Access, rectification, erasure, restriction, and objection (Arts. 15–18, 21 GDPR) via the contacts above, and complaint right with <i>Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg (LfDI BW)</i>, Lautenschlagerstr. 20, 70173 Stuttgart.</li>
 </ul>
 </div>
-</details></div>
+</details>
+</footer>
 `;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

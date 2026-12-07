@@ -111,6 +111,40 @@ pre code { background: none; padding: 0; color: inherit; }
   border-radius: 6px;
   font-size: 13.5px;
 }
+details.lic-drawer {
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fafbfd;
+  overflow: hidden;
+}
+details.lic-drawer summary {
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--accent-d);
+  user-select: none;
+}
+details.lic-drawer summary:hover { background: var(--accent-pale); }
+details.lic-drawer[open] summary { border-bottom: 1px solid var(--line); background: #eef3fa; }
+details.lic-drawer pre {
+  margin: 0;
+  border-radius: 0;
+  max-height: 420px;
+  overflow: auto;
+  font-size: 12.2px;
+}
+.badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-pale);
+  color: var(--accent-d);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 @media (max-width: 640px) {
   .meta-grid { grid-template-columns: 1fr; gap: 2px; }
   .meta-grid dd { margin-bottom: 6px; }

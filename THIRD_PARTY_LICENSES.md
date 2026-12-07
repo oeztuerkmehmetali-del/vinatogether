@@ -1,6 +1,20 @@
 # Third-Party Licenses & Verbatim Notices
 
-VinaTogether runs third-party scientific tools inside the browser as **separate, standalone WebAssembly CLI modules** communicating exclusively via text files in Emscripten MEMFS (never linked into the Apache-2.0 docking engine binary). Each component retains its upstream license and verbatim copyright/disclaimer text reproduced below.
+VinaTogether executes third-party scientific preparation tools inside the browser as **separate, standalone WebAssembly CLI modules** communicating exclusively via text files in Emscripten MEMFS (never linked into the Apache-2.0 docking engine binary).
+
+## Component Summary
+
+| Component | Role in VinaTogether | License | Source / Appendix |
+| :--- | :--- | :--- | :--- |
+| **Open Babel 3.1.1** (`obabel.wasm`) | Standalone ligand 3D builder & pH 7.4 protonation (+ Dimorphite-DL rules) | `GPL-2.0-only` | `./source/obabel-3.1.1-vinatogether-src.tar.gz` · Appendix A |
+| **AutoDock Vina / QuickVina 2 & W / scip-qvina** (`wd-*.wasm`, `engine/`) | Core molecular docking & scoring engine | `Apache-2.0` | Appendix B |
+| **Boost C++ Libraries** (`wd-*.wasm`, `engine/`) | Math, threading & data structures in docking core | `BSL-1.0` | Appendix C |
+| **reduce 4.16 & UCSF `libpdb`** (`reduce.wasm`) | Standalone receptor H-bond network & side-chain flip optimizer | `Apache-2.0` + UC Regents | Section 4 & Appendix B |
+| **fpocket 4.2 & Qhull** (`fpocket.wasm`) | Standalone binding-pocket detection | `MIT` + `Qhull` | Section 5 |
+| **3Dmol.js** (`3dmol`) | WebGL molecular structure visualization | `BSD-3-Clause` | Section 6.1 |
+| **Trystero & `@noble/secp256k1`** | Ephemeral WebRTC signaling & BIP-340 Schnorr signatures | `MIT` | Section 6.2 |
+| **qrcode-generator** | Client-side invite QR code rendering | `MIT` | Section 6.3 |
+| **PDB 3PTB & ChEMBL / ZINC example set** | Sample trypsin structure & 300-ligand screening demo | `CC0 1.0` / `CC BY-SA 3.0` | Section 7 |
 
 ---
 
@@ -313,14 +327,6 @@ THE SOFTWARE.
 //  http://www.denso-wave.com/qrcode/faqpatent-e.html
 //
 //---------------------------------------------------------------------
-
-var qrcode = function() {
-
-  //---------------------------------------------------------------------
-  // qrcode
-  //---------------------------------------------------------------------
-
-  /**
 ```
 
 ### 6.4 Dimorphite-DL Protonation Rules — Apache-2.0
