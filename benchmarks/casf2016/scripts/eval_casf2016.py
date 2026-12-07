@@ -495,7 +495,7 @@ def main():
     ap.add_argument("--prep-dir", type=Path, required=True)
     ap.add_argument("--runs", type=Path, nargs="+", required=True)
     ap.add_argument("--out-json", type=Path, help="Optional summary JSON output path")
-    ap.add_argument("--paired-tsv", type=Path, help="Optional paired per-target bootstrap 95% CI table (c9 control)")
+    ap.add_argument("--paired-tsv", type=Path, help="Optional paired per-target bootstrap 95%% CI table (c9 control)")
     ap.add_argument("--skip-rmsd", action="store_true")
     ap.add_argument("--boot", type=int, default=5000)
     ap.add_argument("--compare-identity", action="store_true")
