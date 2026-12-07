@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 LOG="$(mktemp -t sync-all.XXXXXX)"
 # --delete-after --delay-updates: old hashed assets stay until the new index.html is in place
 RSYNC=(rsync -az --delete-after --delay-updates)
-PROJECT=(--exclude node_modules --exclude .git --exclude tools/vendor --exclude serve_isolated.py --exclude serve.log ./)
+PROJECT=(--exclude node_modules --exclude .git --exclude tools/vendor --exclude serve_isolated.py --exclude serve.log --exclude compat.html ./)
 push() {
   case "$1" in
     home)    "${RSYNC[@]}" "${PROJECT[@]}" home:webdock/ ;;

@@ -34,7 +34,7 @@ export function assignTypes(atoms: { x: number; y: number; z: number; type: stri
   const n = atoms.length;
   const el = atoms.map(a => element(a.type));
   const bonds: number[][] = Array.from({ length: n }, () => []);
-  const cr = el.map(e => COVALENT[e] ?? 1.75);
+  const cr = el.map(e => (Object.hasOwn(COVALENT, e) ? COVALENT[e] : 1.75));
   // cell list: bonds are < 1.1 * (2 * 1.75) = 3.85 A
   const cell = 4, cells = new Map<string, number[]>();
   const key = (x: number, y: number, z: number) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
@@ -55,7 +55,8 @@ export function assignTypes(atoms: { x: number; y: number; z: number; type: stri
     }
   }
   const xs = atoms.map((a, i) => {
-    if (a.type.includes('_')) return a.type;
+    if (Object.hasOwn(XS_RADIUS, a.type)) return a.type;
+    if (a.type.includes('_')) throw new Error(`webgpu: unsupported XS atom type '${a.type}'`);
     const e = el[i];
     const bondedHD = bonds[i].some(j => atoms[j].type === 'HD');
     const hetero = bonds[i].some(j => !['C', 'H'].includes(el[j]) );
@@ -89,6 +90,8 @@ export function xsFlags(xs: string): number {
 }
 
 export const MAX_TORSIONS = 32; // per-atom frame membership is one u32 bitmask
+export const MAX_ATOMS = 256;   // larger macromolecular ligands fall back cleanly to CPU WebAssembly
+export const MAX_PAIRS = 16384;
 
 export interface LigandTables {
   natoms: number;
@@ -121,9 +124,25 @@ export interface LigandTables {
 
 export function buildLigandTables(lig: Ligand, grids: GridSet): LigandTables {
   const n = lig.atoms.length;
+  if (n < 1 || n > MAX_ATOMS) throw new Error(`webgpu: ligand has ${n} atoms (supported 1..${MAX_ATOMS})`);
+  for (let i = 0; i < n; i++) {
+    const a = lig.atoms[i];
+    if (!Number.isFinite(a.x) || !Number.isFinite(a.y) || !Number.isFinite(a.z))
+      throw new Error(`webgpu: non-finite coordinates on atom ${i}`);
+  }
   const T = lig.rotatableBonds.length;
   if (T > MAX_TORSIONS) throw new Error(`webgpu: ligand has ${T} torsions, max ${MAX_TORSIONS}`);
+  for (let k = 0; k < T; k++) {
+    const rb = lig.rotatableBonds[k];
+    if (!Number.isInteger(rb.a) || rb.a < 0 || rb.a >= n || !Number.isInteger(rb.b) || rb.b < 0 || rb.b >= n || rb.a === rb.b)
+      throw new Error(`webgpu: rotatable bond ${k} has invalid axis indices`);
+    for (let m = 0; m < rb.moves.length; m++) {
+      const idx = rb.moves[m];
+      if (!Number.isInteger(idx) || idx < 0 || idx >= n) throw new Error(`webgpu: rotatable bond ${k} moves index out of bounds`);
+    }
+  }
   const { xs, bonds, el } = assignTypes(lig.atoms);
+  if (!el.some((e) => e !== 'H')) throw new Error('webgpu: ligand has no heavy atoms');
   const P = lig.atoms.map(a => [a.x, a.y, a.z]);
 
   // frames: child side sets including the axis-child atom b; parents have strictly larger sets
@@ -144,6 +163,7 @@ export function buildLigandTables(lig: Ligand, grids: GridSet): LigandTables {
     const po = origin(pf), ob = P[rb.b];
     const ax = [ob[0] - P[rb.a][0], ob[1] - P[rb.a][1], ob[2] - P[rb.a][2]];
     const len = Math.hypot(ax[0], ax[1], ax[2]);
+    if (!(len >= 1e-6)) throw new Error(`webgpu: zero-length rotatable bond axis (${rb.a}-${rb.b})`);
     for (let d = 0; d < 3; d++) { relOrigin[3 * k + d] = ob[d] - po[d]; relAxis[3 * k + d] = ax[d] / len; }
   }
   const local = new Float32Array(3 * n), mask = new Uint32Array(n);
@@ -174,6 +194,7 @@ export function buildLigandTables(lig: Ligand, grids: GridSet): LigandTables {
     const nb = near(i);
     for (let j = i + 1; j < n; j++) if (xs[j] && !nb.has(j) && mobile(i, j)) pairs.push(i, j);
   }
+  if (pairs.length / 2 > MAX_PAIRS) throw new Error(`webgpu: ligand has ${pairs.length / 2} mobile pairs, max ${MAX_PAIRS}`);
 
   const gtype = new Int32Array(n), radius = new Float32Array(n), flags = new Uint32Array(n);
   xs.forEach((t, i) => {

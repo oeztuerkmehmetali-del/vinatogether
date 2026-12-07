@@ -56,19 +56,20 @@ void add_context(context& c, std::string& str) {
 
 std::string omit_whitespace(const std::string& str, sz i, sz j) {
 	if(i < 1) i = 1;
+	if(j > str.size()) j = str.size();
 	if(j < i-1) j = i-1; // i >= 1
-	if(j < str.size()) j = str.size();
 
 	// omit leading whitespace
-	while(i <= j && std::isspace(str[i-1]))
+	while(i <= j && std::isspace(static_cast<unsigned char>(str[i-1])))
 		++i;
 
 	// omit trailing whitespace
-	while(i <= j && std::isspace(str[j-1]))
+	while(i <= j && std::isspace(static_cast<unsigned char>(str[j-1])))
 		--j;
 
+	if(i > j) return std::string();
 	VINA_CHECK(i-1 < str.size());
-	VINA_CHECK(j-i+1 < str.size());
+	VINA_CHECK(j-i+1 <= str.size());
 
 	return str.substr(i-1, j-i+1);
 }
@@ -85,7 +86,7 @@ T checked_convert_substring(const std::string& str, sz i, sz j, const std::strin
 	if(j > str.size()) throw atom_syntax_error("The line is too short");
 
 	// omit leading whitespace
-	while(i <= j && std::isspace(str[i-1]))
+	while(i <= j && std::isspace(static_cast<unsigned char>(str[i-1])))
 		++i;
 
 	const std::string substr = str.substr(i-1, j-i+1);

@@ -63,30 +63,58 @@ const TAGS = { $f32: Float32Array, $u32: Uint32Array } as const;
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 export const MAX_TYPED_ARRAY_LEN = 2_000_000;
 export const MAX_ROWS_CAP = 50_000;
+export const MAX_UNPACK_DEPTH = 32;
 const ALLOWED_FORMATS = new Set(['pdb', 'pdbqt', 'sdf', 'mol', 'mol2', 'smi']);
 const ALLOWED_PRESETS = new Set(['quick', 'normal', 'blind']);
+const ALLOWED_ENGINES = new Set(['webgpu', 'webgl', 'wasm-mt', 'wasm-st']);
+const VALID_XS_TYPE_RE = /^[A-Za-z_]{1,8}$/;
+const VALID_AD_TYPE_RE = /^[A-Za-z]{1,4}$/;
 
 /** Also used for results sent between browsers in a shared campaign. */
 export const pack = (v: unknown): unknown =>
   JSON.parse(JSON.stringify(v, (_k, x) => (x instanceof Float32Array ? { $f32: Array.from(x) } : x instanceof Uint32Array ? { $u32: Array.from(x) } : x)));
+
+/** Single-pass structural unpack without JSON re-serialization heap doubling; strips prototype-polluting keys and enforces depth/element caps. */
 export const unpack = (raw: unknown, maxTotalElems = MAX_TYPED_ARRAY_LEN): unknown => {
   let totalElems = 0;
-  return JSON.parse(JSON.stringify(raw), (k, v) => {
-    if (BAD_KEYS.has(k)) return undefined;
-    if (v && typeof v === 'object' && !Array.isArray(v)) {
-      for (const [tag, T] of Object.entries(TAGS)) {
-        if (Array.isArray(v[tag]) && Object.keys(v).length === 1) {
-          const arr = v[tag] as unknown[];
-          totalElems += arr.length;
-          if (arr.length > MAX_TYPED_ARRAY_LEN || totalElems > maxTotalElems || !arr.every((n) => typeof n === 'number' && Number.isFinite(n))) {
+  const walk = (v: unknown, depth: number): unknown => {
+    if (depth > MAX_UNPACK_DEPTH) throw new Error('session file or message exceeds maximum nesting depth');
+    if (v === null || typeof v !== 'object') return v;
+    if (v instanceof Float32Array || v instanceof Uint32Array) {
+      totalElems += v.length;
+      if (v.length > MAX_TYPED_ARRAY_LEN || totalElems > maxTotalElems || !v.every(Number.isFinite)) {
+        throw new Error('session file or message contains oversized or non-finite array');
+      }
+      return v.slice();
+    }
+    if (Array.isArray(v)) return v.map((item) => walk(item, depth + 1));
+    const rec = v as Record<string, unknown>;
+    const keys = Object.keys(rec);
+    if (keys.length === 1) {
+      const onlyKey = keys[0];
+      if (Object.hasOwn(TAGS, onlyKey)) {
+        const T = TAGS[onlyKey as keyof typeof TAGS];
+        const rawArr = rec[onlyKey];
+        if (Array.isArray(rawArr)) {
+          totalElems += rawArr.length;
+          if (rawArr.length > MAX_TYPED_ARRAY_LEN || totalElems > maxTotalElems || !rawArr.every((n) => typeof n === 'number' && Number.isFinite(n))) {
             throw new Error('session file or message contains oversized or non-finite array');
           }
-          return T.from(arr as number[]);
+          return T.from(rawArr as number[]);
         }
       }
     }
-    return v;
-  });
+    const out: Record<string, unknown> = {};
+    for (const k of keys) {
+      if (BAD_KEYS.has(k)) continue;
+      const child = walk(rec[k], depth + 1);
+      if (child !== undefined) {
+        Object.defineProperty(out, k, { value: child, enumerable: true, writable: true, configurable: true });
+      }
+    }
+    return out;
+  };
+  return walk(raw, 0);
 };
 export const encodeState = (s: RunState): unknown => pack(s);
 /** The inputs text of a shared run; its SHA-256 is the link id. Hashed: receptors, SMILES text, prepared flag, preset, exhaustiveness, seed, modes, box (2 decimals, as the panel shows it) and each row's inputs.
@@ -99,8 +127,16 @@ export const sharedInputs = (s: RunState): string => {
 };
 /** Poses are usable only with the ligand they were docked from: finite scores and coordinates, one xyz per ligand atom, typed atoms (the viewer reads them). */
 export const okPoses = (ligand: Ligand | null, poses: Pose[]): boolean => Array.isArray(poses)
-  && poses.every((p) => !!p && p.coords instanceof Float32Array && Number.isFinite(p.affinity) && p.coords.every(Number.isFinite))
-  && (!poses.length || (!!ligand && Array.isArray(ligand.atoms) && ligand.atoms.every((a) => !!a && typeof a.type === 'string' && !!a.type)
+  && poses.every((p) => !!p && p.coords instanceof Float32Array && Number.isFinite(p.affinity)
+    && typeof p.rmsdLower === 'number' && Number.isFinite(p.rmsdLower)
+    && typeof p.rmsdUpper === 'number' && Number.isFinite(p.rmsdUpper)
+    && p.coords.every(Number.isFinite))
+  && (!poses.length || (!!ligand && typeof ligand.name === 'string' && ligand.name.length <= 512
+    && Array.isArray(ligand.atoms) && ligand.atoms.length >= 1 && ligand.atoms.length <= 2000
+    && ligand.atoms.every((a) => !!a && typeof a.type === 'string' && VALID_XS_TYPE_RE.test(a.type)
+      && (a.ad === undefined || (typeof a.ad === 'string' && VALID_AD_TYPE_RE.test(a.ad)))
+      && [a.x, a.y, a.z].every((c) => typeof c === 'number' && Number.isFinite(c))
+      && typeof a.charge === 'number' && Number.isFinite(a.charge))
     && poses.every((p) => p.coords.length === 3 * ligand.atoms.length)));
 
 const isMol = (m: unknown): m is MolInput =>
@@ -123,18 +159,25 @@ export function decodeState(session: unknown): RunState {
   const okRow = (r: SavedRow) => !!r && [r.name, r.status, r.input, r.smiles, r.inputFormat].every((x) => typeof x === 'string')
     && r.name.length <= 512 && r.status.length <= 512 && r.smiles.length <= 4096 && ALLOWED_FORMATS.has(r.inputFormat)
     && (r.secs === null || (typeof r.secs === 'number' && Number.isFinite(r.secs) && r.secs >= 0 && r.secs <= 86_400))
+    && (r.lag == null || (typeof r.lag === 'number' && Number.isFinite(r.lag) && r.lag >= 0 && r.lag <= 86_400))
     && [r.t0, r.t1].every((t) => t == null || (typeof t === 'string' && t.length <= 64))
     && (r.mol === null || isMol(r.mol)) && okPoses(r.ligand, r.poses);
-  if (!s || typeof s !== 'object' || typeof s.saved !== 'string' || typeof s.smilesText !== 'string' || typeof s.preset !== 'string' || !ALLOWED_PRESETS.has(s.preset) || typeof s.prepared !== 'boolean')
+  if (!s || typeof s !== 'object' || typeof s.saved !== 'string' || s.saved.length > 64 || typeof s.smilesText !== 'string' || s.smilesText.length > 10_000_000 || typeof s.preset !== 'string' || !ALLOWED_PRESETS.has(s.preset) || typeof s.prepared !== 'boolean')
     throw new Error('session file is damaged or from an incompatible version');
   const okInt = (n: unknown, lo: number, hi: number) => typeof n === 'number' && Number.isInteger(n) && n >= lo && n <= hi;
+  const okLastRun = (lr: RunSettings) => !!lr && typeof lr === 'object' && isBox(lr.box)
+    && okInt(lr.exhaustiveness, 1, 128) && okInt(lr.seed, 0, 2147483647) && okInt(lr.numModes, 1, 20)
+    && typeof lr.version === 'string' && lr.version.length <= 64 && !/[\r\n\x00-\x1f]/.test(lr.version)
+    && typeof lr.startedAt === 'string' && lr.startedAt.length <= 64
+    && typeof lr.engine === 'string' && ALLOWED_ENGINES.has(lr.engine)
+    && typeof lr.quickShare === 'number' && Number.isFinite(lr.quickShare) && lr.quickShare >= 0 && lr.quickShare <= 1
+    && (lr.spacing === undefined || (typeof lr.spacing === 'number' && Number.isFinite(lr.spacing) && lr.spacing >= 0.05 && lr.spacing <= 5));
   if (s.v !== 1 || !isMol(s.raw) || !isMol(s.receptor) || !isBox(s.box)
     || !Array.isArray(s.rows) || s.rows.length > MAX_ROWS_CAP || !s.rows.every(okRow)
     || !okInt(s.exhaustiveness, 1, 128) || !okInt(s.seed, 0, 2147483647) || !okInt(s.numModes, 1, 20)
     || (s.gpuShare !== undefined && !(typeof s.gpuShare === 'number' && Number.isFinite(s.gpuShare) && s.gpuShare >= 0 && s.gpuShare <= 100))
-    || (s.lastRun !== null && (!s.lastRun || typeof s.lastRun !== 'object' || !isBox(s.lastRun.box)
-      || !okInt(s.lastRun.exhaustiveness, 1, 128) || !okInt(s.lastRun.seed, 0, 2147483647) || !okInt(s.lastRun.numModes, 1, 20)))
-    || (s.pockets !== undefined && !(Array.isArray(s.pockets) && s.pockets.length <= 500 && s.pockets.every((p) => isBox(p) && Number.isFinite(p.rank) && Number.isFinite(p.score) && Number.isFinite(p.volume) && Array.isArray(p.residues) && p.residues.length <= 2000))))
+    || (s.lastRun !== null && !okLastRun(s.lastRun))
+    || (s.pockets !== undefined && !(Array.isArray(s.pockets) && s.pockets.length <= 500 && s.pockets.every((p) => isBox(p) && Number.isFinite(p.rank) && Number.isFinite(p.score) && Number.isFinite(p.volume) && Array.isArray(p.residues) && p.residues.length <= 2000 && p.residues.every((res) => typeof res === 'string' && res.length <= 32)))))
     throw new Error('session file is damaged or from an incompatible version');
   return s;
 }

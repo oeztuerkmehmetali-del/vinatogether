@@ -12,6 +12,6 @@ mkdir -p build
 # system() is stubbed: in node, Emscripten would otherwise run it on the real shell (fpocket only uses it for mkdir/chmod of output dirs).
 emcc -O2 -w -std=gnu99 -DM_OS_LINUX -Dsystem=wd_system -I$F/headers -I$F/plugins/include -I$F/plugins/LINUXAMD64/molfile -I$Q -I$Q/libqhull -I$Q/qvoronoi -I$Q/qconvex $SRC \
   -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createFpocket -sENVIRONMENT=web,worker,node \
-  -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sALLOW_MEMORY_GROWTH=1 -sEXPORTED_FUNCTIONS=_main,_fflush -sEXPORTED_RUNTIME_METHODS=callMain,FS -lm \
+  -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sSTACK_SIZE=2097152 -sSTACK_OVERFLOW_CHECK=1 -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=1GB -sEXPORTED_FUNCTIONS=_main,_fflush -sEXPORTED_RUNTIME_METHODS=callMain,FS -lm \
   -o build/fpocket.js
 ls -l build/fpocket.*

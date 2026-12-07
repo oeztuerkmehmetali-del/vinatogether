@@ -124,14 +124,16 @@ export const keyClick = (el: HTMLElement) => {
 };
 const IDS = ['cx', 'cy', 'cz', 'sx', 'sy', 'sz'];
 
+const escHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 export const boxHtml = `
 <div class="row"><label>center <input id="cx" type="number" step="0.1" value="0"> <input id="cy" type="number" step="0.1" value="0"> <input id="cz" type="number" step="0.1" value="0"></label>
 <label>size <input id="sx" type="number" min="1" max="100" step="1" value="20"> <input id="sy" type="number" min="1" max="100" step="1" value="20"> <input id="sz" type="number" min="1" max="100" step="1" value="20"></label></div>
-<div id="boxmsg" style="font-size:12px"></div>
+<div id="boxmsg"></div>
 <div class="row"><button id="fpocket" class="primary" disabled title="Find pockets with fpocket (runs in this browser)">Detect pockets</button><button id="wholeprot" class="tog" type="button" aria-pressed="false" disabled title="Cover the entire receptor (+5 Å pad) and use QuickVina-W blind docking on CPU">Whole protein</button></div>
 <div class="row"><button id="pockvis" class="tog" type="button" aria-pressed="true" title="Show or hide the search box and all pockets in the 3D view">Box + pockets</button></div>
-<div id="toolmsg" style="font-size:12px;color:#555"></div>
-<ol id="pockets" style="padding-left:20px;margin:4px 0"></ol>`;
+<div id="toolmsg"></div>
+<ol id="pockets"></ol>`;
 
 export function mountBox(root: HTMLElement, hooks: BoxHooks) {
   const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>('#' + id)!;
@@ -144,7 +146,7 @@ export function mountBox(root: HTMLElement, hooks: BoxHooks) {
   const set = (b: Box) => { IDS.forEach((id, i) => { inp(id).value = f(i < 3 ? b.center[i] : b.size[i - 3]); }); changed(); };
   function changed() {
     const b = get(), v = validateBox(b, maxSize);
-    $('boxmsg').innerHTML = v.errors.map((m) => `<div style="color:#a00">${m}</div>`).join('') + v.warnings.map((m) => `<div style="color:#b60">${m}</div>`).join('');
+    $('boxmsg').innerHTML = v.errors.map((m) => `<div class="boxerr">${escHtml(m)}</div>`).join('') + v.warnings.map((m) => `<div class="boxwarn">${escHtml(m)}</div>`).join('');
     IDS.forEach((id) => { inp(id).style.outline = v.errors.length ? '1px solid #a00' : ''; });
     hooks.onChange(b, !v.errors.length);
   }
@@ -160,7 +162,6 @@ export function mountBox(root: HTMLElement, hooks: BoxHooks) {
     ol.innerHTML = '';
     for (const p of ps) {
       const li = document.createElement('li');
-      li.style.cursor = 'pointer';
       li.dataset.rank = String(p.rank);
       li.textContent = `#${p.rank} score ${f(p.score)} vol ${p.volume.toFixed(0)} Å³ (${p.residues.length} res)`;
       li.title = p.residues.join(' ');

@@ -27,11 +27,13 @@ function parseAtom(line: string): PdbqtAtom {
     return v;
   };
   const chargeStr = line.slice(68, 76).trim();
+  const charge = chargeStr ? Number(chargeStr) : 0;
+  if (!Number.isFinite(charge)) throw new Error(`bad charge in PDBQT line: ${line}`);
   const ad = line.slice(77, 79).trim() || line.trim().split(/\s+/).pop()!;
   adInfo(ad); // validates
   return {
     serial: num(6, 11, 'atom number'), x: num(30, 38, 'x'), y: num(38, 46, 'y'), z: num(46, 54, 'z'),
-    charge: chargeStr ? Number(chargeStr) : 0, ad,
+    charge, ad,
   };
 }
 
@@ -45,7 +47,12 @@ function* atomLines(text: string): Generator<string> {
 
 export function parseReceptorPdbqt(text: string): Receptor {
   const atoms: PdbqtAtom[] = [];
-  for (const l of atomLines(text)) if (l.startsWith('ATOM') || l.startsWith('HETATM')) atoms.push(parseAtom(l));
+  for (const l of atomLines(text)) {
+    if (l.startsWith('ATOM') || l.startsWith('HETATM')) {
+      if (atoms.length >= 200_000) throw new Error('receptor PDBQT exceeds 200,000 atoms');
+      atoms.push(parseAtom(l));
+    }
+  }
   if (!atoms.length) throw new Error('receptor PDBQT has no ATOM records');
   const xyz = new Float64Array(3 * atoms.length);
   atoms.forEach((a, i) => { xyz[3 * i] = a.x; xyz[3 * i + 1] = a.y; xyz[3 * i + 2] = a.z; });
@@ -77,10 +84,12 @@ export function parseLigandPdbqt(text: string, name = 'ligand'): ParsedLigand {
   const cur = () => (stack.length ? stack[stack.length - 1].seg : 0);
   for (const l of atomLines(text)) {
     if (l.startsWith('ATOM') || l.startsWith('HETATM')) {
+      if (atoms.length >= 2000) throw new Error('ligand PDBQT exceeds 2000 atoms');
       const a = parseAtom(l);
       serialToIdx.set(a.serial, atoms.length);
       atoms.push(a); seg.push(cur());
     } else if (l.startsWith('BRANCH')) {
+      if (bondsOut.length + stack.length >= 128) throw new Error('ligand PDBQT exceeds 128 rotatable bonds');
       const [, a, b] = l.trim().split(/\s+/).map(Number);
       const ai = serialToIdx.get(a);
       if (ai === undefined) throw new Error(`BRANCH references unknown atom ${a}`);
@@ -98,6 +107,7 @@ export function parseLigandPdbqt(text: string, name = 'ligand'): ParsedLigand {
   if (!atoms.length) throw new Error('ligand PDBQT has no ATOM records');
 
   const ad = atoms.map((a) => a.ad);
+  if (!ad.some((t) => !adIsHydrogen(t))) throw new Error('ligand PDBQT has no heavy atoms');
   const xyz = new Float64Array(3 * atoms.length);
   atoms.forEach((a, i) => { xyz[3 * i] = a.x; xyz[3 * i + 1] = a.y; xyz[3 * i + 2] = a.z; });
   // atom pairs that do not move relative to each other: same segment, or axis-begin atom vs its child segment

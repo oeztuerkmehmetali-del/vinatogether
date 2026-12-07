@@ -1,11 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { buildLigandTables } from '../engines/webgpu/ligandModel';
+import { adInfo } from '../prep/atomTypes';
+import { gridGeometry } from '../prep/grid';
+import { prepareMolecule } from '../prep/molecule';
 import { parseLigandPdbqt } from '../prep/pdbqt';
+import { prepareAll, setWorkerFactory, setWorkerTimeout } from '../tools/api';
+import { checkValence } from '../tools/run';
+import { buildResultsCsv } from '../ui/export';
 import { decodeState, encodeState, pack, unpack, type RunState } from '../ui/resume';
 import type { RunSettings } from '../ui/session';
+import { sanitizeMolText } from '../ui/molSanitize';
 import { beat, create, finish, receive as campaignReceive } from './campaign';
 import { ask, guest, host, MAX_INPUTS_CHARS, receive as joinReceive } from './join';
-import { fetchTurn, peerLimiter, perPeer } from './room';
+import { allowWireBytes, fetchTurn, MAX_CTRL_WIRE_BYTES, MAX_INPUTS_WIRE_BYTES, MAX_RESULT_WIRE_BYTES, peerLimiter, perPeer, relaysFromEnv, stunFromEnv } from './room';
+import { share, type Transport } from './share';
+import { createRoomSigner } from './sign';
 import { createResultVerifier } from './verify';
 
 const fx = (n: string) => readFileSync(new URL(`../prep/__fixtures__/${n}`, import.meta.url), 'utf8');
@@ -203,5 +213,220 @@ describe('security: untrusted inputs, session parameter bombs & unpack hardening
     await new Promise((r) => setTimeout(r, 10));
     expect(delivered).toEqual([3, 4]);
     expect(await host('ok')).toBeDefined();
+  });
+});
+
+describe('security: cryptographic ECDSA P-256 author signatures, wire caps & institutional relay defaults', () => {
+  it('verifies ECDSA P-256 signed done results across mesh peers and rejects unsigned, forged, or Sybil key-grinding attacks', async () => {
+    const jh = await host('ligands:4');
+    const signerA = await createRoomSigner();
+    const signerB = await createRoomSigner();
+    const mail: Array<{ from: string; to: string; msg: unknown }> = [];
+    const nodes = new Map<string, ReturnType<typeof share<string>>>();
+    const mkTransport = (me: string): Transport => ({
+      me,
+      peers: () => [...nodes.keys()].filter((p) => p !== me),
+      send: (to, msg) => {
+        for (const p of to ? [to] : [...nodes.keys()].filter((q) => q !== me)) {
+          mail.push({ from: me, to: p, msg: JSON.parse(JSON.stringify(msg)) });
+        }
+      },
+    });
+    const flush = async () => {
+      while (mail.length) {
+        const m = mail.shift()!;
+        await nodes.get(m.to)?.message(m.from, m.msg);
+      }
+    };
+
+    const nodeA = share<string>(mkTransport('peerA'), jh, 4, { ready: () => 4, ok: () => true, result: () => {} }, signerA);
+    const nodeB = share<string>(mkTransport('peerB'), guest(jh.id), null, { ready: () => 4, ok: () => true, result: () => {} }, signerB);
+    nodes.set('peerA', nodeA);
+    nodes.set('peerB', nodeB);
+    nodeA.peerJoined('peerB');
+    nodeB.peerJoined('peerA');
+    await flush();
+
+    // Legitimate signed result from peerA is accepted by peerB
+    await nodeA.finish(0, 'pose-from-A');
+    await flush();
+    expect(nodeB.campaign?.done[0]?.result).toBe('pose-from-A');
+    expect(nodeB.campaign?.done[0]?.author).toBe(signerA.author);
+
+    // 1. Unsigned done message is rejected
+    await nodeB.message('peerA', { t: 'done', id: jh.id, i: 1, peer: 'peerA', result: 'unsigned-spoof' });
+    expect(nodeB.campaign?.done[1]).toBeNull();
+
+    // 2. Tampered result payload with valid pub/author/sig is rejected
+    const validAuth = await signerA.signDone(jh.id, 1, 'peerA', 'honest-pose');
+    await nodeB.message('peerA', { t: 'done', id: jh.id, i: 1, peer: 'peerA', ...validAuth, result: 'tampered-pose' });
+    expect(nodeB.campaign?.done[1]).toBeNull();
+
+    // 3. Forged author string (trying to grind tie-break hash without matching SHA-256(pub)) is rejected
+    await nodeB.message('peerA', { t: 'done', id: jh.id, i: 1, peer: 'peerA', ...validAuth, author: '0'.repeat(24), result: 'honest-pose' });
+    expect(nodeB.campaign?.done[1]).toBeNull();
+
+    // 4. Direct sender key-rotation / tie-break grinding (peerA trying to use a 2nd keypair) is rejected
+    const groundSigner = await createRoomSigner();
+    const groundAuth = await groundSigner.signDone(jh.id, 1, 'peerA', 'ground-pose');
+    await nodeB.message('peerA', { t: 'done', id: jh.id, i: 1, peer: 'peerA', ...groundAuth, result: 'ground-pose' });
+    expect(nodeB.campaign?.done[1]).toBeNull();
+  });
+
+  it('enforces pre-allocation wire caps and defaults exclusively to institutional relay + non-Google STUN', () => {
+    expect(allowWireBytes('ctrl', MAX_CTRL_WIRE_BYTES)).toBe(true);
+    expect(allowWireBytes('ctrl', MAX_CTRL_WIRE_BYTES + 1)).toBe(false);
+    expect(allowWireBytes('bulk', MAX_RESULT_WIRE_BYTES, false)).toBe(true);
+    expect(allowWireBytes('bulk', MAX_RESULT_WIRE_BYTES + 1, false)).toBe(false);
+    expect(allowWireBytes('bulk', MAX_INPUTS_WIRE_BYTES, true)).toBe(true);
+    expect(allowWireBytes('bulk', MAX_INPUTS_WIRE_BYTES + 1, true)).toBe(false);
+
+    const relays = relaysFromEnv({}, { protocol: 'https:', host: 'tools.fr-03760a70.vm.2.fr.bwcloud-os-instance.de', pathname: '/vinatogether/' });
+    expect(relays).toEqual(['wss://tools.fr-03760a70.vm.2.fr.bwcloud-os-instance.de/vinatogether/relay']);
+    expect(relays.some((r) => /\.lol|\.mom|snort|primal/.test(r))).toBe(false);
+
+    const stun = stunFromEnv({});
+    expect(JSON.stringify(stun)).not.toContain('google');
+    expect(JSON.stringify(stun)).toContain('stun.cloudflare.com:3478');
+  });
+});
+
+describe('security: 3Dmol SDF sanitizer, parser bounds, CSV formula injection & worker watchdog', () => {
+  it('strips > <3DMOL_STYLE> prototype-pollution SDF properties while preserving V2000 structure records', () => {
+    const maliciousSdf = [
+      'evil_lig',
+      '  VinaTogether',
+      '',
+      '  1  0  0  0  0  0  0  0  0  0999 V2000',
+      '    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0',
+      'M  END',
+      '> <3DMOL_STYLE>',
+      '{"__proto__":{"polluted":1,"colorfunc":"alert(1)"}}',
+      '',
+      '$$$$',
+    ].join('\n');
+    const clean = sanitizeMolText(maliciousSdf, 'sdf');
+    expect(clean).not.toContain('3DMOL_STYLE');
+    expect(clean).not.toContain('__proto__');
+    expect(clean).toContain('M  END\n$$$$');
+  });
+
+  it('rejects duplicate-mode stuffing (<0.5 A RMSD) and recomputes canonical RMSD bounds locally', () => {
+    const box = { center: [10, 10, 25] as [number, number, number], size: [30, 30, 30] as [number, number, number] };
+    const v = createResultVerifier({ name: 'rec.pdbqt', format: 'pdbqt', text: recText }, [{ name: 'lig.pdbqt', format: 'pdbqt', text: ligText }], box, 9);
+    const p0 = ref.poses[0];
+    const coords = Float32Array.from(p0.xyz.flat());
+    const dupPayload = {
+      engine: 'wasm-mt',
+      secs: 1.0,
+      ligand: parsedLig.ligand,
+      poses: [
+        { coords, affinity: p0.qvina.affinity, rmsdLower: 0, rmsdUpper: 0 },
+        { coords: Float32Array.from(coords), affinity: p0.qvina.affinity, rmsdLower: 2.0, rmsdUpper: 2.5 },
+      ],
+    };
+    expect(v.verify(0, dupPayload)).toBe(false);
+  });
+
+  it('blocks prototype lookups and malformed structures in atomTypes, molecule, grid, valence, and WebGPU tables', () => {
+    expect(() => adInfo('constructor')).toThrow(/not a valid AutoDock atom type/);
+    expect(() => adInfo('__proto__')).toThrow(/not a valid AutoDock atom type/);
+    expect(() => gridGeometry({ center: [0, 0, 0], size: [20, 20, 20] }, 0)).toThrow(/spacing/);
+    expect(() => gridGeometry({ center: [0, 0, 0], size: [5000, 20, 20] }, 0.375)).toThrow(/box/);
+    expect(() => checkValence('bad\n\n\n  0  0  0  0  0  0            999 V3000\nM  END')).toThrow(/V2000/);
+    // Bare CONECT line + hydrogen-only PDB must fail cleanly without null dereference
+    expect(() => prepareMolecule('HETATM    1  H   LIG A   1       0.000   0.000   0.000  1.00  0.00           H\nCONECT\n', 'pdb')).toThrow(/no heavy atoms/);
+    // Zero-length rotatable bond axis in WebGPU buildLigandTables must fail cleanly instead of producing 0/0 = NaN
+    expect(() => buildLigandTables({
+      name: 'deg',
+      atoms: [
+        { x: 0, y: 0, z: 0, ad: 'C', type: 'C', charge: 0 },
+        { x: 0, y: 0, z: 0, ad: 'C', type: 'C', charge: 0 },
+      ],
+      rotatableBonds: [{ a: 0, b: 1, moves: Uint32Array.of(1) }],
+    }, { origin: [0, 0, 0], spacing: 0.375, dims: [4, 4, 4], types: ['C_H'], maps: [new Float32Array(64)] })).toThrow(/zero-length/);
+  });
+
+  it('neutralizes spreadsheet formula payloads in CSV exports while keeping signed numeric kcal/mol scores intact', () => {
+    const csv = buildResultsCsv([
+      {
+        name: '=cmd|\' /C calc\'!A0',
+        smiles: '@SUM(1+1)',
+        ligand: parsedLig.ligand,
+        poses: [{ coords: new Float32Array(3 * parsedLig.ligand.atoms.length), affinity: -8.45, rmsdLower: 0, rmsdUpper: 0 }],
+        secs: 1.2,
+        device: 'this computer',
+        source: 'CPU',
+        status: '-1+1',
+      },
+    ], {
+      engine: 'wasm-mt',
+      version: 'optimized\n2,injected,row',
+      quickShare: 0,
+      exhaustiveness: 8,
+      seed: 42,
+      numModes: 9,
+      box: { center: [0, 0, 0], size: [20, 20, 20] },
+      prepared: true,
+      environment: '',
+      startedAt: '2026-01-01T00:00:00Z',
+    });
+    const lines = csv.trim().split('\n');
+    expect(lines[0]).toContain('optimized 2,injected,row'); // newline stripped from version comment
+    const dataLine = lines[lines.length - 1];
+    expect(dataLine).toContain("'=cmd|");
+    expect(dataLine).toContain("'@SUM(1+1)");
+    expect(dataLine).toContain("'-1+1");
+    expect(dataLine).toContain(',-8.45,'); // real negative affinity is untouched
+  });
+
+  it('terminates hung preparation workers via watchdog timeout and isolates healthy ligands in a batch', async () => {
+    let terminated = 0;
+    setWorkerTimeout(40);
+    setWorkerFactory(() => {
+      const listeners = new Map<string, Set<(ev: unknown) => void>>();
+      const w = {
+        addEventListener(type: string, fn: (ev: unknown) => void) {
+          if (!listeners.has(type)) listeners.set(type, new Set());
+          listeners.get(type)!.add(fn);
+        },
+        removeEventListener(type: string, fn: (ev: unknown) => void) {
+          listeners.get(type)?.delete(fn);
+        },
+        postMessage(msg: { id: number; kind: string; payload: { ligands?: Array<{ name: string }> } }) {
+          const ligs = msg.payload.ligands ?? [];
+          if (ligs.some((l) => l.name === 'hang')) return; // simulate infinite loop inside Wasm worker
+          setTimeout(() => {
+            const payload = {
+              receptor: { text: 'ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C\n', format: 'pdbqt', hydrogens: 0, added: 0 },
+              ligands: ligs.map((l) => ({ name: l.name, smiles: 'C', atoms: 5, hydrogens: 4, charge: 0, gen3d: true, ok: true, mol: 'ok' })),
+            };
+            listeners.get('message')?.forEach((fn) => fn({ data: { id: msg.id, ok: true, payload } }));
+          }, 5);
+        },
+        terminate() { terminated++; },
+      } as unknown as Worker;
+      return w;
+    });
+    try {
+      const res = await prepareAll({
+        receptor: { text: '', format: 'pdbqt' },
+        ligands: [
+          { name: 'good1', smiles: 'C', text: 'C', format: 'smi' },
+          { name: 'hang', smiles: 'C111', text: 'C111', format: 'smi' },
+          { name: 'good2', smiles: 'CC', text: 'CC', format: 'smi' },
+        ],
+      });
+      expect(terminated).toBeGreaterThanOrEqual(2); // batch hang + isolated hang both terminated
+      expect(res.ligands.map((l) => [l.name, l.ok])).toEqual([
+        ['good1', true],
+        ['hang', false],
+        ['good2', true],
+      ]);
+      expect(res.ligands[1].ok === false && res.ligands[1].error).toMatch(/timed out/);
+    } finally {
+      setWorkerTimeout(0);
+      setWorkerFactory(null);
+    }
   });
 });

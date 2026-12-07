@@ -207,7 +207,7 @@ fn grid_atom(i: u32, vcap: f32, want: bool) -> f32 {
   var region = vec3f(0.0);
   var a = vec3u(0u);
   for (var d = 0; d < 3; d++) {
-    if (s[d] < 0.0) { miss[d] = -s[d]; region[d] = -1.0; a[d] = 0u; s[d] = 0.0; }
+    if (!(s[d] >= 0.0)) { miss[d] = select(0.0, -s[d], s[d] < 0.0); region[d] = -1.0; a[d] = 0u; s[d] = 0.0; }
     else if (s[d] >= dm1[d]) { miss[d] = s[d] - dm1[d]; region[d] = 1.0; a[d] = u32(dm1[d]) - 1u; s[d] = 1.0; }
     else { let k = floor(s[d]); a[d] = u32(k); s[d] = s[d] - k; }
   }

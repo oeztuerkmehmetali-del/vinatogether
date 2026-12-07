@@ -104,6 +104,8 @@ try {
   for (let i = 0; i < REMOTES.length; i++) {
     const b = await browser(PORT_BASE + 20 + i, REMOTES[i], REMOTES[i]);
     await b.send('Page.navigate', { url: link });
+    await b.waitFor(`!!document.getElementById('join-confirm') && !document.getElementById('joinconsent')?.hidden`, 30000);
+    await b.ev(`document.getElementById('join-confirm').click()`);
     J.push(b);
     await sleep(1500);
   }

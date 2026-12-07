@@ -18,7 +18,7 @@ export function toPdb(text: string, format: ReceptorFormat): string {
     if (!/^(ATOM  |HETATM)/.test(l)) continue;
     if (format === 'pdb') { out.push(l.trimEnd()); continue; }
     const t = l.slice(77, 79).trim();
-    const el = (ELEM[t] ?? t).toUpperCase();
+    const el = (Object.hasOwn(ELEM, t) ? ELEM[t] : t).toUpperCase();
     out.push(l.slice(0, 54).padEnd(54) + '  1.00  0.00          ' + el.padStart(2));
   }
   out.push('END');
@@ -53,7 +53,10 @@ export async function addHydrogens(text: string, format: ReceptorFormat, onProgr
   return (await addHydrogensWithPka(text, format, onProgress, ph)).pdb;
 }
 
-const num = (info: string, key: string) => parseFloat(new RegExp(`${key}\\s*:\\s*([-\\w.]+)`).exec(info)![1]);
+const num = (info: string, key: string) => {
+  const m = new RegExp(`${key}\\s*:\\s*([-\\d.+eE]+)`).exec(info);
+  return m ? parseFloat(m[1]) : 0;
+};
 
 /** Runs fpocket (default params) and returns pockets best-first with a suggested box each. */
 export async function detectPockets(text: string, format: ReceptorFormat, opts: DetectOptions = {}, onProgress: Progress = none): Promise<Pocket[]> {
@@ -71,16 +74,23 @@ export async function detectPockets(text: string, format: ReceptorFormat, opts: 
   let info: string;
   try { info = m.FS.readFile('/in_out/in_info.txt', { encoding: 'utf8' }); } catch { return []; } // no pockets found
   const pockets: Pocket[] = [];
-  for (const blk of info.split(/^Pocket\s+\d+\s*:/m).slice(1)) {
-    const rank = pockets.length + 1;
+  const blocks = info.split(/^Pocket\s+\d+\s*:/m).slice(1);
+  for (let idx = 0; idx < blocks.length; idx++) {
+    const blk = blocks[idx];
+    const fileRank = idx + 1;
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    for (const l of m.FS.readFile(`/in_out/pockets/pocket${rank}_vert.pqr`, { encoding: 'utf8' }).split('\n')) {
+    for (const l of m.FS.readFile(`/in_out/pockets/pocket${fileRank}_vert.pqr`, { encoding: 'utf8' }).split('\n')) {
       if (!l.startsWith('ATOM')) continue;
-      for (let a = 0; a < 3; a++) { const v = parseFloat(l.slice(30 + 8 * a, 38 + 8 * a)); lo[a] = Math.min(lo[a], v); hi[a] = Math.max(hi[a], v); }
+      for (let a = 0; a < 3; a++) {
+        const v = parseFloat(l.slice(30 + 8 * a, 38 + 8 * a));
+        if (Number.isFinite(v)) { lo[a] = Math.min(lo[a], v); hi[a] = Math.max(hi[a], v); }
+      }
     }
+    if (!lo.every(Number.isFinite) || !hi.every(Number.isFinite)) continue;
     const res = new Set<string>();
-    for (const l of m.FS.readFile(`/in_out/pockets/pocket${rank}_atm.pdb`, { encoding: 'utf8' }).split('\n'))
+    for (const l of m.FS.readFile(`/in_out/pockets/pocket${fileRank}_atm.pdb`, { encoding: 'utf8' }).split('\n'))
       if (l.startsWith('ATOM') || l.startsWith('HETATM')) res.add(`${l.slice(21, 22).trim()}:${l.slice(17, 20).trim()}${l.slice(22, 26).trim()}`);
+    const rank = pockets.length + 1;
     pockets.push({
       rank, score: num(blk, 'Score'), volume: num(blk, 'Volume'),
       center: lo.map((v, a) => (v + hi[a]) / 2) as Pocket['center'],
@@ -121,6 +131,7 @@ function coords(text: string, format: LigandFormat): number[][] {
 
 /** One obabel run (fresh instance: callMain is not re-entrant): `input` in format `fmt` -> MDL molfile text. */
 async function obabel(input: string, fmt: string, args: string[]): Promise<string> {
+  if (!/^[a-z0-9]{1,8}$/i.test(fmt)) throw new Error(`Unsupported ligand format: ${fmt}`);
   // dynamic import (static would do at author time) so reduce/fpocket never load or wait for the obabel module
   const { default: createObabel } = await import('../../tools/build/obabel.js');
   const err: string[] = [];
@@ -139,6 +150,7 @@ async function obabel(input: string, fmt: string, args: string[]): Promise<strin
  * no coordinates (--gen3d). Returns an MDL molfile with explicit hydrogens.
  */
 export async function prepareLigand(text: string, format: LigandFormat, ph = 7.4): Promise<{ mol: string; gen3d: boolean }> {
+  if (!Number.isFinite(ph) || ph < 0 || ph > 14) throw new Error(`Invalid pH: ${ph}`);
   // -r keeps the largest fragment (salts/counter-ions have no place in a docked ligand); -d re-derives hydrogens from the pH model
   const mol = await obabel(text, format, ['-r', '-d', '-p', String(ph)]);
   // Validate post-protonation valence on all formats (catches bad SMILES and malformed phmodel transforms)
@@ -151,16 +163,24 @@ export async function prepareLigand(text: string, format: LigandFormat, ph = 7.4
 const VALENCE: Record<string, number> = { H: 1, B: 3, C: 4, N: 3, O: 2, F: 1, Si: 4, P: 5, S: 6, Se: 6, Cl: 1, Br: 1, I: 1 };
 
 /** Atom and bond counts of an MDL V2000 counts line: fixed 3-character fields (at 100+ atoms they touch, `100105`). */
-const counts = (L: string[]): [number, number] => [parseInt(L[3]?.slice(0, 3) ?? '') || 0, parseInt(L[3]?.slice(3, 6) ?? '') || 0];
+const counts = (L: string[]): [number, number] => [parseInt(L[3]?.slice(0, 3) ?? '', 10) || 0, parseInt(L[3]?.slice(3, 6) ?? '', 10) || 0];
 
 /** Throws naming the first atom whose bond-order sum exceeds its element- and charge-appropriate valence. */
 export function checkValence(mol: string): void {
-  const L = mol.split(/\r?\n/), [n, nb] = counts(L);
+  const L = mol.split(/\r?\n/);
+  if (L.length < 5 || /V3000/i.test(L[3] ?? '')) throw new Error('Unsupported or truncated MDL molfile (V2000 required)');
+  const [n, nb] = counts(L);
+  if (n <= 0 || n > 999 || nb < 0 || nb > 2000 || L.length < 4 + n + nb) {
+    throw new Error(`Invalid MDL V2000 counts (atoms=${n}, bonds=${nb})`);
+  }
   const order = new Array<number>(n).fill(0);
   const dblO = new Array<number>(n).fill(0);
   const els = L.slice(4, 4 + n).map((l) => l.slice(31, 34).trim());
   for (let i = 4 + n; i < 4 + n + nb; i++) {
-    const a = +L[i].slice(0, 3) - 1, b = +L[i].slice(3, 6) - 1, o = +L[i].slice(6, 9);
+    const a = parseInt(L[i].slice(0, 3), 10) - 1, b = parseInt(L[i].slice(3, 6), 10) - 1, o = parseInt(L[i].slice(6, 9), 10);
+    if (!(a >= 0 && a < n && b >= 0 && b < n && a !== b && o >= 1 && o <= 4)) {
+      throw new Error(`Invalid MDL V2000 bond record at line ${i + 1}`);
+    }
     const bo = o === 4 ? 1.5 : o;
     order[a] += bo; order[b] += bo;
     if (o === 2) {
@@ -175,7 +195,7 @@ export function checkValence(mol: string): void {
     if (el === 'C') max = 4 - Math.abs(q);
     else if (el === 'N') max = q === 0 && dblO[i] >= 2 ? 5 : 3 + q; // pentavalent N(=O)=O allowed; N+ <= 4, N- <= 2
     else if (el === 'O') max = 2 + q;
-    else max = (VALENCE[el] ?? 8) + Math.max(0, q);
+    else max = (Object.hasOwn(VALENCE, el) ? VALENCE[el] : 8) + Math.max(0, q);
     if (order[i] > max + 1e-6) throw new Error(`invalid SMILES: atom ${i + 1} (${el}) has ${order[i]} bonds, at most ${max} allowed`);
   });
 }
@@ -186,7 +206,10 @@ function formalCharges(L: string[], n: number): number[] {
   for (let i = 4 + n; i < L.length && !L[i].startsWith('M  END'); i++) {
     if (!L[i].startsWith('M  CHG')) continue;
     const t = L[i].trim().split(/\s+/).slice(3).map(Number);
-    for (let k = 0; k + 1 < t.length; k += 2) q[t[k] - 1] = t[k + 1];
+    for (let k = 0; k + 1 < t.length; k += 2) {
+      const idx = t[k] - 1, chg = t[k + 1];
+      if (Number.isInteger(idx) && idx >= 0 && idx < n && Number.isFinite(chg) && Math.abs(chg) <= 15) q[idx] = chg;
+    }
   }
   return q;
 }

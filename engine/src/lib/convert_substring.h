@@ -34,7 +34,7 @@ T convert_substring(const std::string& str, sz i, sz j) { // indexes are 1-based
 	if(i < 1 || i > j+1 || j > str.size()) throw bad_conversion();
 
 	// omit leading whitespace
-	while(i <= j && std::isspace(str[i-1]))
+	while(i <= j && std::isspace(static_cast<unsigned char>(str[i-1])))
 		++i;
 
 	T tmp;
@@ -50,7 +50,7 @@ T convert_substring(const std::string& str, sz i, sz j) { // indexes are 1-based
 inline bool substring_is_blank(const std::string& str, sz i, sz j) { // indexes are 1-based, the substring should be non-null
 	if(i < 1 || i > j+1 || j > str.size()) throw bad_conversion();
 	VINA_RANGE(k, i-1, j)
-		if(!std::isspace(str[k]))
+		if(!std::isspace(static_cast<unsigned char>(str[k])))
 			return false;
 	return true;
 }

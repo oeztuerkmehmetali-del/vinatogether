@@ -11,6 +11,6 @@ emcc -O2 -w \
   -I$R/reduce_src -I$R/toolclasses -I$R/libpdb $SRC \
   --embed-file dict/reduce_het_min.txt@/reduce_wwPDB_het_dict.txt \
   -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createReduce -sENVIRONMENT=web,worker,node \
-  -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sALLOW_MEMORY_GROWTH=1 -sEXPORTED_RUNTIME_METHODS=callMain,FS \
+  -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sSTACK_SIZE=2097152 -sSTACK_OVERFLOW_CHECK=1 -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=1GB -sEXPORTED_RUNTIME_METHODS=callMain,FS \
   -o build/reduce.js
 ls -l build/reduce.*

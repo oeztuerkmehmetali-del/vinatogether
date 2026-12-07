@@ -29,7 +29,7 @@ export interface AdInfo { cov: number; el: string; metalXs: boolean }
 /** Throws on a type qvina would reject ("not a valid AutoDock type"). */
 export function adInfo(name: string): AdInfo {
   const n = name === 'Se' ? 'S' : name;
-  const t = AD_TABLE[n];
+  const t = Object.hasOwn(AD_TABLE, n) ? AD_TABLE[n] : undefined;
   if (t) return { ...t, metalXs: t.el === 'Met' };
   if (NON_AD_METALS.has(name)) return { cov: METAL_COVALENT_RADIUS, el: 'Met', metalXs: true };
   throw new Error(`"${name}" is not a valid AutoDock atom type (case-sensitive)`);

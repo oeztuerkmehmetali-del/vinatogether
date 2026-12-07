@@ -52,17 +52,18 @@ interface SpatialGrid {
   nx: number; ny: number; nz: number;
   head: Int32Array; next: Int32Array;
 }
-const recGrids = new WeakMap<ReceptorAtoms, SpatialGrid>();
+const recGrids = new WeakMap<ReceptorAtoms, SpatialGrid | null>();
 const CELL = 8; // = sqrt(CUTOFF2), so every atom within 8 A lies in the 3x3x3 neighbour cells
+const MAX_SPATIAL_CELLS = 1_000_000;
 
-function spatialGrid(rec: ReceptorAtoms): SpatialGrid {
-  let g = recGrids.get(rec);
-  if (g) return g;
+function spatialGrid(rec: ReceptorAtoms): SpatialGrid | null {
+  if (recGrids.has(rec)) return recGrids.get(rec)!;
   const n = rec.types.length;
   let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
   for (let j = 0; j < n; j++) {
     if (rec.types[j] === UNSCORED) continue;
     const x = rec.xyz[3 * j], y = rec.xyz[3 * j + 1], z = rec.xyz[3 * j + 2];
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) { recGrids.set(rec, null); return null; }
     if (x < minX) minX = x; if (x > maxX) maxX = x;
     if (y < minY) minY = y; if (y > maxY) maxY = y;
     if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
@@ -71,7 +72,12 @@ function spatialGrid(rec: ReceptorAtoms): SpatialGrid {
   const nx = Math.max(1, Math.floor((maxX - minX) / CELL) + 1);
   const ny = Math.max(1, Math.floor((maxY - minY) / CELL) + 1);
   const nz = Math.max(1, Math.floor((maxZ - minZ) / CELL) + 1);
-  const head = new Int32Array(nx * ny * nz).fill(-1);
+  const cells = nx * ny * nz;
+  if (!Number.isSafeInteger(cells) || cells <= 0 || cells > MAX_SPATIAL_CELLS) {
+    recGrids.set(rec, null);
+    return null;
+  }
+  const head = new Int32Array(cells).fill(-1);
   const next = new Int32Array(n).fill(-1);
   for (let j = n - 1; j >= 0; j--) {
     if (rec.types[j] === UNSCORED) continue;
@@ -82,7 +88,7 @@ function spatialGrid(rec: ReceptorAtoms): SpatialGrid {
     next[j] = head[c];
     head[c] = j;
   }
-  g = { minX, minY, minZ, nx, ny, nz, head, next };
+  const g: SpatialGrid = { minX, minY, minZ, nx, ny, nz, head, next };
   recGrids.set(rec, g);
   return g;
 }

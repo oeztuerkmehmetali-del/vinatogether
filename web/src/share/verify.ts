@@ -24,6 +24,44 @@ export const BOND_LENGTH_TOLERANCE = 0.25;
 export const BOX_CENTROID_MARGIN = 12;
 /** 1–3 bond-angle distance invariance tolerance (Angstrom): rigid-rotor Vina preserves all 1–3 distances up to f32 rounding. */
 export const ANGLE_DIST_TOLERANCE = 0.375;
+/** Minimum heavy-atom RMSD (Angstrom) required between distinct submitted binding modes (Vina clusters at 1.0 A). */
+export const MIN_MODE_RMSD = 0.5;
+
+const heavyIndices = (xs: Uint8Array): number[] => {
+  const out: number[] = [];
+  for (let i = 0; i < xs.length; i++) if (xs[i] !== UNSCORED) out.push(i);
+  return out;
+};
+
+const heavyRmsdUpper = (a: ArrayLike<number>, b: ArrayLike<number>, heavy: readonly number[]): number => {
+  if (!heavy.length) return 0;
+  let s = 0;
+  for (const h of heavy) {
+    const k = 3 * h;
+    const dx = a[k] - b[k], dy = a[k + 1] - b[k + 1], dz = a[k + 2] - b[k + 2];
+    s += dx * dx + dy * dy + dz * dz;
+  }
+  return Math.sqrt(s / heavy.length);
+};
+
+const heavyRmsdLower = (a: ArrayLike<number>, b: ArrayLike<number>, heavy: readonly number[], xs: Uint8Array): number => {
+  if (!heavy.length) return 0;
+  const dir = (x: ArrayLike<number>, y: ArrayLike<number>) => {
+    let s = 0;
+    for (const i of heavy) {
+      let m = Infinity;
+      for (const j of heavy) {
+        if (xs[i] === xs[j]) {
+          const dx = x[3 * i] - y[3 * j], dy = x[3 * i + 1] - y[3 * j + 1], dz = x[3 * i + 2] - y[3 * j + 2];
+          m = Math.min(m, dx * dx + dy * dy + dz * dz);
+        }
+      }
+      s += m;
+    }
+    return Math.sqrt(s / heavy.length);
+  };
+  return Math.max(dir(a, b), dir(b, a));
+};
 
 export interface VerifiedPayload {
   engine: Backend;
@@ -221,8 +259,12 @@ export function createResultVerifier(
 
       // Exact physical Vina energy check across both qvina LUT (Wasm/WebGL) and analytical (WebGPU) formulas
       const poses = u.poses;
+      const heavy = heavyIndices(expLig.xs);
       for (let k = 1; k < poses.length; k++) {
         if (poses[k].affinity + 1e-3 < poses[k - 1].affinity) return false;
+        for (let j = 0; j < k; j++) {
+          if (heavy.length > 0 && heavyRmsdUpper(poses[j].coords, poses[k].coords, heavy) < MIN_MODE_RMSD) return false;
+        }
       }
       const checkFormula = (qvinaTable: boolean, intraCap: number): boolean => {
         const totals: number[] = [];
@@ -263,9 +305,13 @@ export function createResultVerifier(
         totals.push(inter + intra);
       }
       const bestIntra = intras[0];
+      const heavy = heavyIndices(expLig.xs);
+      const bestCoords = poses[0].coords;
       return poses.map((p, k) => ({
         ...p,
         affinity: Math.round(((totals[k] - bestIntra) / expLig.torsDiv) * 1000) / 1000,
+        rmsdLower: k === 0 ? 0 : Math.round(heavyRmsdLower(bestCoords, p.coords, heavy, expLig.xs) * 1000) / 1000,
+        rmsdUpper: k === 0 ? 0 : Math.round(heavyRmsdUpper(bestCoords, p.coords, heavy) * 1000) / 1000,
       }));
     },
 

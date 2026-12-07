@@ -1,71 +1,117 @@
 #cloud-config
-# bwCloud VM "tools" (Freiburg): serves VinaTogether dist/ via nginx with the COOP/COEP headers from DEPLOY.md.
+# bwCloud VM "tools" (University of Freiburg): serves VinaTogether dist/ + zero-retention institutional signaling relay.
 package_update: true
-packages: [nginx, certbot, python3-certbot-nginx, fail2ban, rsync, unattended-upgrades]
+packages: [nginx, certbot, python3-certbot-nginx, python3-websockets, fail2ban, ufw, rsync, unattended-upgrades]
 write_files:
   - path: /etc/nginx/conf.d/server_names.conf
     content: |
       # bwCloud FQDNs exceed the default 64-byte bucket
       server_names_hash_bucket_size 128;
       server_tokens off;
+      limit_req_zone $binary_remote_addr zone=vt_req:10m rate=30r/s;
   - path: /etc/ssh/sshd_config.d/70-hardening.conf
     content: |
       PermitRootLogin no
+      PasswordAuthentication no
       X11Forwarding no
       MaxAuthTries 3
+  - path: /etc/nginx/snippets/vinatogether-security-headers.conf
+    content: |
+      add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+      add_header Cross-Origin-Opener-Policy same-origin always;
+      add_header Cross-Origin-Embedder-Policy require-corp always;
+      add_header Cross-Origin-Resource-Policy same-origin always;
+      add_header Referrer-Policy no-referrer always;
+      add_header X-Content-Type-Options nosniff always;
+      add_header X-Frame-Options DENY always;
+      add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), hid=(), serial=(), display-capture=(), screen-wake-lock=(self)" always;
+      add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' wss://192-52-42-129.sslip.io wss://tools.fr-03760a70.vm.2.fr.bwcloud-os-instance.de; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'" always;
+  - path: /etc/systemd/system/vinatogether-relay.service
+    content: |
+      [Unit]
+      Description=VinaTogether Zero-Retention Ephemeral WebRTC Signaling Relay
+      After=network.target
+
+      [Service]
+      Type=simple
+      DynamicUser=yes
+      ExecStart=/usr/bin/python3 /srv/vinatogether/nostr-relay.py
+      Environment=RELAY_HOST=127.0.0.1
+      Environment=RELAY_PORT=7777
+      Restart=always
+      RestartSec=2
+      NoNewPrivileges=yes
+      PrivateTmp=yes
+      PrivateDevices=yes
+      ProtectSystem=strict
+      ProtectHome=yes
+      ProtectKernelTunables=yes
+      ProtectKernelModules=yes
+      ProtectControlGroups=yes
+      RestrictAddressFamilies=AF_INET AF_INET6
+      MemoryMax=128M
+      CPUQuota=50%
+
+      [Install]
+      WantedBy=multi-user.target
   - path: /etc/nginx/sites-available/vinatogether
     content: |
       server {
         listen 80 default_server;
         listen [::]:80 default_server;
         server_name _;
-        root /srv/vinatogether/dist;
-        index index.html;
+        location ^~ /.well-known/acme-challenge/ { root /var/www/html; }
+        location / { return 301 https://$host$request_uri; }
+      }
+      server {
+        listen 443 ssl http2;
+        listen [::]:443 ssl http2;
+        server_name 192-52-42-129.sslip.io tools.fr-03760a70.vm.2.fr.bwcloud-os-instance.de;
+        ssl_protocols TLSv1.2 TLSv1.3;
         gzip on;
         gzip_types application/wasm application/javascript text/css application/json;
-        add_header Cross-Origin-Opener-Policy same-origin always;
-        add_header Cross-Origin-Embedder-Policy require-corp always;
-        add_header Cross-Origin-Resource-Policy same-origin always;
-        add_header Referrer-Policy no-referrer always;
-        add_header X-Content-Type-Options nosniff always;
-        add_header X-Frame-Options DENY always;
-        add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
-        add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https: wss:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'" always;
+        include /etc/nginx/snippets/vinatogether-security-headers.conf;
         location = / { return 301 /vinatogether/; }
         location = /vinatogether { return 301 /vinatogether/; }
+        location = /vinatogether/_headers { return 404; }
+        location = /vinatogether/relay {
+          limit_req zone=vt_req burst=20 nodelay;
+          proxy_pass http://127.0.0.1:7777;
+          proxy_http_version 1.1;
+          proxy_set_header Upgrade $http_upgrade;
+          proxy_set_header Connection "upgrade";
+          proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_read_timeout 300s;
+          proxy_send_timeout 60s;
+          access_log off;
+        }
         location ^~ /vinatogether/assets/ {
+          limit_except GET HEAD { deny all; }
           alias /srv/vinatogether/dist/assets/;
           add_header Cache-Control "public, max-age=31536000, immutable" always;
-          add_header Cross-Origin-Opener-Policy same-origin always;
-          add_header Cross-Origin-Embedder-Policy require-corp always;
-          add_header Cross-Origin-Resource-Policy same-origin always;
-          add_header Referrer-Policy no-referrer always;
-          add_header X-Content-Type-Options nosniff always;
-          add_header X-Frame-Options DENY always;
-          add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
-          add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https: wss:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'" always;
+          include /etc/nginx/snippets/vinatogether-security-headers.conf;
         }
         location ^~ /vinatogether/ {
+          limit_except GET HEAD { deny all; }
+          limit_req zone=vt_req burst=60 nodelay;
           alias /srv/vinatogether/dist/;
           index index.html;
           try_files $uri $uri/ =404;
-          add_header Cross-Origin-Opener-Policy same-origin always;
-          add_header Cross-Origin-Embedder-Policy require-corp always;
-          add_header Cross-Origin-Resource-Policy same-origin always;
-          add_header Referrer-Policy no-referrer always;
-          add_header X-Content-Type-Options nosniff always;
-          add_header X-Frame-Options DENY always;
-          add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
-          add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https: wss:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'" always;
+          add_header Cache-Control "no-cache" always;
+          include /etc/nginx/snippets/vinatogether-security-headers.conf;
         }
         location ~ /\. { return 404; }
       }
 runcmd:
   - mkdir -p /srv/vinatogether/dist
   - chown -R ubuntu:ubuntu /srv/vinatogether
-  - grep -q 'application/wasm' /etc/nginx/mime.types || sed -i 's#^}#    application/wasm wasm;\n}#' /etc/nginx/mime.types
-  - rm -f /etc/nginx/sites-enabled/default
-  - ln -sf /etc/nginx/sites-available/vinatogether /etc/nginx/sites-enabled/vinatogether
-  - systemctl enable --now nginx fail2ban
+  - ufw default deny incoming
+  - ufw default allow outgoing
+  - ufw allow 22/tcp
+  - ufw allow 80/tcp
+  - ufw allow 443/tcp
+  - ufw --force enable
+  - systemctl enable --now vinatogether-relay nginx fail2ban
   - systemctl reload ssh
   - systemctl reload nginx

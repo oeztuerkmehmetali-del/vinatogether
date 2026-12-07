@@ -2,6 +2,7 @@
 // The transport is an interface so the whole exchange is tested without a network (share.test.ts).
 import * as C from './campaign';
 import { ask, receive as joinReceive, type Join, type JoinMsg } from './join';
+import type { RoomSigner } from './sign';
 
 export interface Transport {
   me: string;
@@ -29,7 +30,7 @@ export interface Share<R> {
   message(from: string, m: unknown): Promise<void>;
   /** My next ligand, announced to the others; null = nothing left for me. `skip` = ligands my own attempt failed on; `also` = ligands my other lane is docking now. */
   next(skip?: ReadonlySet<number>, also?: readonly number[]): number | null;
-  finish(i: number, result: R): void;
+  finish(i: number, result: R): void | Promise<void>;
   /** This computer could not dock ligand `i`; told to the others. */
   fail(i: number): void;
   /** Open ligands that this computer and every connected peer have failed. */
@@ -37,7 +38,7 @@ export interface Share<R> {
 }
 
 /** `ligands` = list length when this browser already holds the inputs (the creator), null when it opened the link. */
-export function share<R>(t: Transport, j: Join, ligands: number | null, h: Hooks<R>): Share<R> {
+export function share<R>(t: Transport, j: Join, ligands: number | null, h: Hooks<R>, signer?: RoomSigner): Share<R> {
   let c: C.Campaign<R> | null = ligands === null ? null : C.create<R>(j.id, ligands);
   let waited = 0;
   const bad = new Set<string>(); // peers whose inputs passed the hash but ready() refused
@@ -46,7 +47,7 @@ export function share<R>(t: Transport, j: Join, ligands: number | null, h: Hooks
   return {
     get campaign() { return c; },
     peerJoined(peer: string) { askNow(); if (c) post(C.hello(c, t.me, peer)); },
-    peerLeft(peer?: string) { if (c && peer) C.forget(c, peer); askNow(); },
+    peerLeft(peer?: string) { if (peer) bad.delete(peer); if (c && peer) C.forget(c, peer); askNow(); },
     // patience 3 (15 s at the panel's 5 s tick): a request sent while the connection was still settling can be lost
     tick(patience = 3) { askNow(++waited >= patience); if (c) post([{ to: null, msg: C.beat(c, t.me) }]); },
     async message(from: string, m: unknown) {
@@ -66,6 +67,10 @@ export function share<R>(t: Transport, j: Join, ligands: number | null, h: Hooks
         return;
       }
       if (!c) return; // inputs not loaded yet: the next heartbeat brings what was missed
+      if (kind === 'done' && signer) {
+        const okSig = await signer.verifyDone(from, c.id, m as C.Msg<R> & { t: 'done' });
+        if (!okSig) return;
+      }
       const r = C.receive(c, from, m as C.Msg<R>, h.ok);
       post(r.out);
       // a `have` means the sender holds the inputs now; its earlier claim/failure messages may have reached me before I did
@@ -78,7 +83,16 @@ export function share<R>(t: Transport, j: Join, ligands: number | null, h: Hooks
       post(r.out);
       return r.i;
     },
-    finish(i: number, result: R) { if (c) { post(C.finish(c, t.me, i, result)); h.result(i); } },
+    finish(i: number, result: R): void | Promise<void> {
+      if (!c) return;
+      if (!signer) { post(C.finish(c, t.me, i, result)); h.result(i); return; }
+      const camp = c;
+      return signer.signDone(camp.id, i, t.me, result).then((auth) => {
+        if (c !== camp) return;
+        post(C.finish(camp, t.me, i, result, auth));
+        h.result(i);
+      });
+    },
     fail(i: number) { if (c) post(C.fail(c, t.me, i)); },
     stuck: () => (c ? C.stuck(c, t.me, t.peers()) : []),
   };

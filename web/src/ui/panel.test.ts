@@ -598,7 +598,15 @@ describe('shared run', () => {
   }
   /** Docks every ligand except the one named `cannot`, which throws. */
   const dockOnly = (docked: string[], who: string, cannot: string, score: number): DockingClient => ({ run: async (_r, lig) => { if (lig.name === cannot) throw new Error('engine exploded'); docked.push(`${who}:${lig.name}`); return outcome(score); }, dispose: () => {} });
-  const mount = (c: DockingClient, openRoom: OpenRoom) => { const root = document.createElement('div'); document.body.append(root); mountPanel(root, brokenViewer([]), c, openRoom); return root; };
+  const mount = (c: DockingClient, openRoom: OpenRoom, autoConfirmJoin = true) => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    mountPanel(root, brokenViewer([]), c, openRoom);
+    if (autoConfirmJoin && !root.querySelector<HTMLElement>('#joinconsent')!.hidden) {
+      root.querySelector<HTMLButtonElement>('#join-confirm')!.click();
+    }
+    return root;
+  };
   const text = (root: HTMLElement, sel: string) => root.querySelector(sel)!.textContent ?? '';
   const button = (root: HTMLElement, id: string) => root.querySelector<HTMLButtonElement>('#' + id)!;
   const set = (root: HTMLElement, id: string, value: string) => { const el = root.querySelector<HTMLInputElement>('#' + id)!; el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -609,6 +617,34 @@ describe('shared run', () => {
     await readyToRun(root);
   }
   const share = async (root: HTMLElement) => { button(root, 'share').click(); await vi.waitFor(() => expect(root.querySelector<HTMLInputElement>('#sharelink')!.hidden).toBe(false)); };
+
+  it('requires explicit user consent on #join= links before opening any network room, and cancel clears the hash cleanly', async () => {
+    const { peers, openRoom } = network();
+    const spyOpen = vi.fn(openRoom);
+    const first = mount(dockOnly([], 'first', '', -9), spyOpen);
+    await prepared(first);
+    await share(first);
+    expect(spyOpen).toHaveBeenCalledTimes(1); // host opened the room
+
+    // Guest opens the #join= URL without clicking consent yet: zero network calls may occur
+    const guestCancel = mount(dockOnly([], 'guest1', '', -7), spyOpen, false);
+    expect(guestCancel.querySelector<HTMLElement>('#joinconsent')!.hidden).toBe(false);
+    expect(spyOpen).toHaveBeenCalledTimes(1);
+    const savedHash = location.hash;
+    guestCancel.querySelector<HTMLButtonElement>('#join-cancel')!.click();
+    expect(guestCancel.querySelector<HTMLElement>('#joinconsent')!.hidden).toBe(true);
+    expect(location.hash).toBe('');
+    expect(spyOpen).toHaveBeenCalledTimes(1);
+
+    // Restore #join= hash and confirm consent: now openRoom is called and inputs arrive
+    location.hash = savedHash;
+    const guestJoin = mount(dockOnly([], 'guest2', '', -7), spyOpen, false);
+    expect(spyOpen).toHaveBeenCalledTimes(1);
+    guestJoin.querySelector<HTMLButtonElement>('#join-confirm')!.click();
+    await vi.waitFor(() => expect(text(guestJoin, '#run')).toBe('Dock for the shared run (2 left)'));
+    expect(spyOpen).toHaveBeenCalledTimes(2);
+    expect(peers.size).toBe(2);
+  });
 
   it('with a split share a shared run claims two ligands at once, one on the GPU lane and one on the CPU lane', async () => {
     const { openRoom } = network();

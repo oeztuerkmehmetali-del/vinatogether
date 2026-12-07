@@ -211,7 +211,7 @@ float grid_atom(int i, float vcap, bool want) {
   vec3 region = vec3(0.0);
   ivec3 a = ivec3(0);
   for (int d = 0; d < 3; d++) {
-    if (s[d] < 0.0) { miss[d] = -s[d]; region[d] = -1.0; a[d] = 0; s[d] = 0.0; }
+    if (!(s[d] >= 0.0)) { miss[d] = s[d] < 0.0 ? -s[d] : 0.0; region[d] = -1.0; a[d] = 0; s[d] = 0.0; }
     else if (s[d] >= dm1[d]) { miss[d] = s[d] - dm1[d]; region[d] = 1.0; a[d] = int(dm1[d]) - 1; s[d] = 1.0; }
     else { float k = floor(s[d]); a[d] = int(k); s[d] = s[d] - k; }
   }

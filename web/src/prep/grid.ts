@@ -63,6 +63,10 @@ export interface GridBox { center: [number, number, number]; size: [number, numb
 
 /** qvina geometry: n = ceil(size/spacing) voxels, n+1 points, box re-centred on `center`. */
 export function gridGeometry(box: GridBox, spacing = DEFAULT_SPACING) {
+  if (!Number.isFinite(spacing) || spacing < 0.05) throw new Error(`invalid grid spacing: ${spacing}`);
+  if (!box.center.every(Number.isFinite) || !box.size.every((s) => Number.isFinite(s) && s > 0 && s <= 2000)) {
+    throw new Error('invalid grid box geometry');
+  }
   const n = box.size.map((s) => Math.ceil(s / spacing - 1e-9));
   const origin = box.center.map((c, i) => c - (spacing * n[i]) / 2) as [number, number, number];
   return { origin, dims: n.map((v) => v + 1) as [number, number, number] };
@@ -76,8 +80,12 @@ export function buildGrids(rec: Receptor, box: GridBox, types: string[] = [...XS
   });
   const { origin, dims } = gridGeometry(box, spacing);
   const [nx, ny, nz] = dims;
+  const pts = nx * ny * nz;
+  if (!Number.isSafeInteger(pts) || pts <= 0 || pts > 16_777_216) {
+    throw new Error(`grid dimensions too large (${nx}x${ny}x${nz})`);
+  }
   const nLig = lig.length;
-  const maps = types.map(() => new Float32Array(nx * ny * nz));
+  const maps = types.map(() => new Float32Array(pts));
   if (nLig === 0) return { origin, spacing, dims, types, maps };
 
   // Pre-index cached r^2 LUTs by receptor XS type (0..16)

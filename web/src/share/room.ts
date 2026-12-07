@@ -1,6 +1,6 @@
-// Network side of a shared campaign: browsers that open the same link find each other through public relays
-// (Trystero, Nostr strategy) and then talk directly over WebRTC. No server of ours is involved.
-import { joinRoom, type JsonValue } from 'trystero';
+// Network side of a shared campaign: browsers that explicitly join the same link discover each other through the
+// institutional zero-retention signaling relay and talk directly over encrypted WebRTC DataChannels.
+import { clearUserIdentity, joinRoom, type JsonValue } from 'trystero';
 import type { Transport } from './share';
 
 export interface RoomEvents {
@@ -9,11 +9,48 @@ export interface RoomEvents {
   left(peer: string): void;
   error(text: string): void;
 }
+export interface OpenRoomOptions {
+  /** True while a guest still awaits the initial campaign inputs payload; false once loaded (caps inbound wire transfers to 2 MB). */
+  acceptLargeInputs?: () => boolean;
+}
 export interface Room extends Transport { leave(): void }
-export type OpenRoom = (id: string, secret: string, on: RoomEvents) => Promise<Room>;
+export type OpenRoom = (id: string, secret: string, on: RoomEvents, opts?: OpenRoomOptions) => Promise<Room>;
+
+export const MAX_CTRL_WIRE_BYTES = 256 * 1024;
+export const MAX_RESULT_WIRE_BYTES = 2 * 1024 * 1024;
+export const MAX_INPUTS_WIRE_BYTES = 34 * 1024 * 1024;
 
 const ICE_URL_RE = /^(?:stuns?|turns?):[^\s]{1,500}$/i;
+const RELAY_URL_RE = /^(?:wss:\/\/[^\s]{1,500}|ws:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/[^\s]{0,400})?)$/i;
 const SAFE_ENDPOINT_RE = /^(?:https:\/\/|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$))/i;
+const FALLBACK_INSTITUTIONAL_RELAY = 'wss://192-52-42-129.sslip.io/vinatogether/relay';
+
+/** Explicit STUN list (defaults to Cloudflare STUN only; avoids Trystero's default Google STUN servers). */
+export const stunFromEnv = (env: Record<string, string | undefined>): RTCIceServer[] => {
+  const urls = (env.VITE_STUN_URLS ?? 'stun:stun.cloudflare.com:3478')
+    .split(',')
+    .map((u) => u.trim())
+    .filter((u) => /^stuns?:[^\s]{1,500}$/i.test(u));
+  return urls.length ? [{ urls }] : [{ urls: 'stun:stun.cloudflare.com:3478' }];
+};
+const STUN = stunFromEnv(import.meta.env);
+
+/** Resolves institutional WebSocket signaling relay(s): explicit VITE_NOSTR_RELAYS, else same-origin `/relay` on HTTPS deployments. */
+export const relaysFromEnv = (
+  env: Record<string, string | undefined>,
+  loc?: { protocol?: string; host?: string; pathname?: string },
+): string[] => {
+  const configured = (env.VITE_NOSTR_RELAYS ?? '')
+    .split(',')
+    .map((u) => u.trim())
+    .filter((u) => RELAY_URL_RE.test(u));
+  if (configured.length) return configured;
+  if (loc?.protocol === 'https:' && loc.host) {
+    const dir = (loc.pathname ?? '/').replace(/\/[^/]*$/, '/');
+    return [`wss://${loc.host}${dir}relay`];
+  }
+  return [FALLBACK_INSTITUTIONAL_RELAY];
+};
 
 // TURN relay for peers behind strict NAT / mobile carriers; baked in at build time by the deployer, phone users set nothing
 export const turnFromEnv = (env: Record<string, string | undefined>) => {
@@ -46,8 +83,6 @@ export const fetchTurn = async (url: string | undefined, get: typeof fetch = fet
     return list.length ? list : undefined;
   } catch { return undefined; } finally { clearTimeout(timer); }
 };
-// explicit relays: the library default list includes wss://nostr-pub.wellorder.net (503) and relay.damus.io fails; these 5 (= library redundancy) opened 2026-11-24
-const RELAYS = ['wss://relay.primal.net', 'wss://relay.snort.social', 'wss://nos.lol', 'wss://offchain.pub', 'wss://nostr.mom'];
 /**
  * At most `limit` sends on the way to one peer; the rest wait in order. A result with poses is larger than one frame,
  * the receiver takes such transfers one at a time per peer and refuses new ones once 64 wait ("too many pending
@@ -114,12 +149,35 @@ const bulkKey = (m: JsonValue): string | null => {
   if (o.t === 'inputs') return 'inputs';
   return null;
 };
-export const openRoom: OpenRoom = async (id, secret, on) => {
+/** Enforces pre-allocation byte caps on incoming WebRTC action transfers before Trystero buffers or parses JSON. */
+export const allowWireBytes = (kind: 'ctrl' | 'bulk', byteLength: number, acceptLargeInputs = false): boolean => {
+  if (!Number.isFinite(byteLength) || byteLength < 0) return false;
+  if (kind === 'ctrl') return byteLength <= MAX_CTRL_WIRE_BYTES;
+  return byteLength <= (acceptLargeInputs ? MAX_INPUTS_WIRE_BYTES : MAX_RESULT_WIRE_BYTES);
+};
+
+export const openRoom: OpenRoom = async (id, secret, on, opts) => {
+  // Purge any legacy persistent Trystero IndexedDB identity and enforce ephemeral in-memory identity ('none') for GDPR zero-tracking.
+  await clearUserIdentity('webdock-shared-campaign').catch(() => {});
+  if (typeof indexedDB !== 'undefined') {
+    try { indexedDB.deleteDatabase('trystero_identity_v1'); } catch { /* ignore restricted storage */ }
+  }
   const turnConfig = (await fetchTurn(import.meta.env.VITE_TURN_ENDPOINT)) ?? TURN;
-  const room = joinRoom({ appId: 'webdock-shared-campaign', password: secret, relayConfig: { urls: RELAYS }, turnConfig }, id);
+  const relays = relaysFromEnv(import.meta.env, typeof location !== 'undefined' ? location : undefined);
+  const room = joinRoom({
+    appId: 'webdock-shared-campaign',
+    identity: 'none',
+    maxReceiveBytes: MAX_INPUTS_WIRE_BYTES,
+    password: secret,
+    relayConfig: { urls: relays, redundancy: relays.length },
+    rtcConfig: { iceServers: STUN },
+    turnConfig,
+  }, id);
   // Split control plane ('m' kept for backwards compatibility with small control msgs) from bulk data ('d') so heartbeats/claims never stall behind multi-MB transfers.
   const ctrl = room.makeAction<JsonValue>('m');
   const bulk = room.makeAction<JsonValue>('d');
+  ctrl.onReceive(({ byteLength }) => allowWireBytes('ctrl', byteLength));
+  bulk.onReceive(({ byteLength }) => allowWireBytes('bulk', byteLength, opts?.acceptLargeInputs ? opts.acceptLargeInputs() : true));
   const onErr = (e: unknown) => on.error(e instanceof Error ? e.message : String(e));
   const outCtrl = perPeer<JsonValue>((to, msg) => ctrl.send(msg, { target: to }).catch(onErr), 16, ctrlKey);
   const outBulk = perPeer<JsonValue>((to, msg) => bulk.send(msg, { target: to }).catch(onErr), 4, bulkKey);

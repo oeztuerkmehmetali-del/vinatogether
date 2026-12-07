@@ -128,6 +128,8 @@ export class WebGPUEngine implements DockingEngine {
   }
 
   private gridBuffer(grids: GridSet): { grid: GPUBuffer; npts: number } {
+    if (grids.dims.some((d) => !Number.isInteger(d) || d < 2) || !(grids.spacing > 0) || !grids.origin.every(Number.isFinite))
+      throw new Error('WebGPU: grid needs >= 2 points per axis, finite origin, and spacing > 0');
     const device = this.dev();
     const npts = grids.dims[0] * grids.dims[1] * grids.dims[2];
     const gbytes = grids.maps.length * npts * 4;
@@ -270,7 +272,8 @@ export class WebGPUEngine implements DockingEngine {
 
     let raw: Float32Array;
     try {
-      let done = 0, k = Math.max(1, Math.min(total, this.lastK));
+      const heavyWork = chains * Math.max(1, t.pairs.length / 2) > 500_000;
+      let done = 0, k = heavyWork ? 1 : Math.max(1, Math.min(total, this.lastK));
       while (done < total) {
         const steps = Math.min(k, total - done);
         device.queue.writeBuffer(paramsBuf, 0, this.params(req, t, { chains, seed: req.seed, offset: done, steps, bfgs }));

@@ -3,6 +3,9 @@ import * as $3Dmol from '3dmol';
 import type { Ligand, Pose } from '../core/types';
 import type { Pocket } from './box';
 import type { Box, MolInput } from './client';
+import { sanitizeMolText } from './molSanitize';
+
+export { sanitizeMolText };
 
 type V = ReturnType<typeof $3Dmol.createViewer>;
 type Model = ReturnType<V['addModel']>;
@@ -17,6 +20,7 @@ const POCKET_COLORS = [0xffd400, 0xffb000, 0xffe066, 0xe6a800, 0xfff08a, 0xf2c20
 
 interface PickedAtom { chain: string; resi: number; resn: string; x: number; y: number; z: number }
 const ONE: Record<string, string> = { ALA: 'A', ARG: 'R', ASN: 'N', ASP: 'D', CYS: 'C', GLN: 'Q', GLU: 'E', GLY: 'G', HIS: 'H', ILE: 'I', LEU: 'L', LYS: 'K', MET: 'M', PHE: 'F', PRO: 'P', SER: 'S', THR: 'T', TRP: 'W', TYR: 'Y', VAL: 'V' };
+const oneLetter = (resn: string) => (Object.hasOwn(ONE, resn) ? ONE[resn] : resn);
 
 export class Viewer {
   private v: V;
@@ -28,8 +32,8 @@ export class Viewer {
   private pocketLabels: Label[] = [];
   private onPick: (rank: number) => void = () => {};
   private onBox: (center: [number, number, number], name: string) => void = () => {};
-  private pocketKeys: Record<string, true> = {};
-  private clicked: Record<string, true> = {};
+  private pocketKeys = new Set<string>();
+  private clicked = new Set<string>();
   private resLabels: Label[] = [];
   private rightBound = false;
   private hover: PickedAtom | null = null;
@@ -50,11 +54,12 @@ export class Viewer {
   }
 
   setReceptor(text: string, format: string) {
-    this.v.removeAllModels(); this.hover = null; this.shownText = text;
+    const clean = sanitizeMolText(text, format);
+    this.v.removeAllModels(); this.hover = null; this.shownText = clean;
     this.resLabels.forEach((l) => this.v.removeLabel(l));
-    this.resLabels = []; this.pocketKeys = {}; this.clicked = {};
+    this.resLabels = []; this.pocketKeys.clear(); this.clicked.clear();
     this.ligandModel = null; this.poseModels = [];
-    const m = this.v.addModel(text, format);
+    const m = this.v.addModel(clean, format);
     this.recModel = m;
     m.setStyle({}, { cartoon: { color: CARTOON_BLUE } }); // no lines: sticks appear only around a picked pocket
     this.bindReceptorClicks();
@@ -68,7 +73,7 @@ export class Viewer {
    */
   setLigand(text: string, format: string): [number, number, number] | null {
     if (this.ligandModel) this.v.removeModel(this.ligandModel);
-    const m = this.v.addModel(text, format);
+    const m = this.v.addModel(sanitizeMolText(text, format), format);
     m.setStyle({}, { stick: { colorscheme: 'greenCarbon' } });
     this.ligandModel = m;
     const a = m.selectedAtoms({}) as Array<{ x: number; y: number; z: number }>;
@@ -113,18 +118,19 @@ export class Viewer {
   /** Prepared protein as cartoon (hydrogens kept for the pocket sticks) + every prepared ligand as thick sticks.
    *  `box`: a ligand whose centre lies outside it (a generated 3D structure sits at the origin) is drawn at the box centre in this preview only. */
   showPrepared(protein: MolInput, ligands: MolInput[], selected = 0, box?: Box) {
+    const cleanProt = sanitizeMolText(protein.text, protein.format);
     this.v.removeAllModels();
     this.resLabels.forEach((l) => this.v.removeLabel(l));
     this.resLabels = []; this.hover = null;
-    if (this.shownText !== protein.text) { this.pocketKeys = {}; this.clicked = {}; this.shownText = protein.text; } // same receptor (row switch): keep the explored residues
+    if (this.shownText !== cleanProt) { this.pocketKeys.clear(); this.clicked.clear(); this.shownText = cleanProt; } // same receptor (row switch): keep the explored residues
     this.ligandModel = null; this.poseModels = [];
-    this.recModel = this.v.addModel(protein.text, protein.format, { keepH: true });
+    this.recModel = this.v.addModel(cleanProt, protein.format, { keepH: true });
     this.recModel.setStyle({}, { cartoon: { color: CARTOON_BLUE } });
     this.bindReceptorClicks();
-    if (Object.keys(this.pocketKeys).length + Object.keys(this.clicked).length) this.restyle();
+    if (this.pocketKeys.size + this.clicked.size) this.restyle();
     const l = ligands[selected]; // one ligand at a time: a whole library drawn together hides the pocket
     if (l) {
-      const m = this.v.addModel(l.text, l.format, { keepH: true });
+      const m = this.v.addModel(sanitizeMolText(l.text, l.format), l.format, { keepH: true });
       if (box) this.centreInBox(m, box);
       m.setStyle({}, { stick: { radius: 0.3, colorscheme: LIG_COLORS[selected % LIG_COLORS.length] } });
       this.poseModels.push(m);
@@ -146,8 +152,8 @@ export class Viewer {
     const m = this.recModel;
     if (!m) return;
     const r2 = radius * radius;
-    this.pocketKeys = {};
-    for (const a of this.atoms(m)) if ((a.x - center[0]) ** 2 + (a.y - center[1]) ** 2 + (a.z - center[2]) ** 2 <= r2) this.pocketKeys[`${a.chain}:${a.resi}`] = true;
+    this.pocketKeys.clear();
+    for (const a of this.atoms(m)) if ((a.x - center[0]) ** 2 + (a.y - center[1]) ** 2 + (a.z - center[2]) ** 2 <= r2) this.pocketKeys.add(`${a.chain}:${a.resi}`);
     this.restyle();
   }
 
@@ -159,20 +165,21 @@ export class Viewer {
     if (!m) return;
     this.resLabels.forEach((l) => this.v.removeLabel(l));
     this.resLabels = [];
-    const pk = this.sticksOn ? this.pocketKeys : {};
+    const shown = new Set<string>(this.clicked);
+    if (this.sticksOn) for (const k of this.pocketKeys) shown.add(k);
     const cart = { color: CARTOON_BLUE };
     m.setStyle({}, { cartoon: cart });
-    const all = this.atoms(m), chains: Record<string, true> = {}, hasCA: Record<string, true> = {};
-    for (const a of all) { chains[a.chain] = true; if (a.atom === 'CA') hasCA[`${a.chain}:${a.resi}`] = true; }
-    const multi = Object.keys(chains).length > 1, shown: Record<string, true> = { ...pk, ...this.clicked };
-    const idx: number[] = [], seen: Record<string, true> = {};
+    const all = this.atoms(m), chains = new Set<string>(), hasCA = new Set<string>();
+    for (const a of all) { chains.add(a.chain); if (a.atom === 'CA') hasCA.add(`${a.chain}:${a.resi}`); }
+    const multi = chains.size > 1;
+    const idx: number[] = [], seen = new Set<string>();
     for (const a of all) {
       const k = `${a.chain}:${a.resi}`;
-      if (!shown[k]) continue;
+      if (!shown.has(k)) continue;
       idx.push(a.index);
-      if (seen[k] || (a.atom !== 'CA' && hasCA[k])) continue;
-      seen[k] = true;
-      const one = ONE[a.resn] ?? a.resn;
+      if (seen.has(k) || (a.atom !== 'CA' && hasCA.has(k))) continue;
+      seen.add(k);
+      const one = oneLetter(a.resn);
       this.resLabels.push(this.v.addLabel(`${one}${a.resi}${multi ? '.' + a.chain : ''}`, { position: { x: a.x, y: a.y, z: a.z }, fontSize: 12, fontColor: '#111', backgroundColor: 'white', backgroundOpacity: 0.75, inFront: true }));
     }
     if (idx.length) m.setStyle({ index: idx }, { cartoon: cart, stick: { radius: 0.14, color: STICK_BLUE } });
@@ -196,12 +203,12 @@ export class Viewer {
     this.v.setClickable({ model: m }, true, (a: PickedAtom, _v: unknown, ev: MouseEvent) => {
       if (ev?.button === 2) return; // right click is handled on mouseup below
       const k = `${a.chain}:${a.resi}`;
-      if (this.clicked[k]) delete this.clicked[k]; else this.clicked[k] = true;
+      if (this.clicked.has(k)) this.clicked.delete(k); else this.clicked.add(k);
       this.restyle();
     });
     // touch has no right button: 3Dmol turns a long press into a contextmenu event that names the pressed atom (a real mouse right click is handled below)
     this.v.enableContextMenu({ model: m }, true);
-    this.v.userContextMenuHandler = (a: PickedAtom | null, _x: number, _y: number, _hits: unknown, ev?: Event) => { if (a?.resn && ev instanceof PointerEvent && ev.pointerType !== 'mouse') this.onBox([a.x, a.y, a.z], `${ONE[a.resn] ?? a.resn}${a.resi}`); };
+    this.v.userContextMenuHandler = (a: PickedAtom | null, _x: number, _y: number, _hits: unknown, ev?: Event) => { if (a?.resn && ev instanceof PointerEvent && ev.pointerType !== 'mouse') this.onBox([a.x, a.y, a.z], `${oneLetter(a.resn)}${a.resi}`); };
     if (this.rightBound) return;
     this.rightBound = true;
     const el = this.v.getCanvas() as HTMLCanvasElement;
@@ -212,7 +219,7 @@ export class Viewer {
       const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4;
       down = null;
       const h = this.hover;
-      if (!moved && h) this.onBox([h.x, h.y, h.z], `${ONE[h.resn] ?? h.resn}${h.resi}`);
+      if (!moved && h) this.onBox([h.x, h.y, h.z], `${oneLetter(h.resn)}${h.resi}`);
     });
   }
 
@@ -256,13 +263,14 @@ export class Viewer {
   /** Vina atom types -> element for the xyz block. */
   private static element(t: string): string {
     const e: Record<string, string> = { A: 'C', OA: 'O', NA: 'N', SA: 'S', HD: 'H', HS: 'H', Cl: 'Cl', Br: 'Br', Mg: 'Mg', Zn: 'Zn', Fe: 'Fe', Mn: 'Mn', Ca: 'Ca' };
-    return e[t] ?? t[0];
+    return (Object.hasOwn(e, t) ? e[t] : t[0]) || 'C';
   }
 
   /** Best pose of every docked ligand, each in its own colour; the selected one is thick. Receptor: cartoon, pocket sticks kept.
    *  Returns true if the receptor model was rebuilt (so callers know whether pocket sticks/camera need re-applying). */
   showPoses(entries: { ligand: Ligand; pose: Pose }[], selected: number, protein?: MolInput): boolean {
-    const rebuilt = !!protein && (!this.recModel || this.shownText !== protein.text);
+    const cleanProt = protein ? sanitizeMolText(protein.text, protein.format) : '';
+    const rebuilt = !!protein && (!this.recModel || this.shownText !== cleanProt);
     if (rebuilt) this.showPrepared(protein!, []);
     if (this.ligandModel) { this.v.removeModel(this.ligandModel); this.ligandModel = null; }
     for (const m of this.poseModels) this.v.removeModel(m);

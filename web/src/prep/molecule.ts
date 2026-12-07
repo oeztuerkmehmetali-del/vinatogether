@@ -12,27 +12,44 @@ interface Mol { name: string; atoms: MAtom[]; bonds: MBond[]; hasBondOrders: boo
 
 const cap = (s: string) => (s.length > 1 ? s[0].toUpperCase() + s.slice(1).toLowerCase() : s.toUpperCase());
 
+const MAX_LIGAND_ATOMS = 2000;
+const MAX_ROTATABLE_BONDS = 128;
+const checkCoord = (x: number, y: number, z: number, fmt: string) => {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) || Math.abs(x) > 99999 || Math.abs(y) > 99999 || Math.abs(z) > 99999) {
+    throw new Error(`${fmt}: invalid atom coordinates`);
+  }
+};
+
 function parseSdf(text: string): Mol {
   const L = text.split(/\r?\n/);
   const counts = L[3] ?? '';
   if (counts.includes('V3000')) throw new Error('V3000 molfiles are not supported');
-  const na = parseInt(counts.slice(0, 3)), nb = parseInt(counts.slice(3, 6));
-  if (!(na > 0)) throw new Error('SDF: bad counts line');
+  const na = parseInt(counts.slice(0, 3), 10), nb = parseInt(counts.slice(3, 6), 10);
+  if (!(na > 0 && na <= 999 && nb >= 0 && nb <= 2000 && L.length >= 4 + na + nb)) throw new Error('SDF: bad counts line');
   const atoms: MAtom[] = [], bonds: MBond[] = [];
   const chgMap = [0, 3, 2, 1, 0, -1, -2, -3];
   for (let i = 0; i < na; i++) {
     const l = L[4 + i];
-    atoms.push({ x: +l.slice(0, 10), y: +l.slice(10, 20), z: +l.slice(20, 30), el: cap(l.slice(31, 34).trim()), chg: chgMap[parseInt(l.slice(36, 39)) || 0] ?? 0, arom: false });
+    const x = Number(l.slice(0, 10)), y = Number(l.slice(10, 20)), z = Number(l.slice(20, 30));
+    if (l.slice(0, 10).trim() === '' || l.slice(10, 20).trim() === '' || l.slice(20, 30).trim() === '') throw new Error('SDF: missing coordinates');
+    checkCoord(x, y, z, 'SDF');
+    const el = cap(l.slice(31, 34).trim());
+    if (!el) throw new Error('SDF: missing element');
+    atoms.push({ x, y, z, el, chg: chgMap[parseInt(l.slice(36, 39), 10) || 0] ?? 0, arom: false });
   }
   for (let i = 0; i < nb; i++) {
     const l = L[4 + na + i];
-    const o = parseInt(l.slice(6, 9));
-    bonds.push({ a: parseInt(l.slice(0, 3)) - 1, b: parseInt(l.slice(3, 6)) - 1, order: o === 4 ? 1.5 : o });
+    const a = parseInt(l.slice(0, 3), 10) - 1, b = parseInt(l.slice(3, 6), 10) - 1, o = parseInt(l.slice(6, 9), 10);
+    if (!(a >= 0 && a < na && b >= 0 && b < na && a !== b && o >= 1 && o <= 4)) throw new Error('SDF: bad bond record');
+    bonds.push({ a, b, order: o === 4 ? 1.5 : o });
   }
   for (let i = 4 + na + nb; i < L.length && !L[i].startsWith('$$$$'); i++) {
     if (L[i].startsWith('M  CHG')) { // overrides atom-block charge codes
       const t = L[i].trim().split(/\s+/).slice(3).map(Number);
-      for (let k = 0; k + 1 < t.length; k += 2) atoms[t[k] - 1].chg = t[k + 1];
+      for (let k = 0; k + 1 < t.length; k += 2) {
+        const idx = t[k] - 1, chg = t[k + 1];
+        if (Number.isInteger(idx) && idx >= 0 && idx < na && Number.isFinite(chg) && Math.abs(chg) <= 15) atoms[idx].chg = chg;
+      }
     }
   }
   return { name: L[0].trim() || 'ligand', atoms, bonds, hasBondOrders: true };
@@ -47,20 +64,28 @@ function parseMol2(text: string): Mol {
     for (let i = s + 1; i < L.length && !L[i].startsWith('@<TRIPOS>'); i++) if (L[i].trim()) out.push(L[i]);
     return out;
   };
-  const name = sec('MOLECULE')[0].trim();
+  const molSec = sec('MOLECULE');
+  const name = (molSec[0] ?? '').trim() || 'ligand';
   const atoms: MAtom[] = [];
   const idToIdx = new Map<number, number>();
   for (const l of sec('ATOM')) {
+    if (atoms.length >= MAX_LIGAND_ATOMS) throw new Error(`MOL2: ligand exceeds ${MAX_LIGAND_ATOMS} atoms`);
     const t = l.trim().split(/\s+/);
+    if (t.length < 6) throw new Error('MOL2: truncated ATOM record');
     const sybyl = t[5] ?? '';
     const el = cap((sybyl.split('.')[0] || t[1].replace(/[^A-Za-z].*$/, '')).replace(/[^A-Za-z]/g, ''));
-    idToIdx.set(+t[0], atoms.length);
-    atoms.push({ x: +t[2], y: +t[3], z: +t[4], el: el === 'Du' ? cap(t[1].replace(/[^A-Za-z].*$/, '')) : el, chg: 0, arom: /\.ar$/.test(sybyl) });
+    const x = Number(t[2]), y = Number(t[3]), z = Number(t[4]);
+    checkCoord(x, y, z, 'MOL2');
+    idToIdx.set(Number(t[0]), atoms.length);
+    atoms.push({ x, y, z, el: el === 'Du' ? cap(t[1].replace(/[^A-Za-z].*$/, '')) : el, chg: 0, arom: /\.ar$/.test(sybyl) });
   }
+  if (!atoms.length) throw new Error('MOL2: no atoms');
   const bonds: MBond[] = sec('BOND').map((l) => {
     const t = l.trim().split(/\s+/);
+    const a = idToIdx.get(Number(t[1])), b = idToIdx.get(Number(t[2]));
+    if (a === undefined || b === undefined || a === b) throw new Error('MOL2: invalid BOND atom reference');
     const o = t[3];
-    return { a: idToIdx.get(+t[1])!, b: idToIdx.get(+t[2])!, order: o === 'ar' ? 1.5 : o === '2' ? 2 : o === '3' ? 3 : 1 };
+    return { a, b, order: o === 'ar' ? 1.5 : o === '2' ? 2 : o === '3' ? 3 : 1 };
   });
   // formal charges are not in mol2: a carboxylate/nitro written with 'ar'/'2' bonds is typed from geometry-free rules below
   return { name, atoms, bonds, hasBondOrders: true };
@@ -73,11 +98,17 @@ function parsePdb(text: string): Mol {
     if (l.startsWith('ENDMDL')) break;
     if (l.startsWith('COMPND') && name === 'ligand') name = l.slice(10).trim() || name;
     if (l.startsWith('ATOM') || l.startsWith('HETATM')) {
+      if (atoms.length >= MAX_LIGAND_ATOMS) throw new Error(`PDB: ligand exceeds ${MAX_LIGAND_ATOMS} atoms`);
       const el = cap(l.slice(76, 78).trim() || l.slice(12, 16).replace(/[^A-Za-z]/g, '').slice(0, 1));
-      serial.set(+l.slice(6, 11), atoms.length);
-      atoms.push({ x: +l.slice(30, 38), y: +l.slice(38, 46), z: +l.slice(46, 54), el, chg: 0, arom: false });
+      const x = Number(l.slice(30, 38)), y = Number(l.slice(38, 46)), z = Number(l.slice(46, 54));
+      if (l.slice(30, 38).trim() === '' || l.slice(38, 46).trim() === '' || l.slice(46, 54).trim() === '') throw new Error('PDB: missing coordinates');
+      checkCoord(x, y, z, 'PDB');
+      serial.set(Number(l.slice(6, 11)), atoms.length);
+      atoms.push({ x, y, z, el, chg: 0, arom: false });
     } else if (l.startsWith('CONECT')) {
-      const t = l.slice(6).match(/.{1,5}/g)!.map(Number);
+      const chunks = l.slice(6).match(/.{1,5}/g);
+      if (!chunks) continue;
+      const t = chunks.map((s) => s.trim()).filter(Boolean).map(Number);
       for (const o of t.slice(1)) {
         const a = serial.get(t[0]), b = serial.get(o);
         if (a !== undefined && b !== undefined && a < b) bonds.push({ a, b, order: 1 });
@@ -89,7 +120,9 @@ function parsePdb(text: string): Mol {
     const cov: Record<string, number> = { H: 0.37, C: 0.77, N: 0.75, O: 0.73, S: 1.02, P: 1.06, F: 0.71, Cl: 0.99, Br: 1.14, I: 1.33 };
     for (let i = 0; i < atoms.length; i++) for (let j = i + 1; j < atoms.length; j++) {
       const A = atoms[i], B = atoms[j], d = Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z);
-      if (d < 1.1 * ((cov[A.el] ?? 1.5) + (cov[B.el] ?? 1.5)) && d > 0.4) bonds.push({ a: i, b: j, order: 1 });
+      const ra = Object.hasOwn(cov, A.el) ? cov[A.el] : 1.5;
+      const rb = Object.hasOwn(cov, B.el) ? cov[B.el] : 1.5;
+      if (d < 1.1 * (ra + rb) && d > 0.4) bonds.push({ a: i, b: j, order: 1 });
     }
   }
   return { name, atoms, bonds, hasBondOrders: false };
@@ -235,7 +268,10 @@ const GP: Record<string, [number, number, number]> = {
   I: [9.9, 7.96, 0.96], S: [10.14, 9.13, 1.38], P: [8.9, 8.24, 0.96],
 };
 export function gasteiger(els: string[], chg: number[], hyb: number[], adj: number[][], iters = 12): number[] {
-  const par = els.map((e, i) => GP[e === 'H' || e === 'F' || e === 'Cl' || e === 'Br' || e === 'I' || e === 'S' || e === 'P' ? e : e + hyb[i]] ?? null);
+  const par = els.map((e, i) => {
+    const key = e === 'H' || e === 'F' || e === 'Cl' || e === 'Br' || e === 'I' || e === 'S' || e === 'P' ? e : e + hyb[i];
+    return Object.hasOwn(GP, key) ? GP[key] : null;
+  });
   const q = [...chg];
   let damp = 1;
   for (let it = 0; it < iters; it++) {
@@ -306,6 +342,7 @@ export function prepareMolecule(text: string, format: MolFormat): ParsedLigand &
   const N = idx.length;
   const adj = idx.map((i) => p.adj[i].filter((j) => keep[j]).map((j) => newIdx[j]));
   const ad = idx.map((i) => ad0[i]);
+  if (!ad.some((t) => !adIsHydrogen(t))) throw new Error('ligand has no heavy atoms');
   const el = idx.map((i) => m.atoms[i].el);
 
   // rotatable bonds
@@ -335,6 +372,7 @@ export function prepareMolecule(text: string, format: MolFormat): ParsedLigand &
       return p.hyb[cxIdx] === 2 && p.adj[cxIdx].some((o) => o !== cyIdx && (m.atoms[o].el === 'O' || m.atoms[o].el === 'S') && p.adj[o].length === 1);
     };
     if (amideLike(a, bb) || amideLike(bb, a)) continue;
+    if (cand.length >= MAX_ROTATABLE_BONDS) throw new Error(`ligand exceeds ${MAX_ROTATABLE_BONDS} rotatable bonds`);
     cand.push([a, bb]);
   }
   // root = heavy atom nearest the centroid; child side of each bond = the side without the root

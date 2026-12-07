@@ -33,6 +33,6 @@ echo "$SRC" | xargs -P "$(nproc)" -I{} sh -c "emcc $FLAGS $INC -c $R/{} -o $B/\$
 # shellcheck disable=SC2086
 emcc $B/*.o $FLAGS $EMBED \
   -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createObabel -sENVIRONMENT=web,worker,node \
-  -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=4194304 -sEXPORTED_RUNTIME_METHODS=callMain,FS \
+  -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=1GB -sSTACK_SIZE=4194304 -sSTACK_OVERFLOW_CHECK=1 -sEXPORTED_RUNTIME_METHODS=callMain,FS \
   -o build/obabel.js
 ls -l build/obabel.*

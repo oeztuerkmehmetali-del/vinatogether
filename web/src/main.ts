@@ -1,3 +1,4 @@
+import './style.css';
 import { WorkerDockingClient } from './ui/client';
 import { mountPanel } from './ui/panel';
 import { POCKETS_VISIBLE } from './ui/box';

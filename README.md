@@ -7,6 +7,7 @@ Institute for Biology & Center for Integrative Biological Signalling Studies (CI
 
 [![Live Web App](https://img.shields.io/badge/Live%20Web%20App-Open%20VinaTogether-004a99?style=for-the-badge)](https://192-52-42-129.sslip.io/vinatogether/)
 [![Paper PDF](https://img.shields.io/badge/Manuscript-Download%20PDF-1a7f4b?style=for-the-badge)](paper/VinaTogether_paper.pdf)
+[![Security Brief](https://img.shields.io/badge/Security%20%26%20GDPR-IT%20%2F%20CISO%20Brief-00346d?style=for-the-badge)](SECURITY.md)
 [![License](https://img.shields.io/badge/License-Apache--2.0%20%2F%20MIT-555555?style=for-the-badge)](LICENSE)
 
 ---
@@ -80,11 +81,13 @@ Adding a desktop PC, Linux workstation, cloud VM, and smartphone to the host lap
 ```
 vinatogether/
   README.md                       Landing page, performance tables, build & reproduction guide
+  SECURITY.md                     University IT, CISO & GDPR security/privacy architecture brief
   engine/                         Native C++ docking engine (scip-qvina perf-0.10)
-  web/                            Zero-install browser app (WebGPU, WebGL2, Wasm, WebRTC P2P, 234 tests)
+  web/                            Zero-install browser app (WebGPU, WebGL2, Wasm, WebRTC P2P, unit + security tests)
     public/example-session.json   Completed 3PTB trypsin example session (300 ChEMBL/ZINC docked ligands, 9 modes)
     public/VinaTogether_paper.pdf Compiled manuscript linked directly in the browser UI
-    deploy/bwcloud-user-data.yaml Production nginx configuration (COOP/COEP/CORP/CSP)
+    deploy/bwcloud-user-data.yaml Hardened production nginx + UFW + systemd configuration (COOP/COEP/CORP/CSP)
+    deploy/nostr-relay.py         Zero-retention institutional WebRTC signaling relay (ephemeral kinds 20000-29999)
   benchmarks/
     casf2016/
       inputs/                     CASF-2016 preparation metadata & per-complex prep timings (prep_meta.json, prep_timings.tsv)
@@ -165,6 +168,10 @@ python3 scripts/eval_casf2016.py --prep-dir inputs/prep --skip-rmsd \
 ```
 
 ---
+
+## Security, Privacy & Institutional Hosting
+
+All structure preparation and molecular docking run inside the browser's hardware-isolated WebAssembly/WebGPU sandbox; no receptor, ligand, or pose data are uploaded to our web server. Shared multi-device sessions require explicit user consent before opening network connections, use our self-hosted zero-retention signaling relay on bwCloud (University of Freiburg) with ephemeral in-memory room identities (`identity: 'none'`), authenticate peer results with ephemeral **ECDSA P-256** signatures, and physically re-evaluate every incoming 3D pose locally (`< 0.3 ms`) before accepting it. See [`SECURITY.md`](SECURITY.md) for the full University IT, CISO, and GDPR architecture brief.
 
 ## License
 

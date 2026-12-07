@@ -186,6 +186,8 @@ export class WebGLEngine implements DockingEngine {
 
   /** Persistent RGBA32F grid texture (4x larger blind-box capacity than R32F), cached across ligands. */
   private bindGridTex(gl: Gl, grids: GridSet): void {
+    if (grids.dims.some((d) => !Number.isInteger(d) || d < 2) || !(grids.spacing > 0) || !grids.origin.every(Number.isFinite))
+      throw new Error('WebGL2: grid needs >= 2 points per axis, finite origin, and spacing > 0');
     const npts = grids.dims[0] * grids.dims[1] * grids.dims[2];
     const m0 = grids.maps[0], mLast = grids.maps[grids.maps.length - 1];
     const key = `${grids.origin.join(',')}|${grids.spacing}|${grids.dims.join(',')}|${grids.types.join(',')}|${m0?.[0]}:${m0?.[m0.length >> 1]}:${mLast?.[mLast.length - 1]}`;

@@ -99,12 +99,13 @@ export class WasmEngine implements DockingEngine {
     const mem = new Allocs(mod);
     try {
       this.begin(mod, mem, req.grids, req.ligand, req.exhaustiveness, req.seed, req.numModes, req.quickShare ?? 0, req.wideMode ? 1 : 0, req.receptor ?? this.receptor);
-      mod._wd_start(threads);
+      if (mod._wd_start(threads) !== 0) throw new Error(mod.UTF8ToString(mod._wd_error()));
       const total = req.exhaustiveness;
       const donePtr = threads > 1 ? mod._wd_done_ptr?.() ?? 0 : 0;
       const waitAsync = (Atomics as unknown as { waitAsync?: (ia: Int32Array, idx: number, val: number, ms?: number) => { async: boolean; value: Promise<string> } }).waitAsync;
       let done = 0;
       while ((done = mod._wd_pump()) < total) {
+        if (done < 0) throw new Error(mod.UTF8ToString(mod._wd_error()));
         onProgress?.(mod._wd_progress());
         if (threads > 1 && donePtr && waitAsync && mod.HEAP32.buffer instanceof SharedArrayBuffer) {
           const w = waitAsync(mod.HEAP32, donePtr >> 2, done, 40);
@@ -226,6 +227,8 @@ class Allocs {
   private ptrs: number[] = [];
   constructor(private mod: WdModule) {}
   alloc(bytes: number): number {
+    if (!Number.isSafeInteger(bytes) || bytes < 0 || bytes > 0x7fff_ff00)
+      throw new Error(`invalid wasm allocation size (${bytes} B)`);
     const p = this.mod._malloc(Math.max(8, bytes));
     if (!p) throw new Error('wasm heap exhausted');
     this.ptrs.push(p);

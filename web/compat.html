@@ -100,5 +100,7 @@ try { await main(); } catch (e) { R.fatal = msg(e); }
 const text = JSON.stringify(R, null, 2);
 document.getElementById('out').textContent = text;
 const url = q.get('report');
-if (url) await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: text }).catch((e) => { document.title = `report failed: ${msg(e)}`; });
+if (url && /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/i.test(url)) {
+  await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: text }).catch((e) => { document.title = `report failed: ${msg(e)}`; });
+}
 </script>

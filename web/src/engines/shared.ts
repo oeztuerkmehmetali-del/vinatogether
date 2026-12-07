@@ -8,8 +8,13 @@ const MIN_RMSD = 1.0; // Vina main.cpp remove_redundant
 /** Remap receptor types to XS_NAMES indices (identity for Prep's typeNames). */
 export function normaliseReceptor(r: ReceptorAtoms): ReceptorAtoms {
   if (!r.typeNames) return r;
-  const map = r.typeNames.map(n => (XS_NAMES as readonly string[]).indexOf(n));
-  if (map.some((v, i) => v !== i)) return { xyz: r.xyz, types: Uint8Array.from(r.types, v => (v === UNSCORED ? UNSCORED : map[v])) };
+  const map = r.typeNames.map((n) => {
+    const idx = (XS_NAMES as readonly string[]).indexOf(n);
+    return idx < 0 ? UNSCORED : idx;
+  });
+  if (map.some((v, i) => v !== i) || r.types.some((v) => v !== UNSCORED && v >= map.length)) {
+    return { xyz: r.xyz, types: Uint8Array.from(r.types, (v) => (v === UNSCORED || v >= map.length ? UNSCORED : map[v])) };
+  }
   return r;
 }
 

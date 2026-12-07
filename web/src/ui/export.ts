@@ -15,8 +15,15 @@ export interface ExportRow {
   corrected?: Array<number | null>;
 }
 
+const NUMERIC_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+const FORMULA_LEAD_RE = /^[=+\-@\t\r]/;
+
+/** RFC 4180 quoting + OWASP CWE-1236 spreadsheet formula neutralization on non-numeric text fields. */
 const csvCell = (v: string | number | null | undefined): string => {
-  const s = v == null ? '' : String(v);
+  if (v == null) return '';
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
+  let s = String(v);
+  if (FORMULA_LEAD_RE.test(s) && !NUMERIC_RE.test(s)) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
@@ -39,7 +46,7 @@ const elemOf = (ad: string): string => {
 export function buildResultsCsv(rows: ExportRow[], s: RunSettings | null, corrId = 'N00'): string {
   const lines: string[] = [];
   if (s) {
-    lines.push(`# VinaTogether ranked results (${s.version}, exhaustiveness=${s.exhaustiveness}, seed=${s.seed}, pH=7.4)`);
+    lines.push(`# VinaTogether ranked results (${safeLine(s.version, 32)}, exhaustiveness=${s.exhaustiveness}, seed=${s.seed}, pH=7.4)`);
     lines.push(`# Search box center (A): ${s.box.center.map((x) => x.toFixed(2)).join(', ')} | size (A): ${s.box.size.map((x) => x.toFixed(2)).join(', ')}`);
     lines.push('# Note: AutoDock Vina affinities (kcal/mol) are empirical ranking scores, not calibrated thermodynamic free energies.');
   }
@@ -90,7 +97,8 @@ export function buildPosesPdbqt(rows: ExportRow[], allModes = false): string {
         const y = p.coords[3 * i + 1].toFixed(3).padStart(8);
         const z = p.coords[3 * i + 2].toFixed(3).padStart(8);
         const q = (Number.isFinite(a.charge) ? a.charge : 0).toFixed(3).padStart(6);
-        out.push(`HETATM${serial} ${aname} LIG A   1    ${x}${y}${z}  1.00  0.00    ${q} ${ad.padEnd(2)}`);
+        const safeAd = (ad.replace(/[^A-Za-z]/g, '').slice(0, 2) || 'C').padEnd(2);
+        out.push(`HETATM${serial} ${aname} LIG A   1    ${x}${y}${z}  1.00  0.00    ${q} ${safeAd}`);
       }
       out.push('ENDMDL');
     });
