@@ -86,20 +86,25 @@ export function parseLigandPdbqt(text: string, name = 'ligand'): ParsedLigand {
     if (l.startsWith('ATOM') || l.startsWith('HETATM')) {
       if (atoms.length >= 2000) throw new Error('ligand PDBQT exceeds 2000 atoms');
       const a = parseAtom(l);
+      if (serialToIdx.has(a.serial)) throw new Error(`duplicate atom serial ${a.serial} in ligand PDBQT`);
       serialToIdx.set(a.serial, atoms.length);
       atoms.push(a); seg.push(cur());
     } else if (l.startsWith('BRANCH')) {
       if (bondsOut.length + stack.length >= 128) throw new Error('ligand PDBQT exceeds 128 rotatable bonds');
       const [, a, b] = l.trim().split(/\s+/).map(Number);
       const ai = serialToIdx.get(a);
-      if (ai === undefined) throw new Error(`BRANCH references unknown atom ${a}`);
+      if (ai === undefined || seg[ai] !== cur()) throw new Error(`BRANCH references invalid parent atom ${a}`);
       segAxis.push(ai);
       stack.push({ seg: segAxis.length - 1, a, b, start: atoms.length });
     } else if (l.startsWith('ENDBRANCH')) {
       const br = stack.pop();
       if (!br) throw new Error('ENDBRANCH without BRANCH');
+      const [, ea, eb] = l.trim().split(/\s+/).map(Number);
+      if ((Number.isFinite(ea) && ea !== br.a) || (Number.isFinite(eb) && eb !== br.b)) {
+        throw new Error(`ENDBRANCH ${ea} ${eb} does not match BRANCH ${br.a} ${br.b}`);
+      }
       const bi = serialToIdx.get(br.b);
-      if (bi === undefined || bi < br.start || bi >= atoms.length) throw new Error(`BRANCH axis atom ${br.b} not inside its branch`);
+      if (bi === undefined || seg[bi] !== br.seg) throw new Error(`BRANCH axis atom ${br.b} not directly inside its branch`);
       bondsOut.push({ a: serialToIdx.get(br.a)!, b: bi, start: br.start, end: atoms.length });
     } else if (l.startsWith('MODEL') && atoms.length) throw new Error('multi-MODEL ligand PDBQT');
   }

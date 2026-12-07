@@ -5,9 +5,10 @@ import { adInfo } from '../prep/atomTypes';
 import { gridGeometry } from '../prep/grid';
 import { prepareMolecule } from '../prep/molecule';
 import { parseLigandPdbqt } from '../prep/pdbqt';
+import { pdbElement } from '../prep/protonate';
 import { prepareAll, setWorkerFactory, setWorkerTimeout } from '../tools/api';
 import { checkValence } from '../tools/run';
-import { buildResultsCsv } from '../ui/export';
+import { buildPosesSdf, buildResultsCsv } from '../ui/export';
 import { decodeState, encodeState, pack, unpack, type RunState } from '../ui/resume';
 import type { RunSettings } from '../ui/session';
 import { sanitizeMolText } from '../ui/molSanitize';
@@ -156,9 +157,10 @@ describe('security: untrusted inputs, session parameter bombs & unpack hardening
       engine: 'wasm-st', version: 'quick', quickShare: 0.2, exhaustiveness: 8, seed: 42, numModes: 9,
       box, prepared: true, environment: '', startedAt: '2026-01-01T00:00:00Z',
     };
+    const rec = { name: 'rec', format: 'pdb', text: 'x', smiles: '' };
     const mol = { name: 'a', format: 'sdf', text: 'x', smiles: '' };
     const valid = (): RunState => ({
-      v: 1, saved: '', raw: mol, receptor: mol, smilesText: '', prepared: true,
+      v: 1, saved: '', raw: rec, receptor: rec, smilesText: '', prepared: true,
       preset: 'quick', exhaustiveness: 8, seed: 42, numModes: 9, box, rows: [], lastRun: run,
     });
 
@@ -428,5 +430,113 @@ describe('security: 3Dmol SDF sanitizer, parser bounds, CSV formula injection & 
       setWorkerTimeout(0);
       setWorkerFactory(null);
     }
+  });
+
+  it('closes all 3Dmol SDF parser-differential bypasses (M  END trailing chars, bare CR, leading-space $$$$, and M  END-less > tags)', () => {
+    const base = [
+      'evil',
+      '  VT',
+      '',
+      '  1  0  0  0  0  0  0  0  0  0999 V2000',
+      '    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0',
+    ];
+    // 1. Trailing characters after M  END ("M  END 1")
+    const v1 = sanitizeMolText([...base, 'M  END 1', '> <3DMOL_STYLE>', '{"__proto__":{"x":1}}', '$$$$'].join('\n'), 'sdf');
+    expect(v1).not.toContain('__proto__');
+    // 2. Bare \r (CR) line delimiters
+    const v2 = sanitizeMolText([...base, 'M  END', '> <3DMOL_STYLE>', '{"__proto__":{"x":1}}', '$$$$'].join('\r'), 'sdf');
+    expect(v2).not.toContain('__proto__');
+    // 3. Leading spaces before $$$$ across multi-record SDF
+    const v3 = sanitizeMolText([
+      ...base, 'M  END', '> <3DMOL_STYLE>', '{"__proto__":{"x":1}}', '  $$$$  ',
+      ...base, 'M  END 99', '> <3DMOL_STYLE>', '{"__proto__":{"y":2}}', ' $$$$',
+    ].join('\n'), 'sdf');
+    expect(v3).not.toContain('__proto__');
+    expect(v3.match(/\$\$\$\$/g)).toHaveLength(2);
+    // 4. Truncated / malformed record without M  END
+    const v4 = sanitizeMolText([...base, '> <3DMOL_STYLE>', '{"__proto__":{"z":3}}', '$$$$'].join('\n'), 'sdf');
+    expect(v4).not.toContain('__proto__');
+  });
+
+  it('verifies all 5 compiled Wasm JS wrappers embed stack-cookie overflow guards and 1 GB prep heap caps', () => {
+    for (const rel of ['../../tools/build/fpocket.js', '../../tools/build/reduce.js', '../../tools/build/obabel.js']) {
+      const js = readFileSync(new URL(rel, import.meta.url), 'utf8');
+      expect(js).toContain('checkStackCookie');
+      expect(js).toContain('1073741824'); // -sMAXIMUM_MEMORY=1GB
+    }
+    for (const rel of ['../../wasm/dist/wd-st.js', '../../wasm/dist/wd-mt.js']) {
+      const js = readFileSync(new URL(rel, import.meta.url), 'utf8');
+      expect(js).toContain('checkStackCookie');
+    }
+  });
+
+  it('enforces rigid torsion-segment distance invariance, 1-to-1 peer/author bijection, self-impersonation blocks, uppercase cofactor elements, and extended CSV/SDF escaping', async () => {
+    // 1. Uppercase 2-letter elements in PDB cols 77-78 (e.g. heme FE, ZN, CL, BR)
+    expect(pdbElement('HETATM 1001 FE   HEM A 200       1.000   2.000   3.000  1.00 10.00          FE')).toBe('Fe');
+    expect(pdbElement('HETATM 1002 ZN   ZN  A 201       1.000   2.000   3.000  1.00 10.00          ZN')).toBe('Zn');
+    expect(pdbElement('HETATM 1003 CL1  LIG A 202       1.000   2.000   3.000  1.00 10.00          CL')).toBe('Cl');
+
+    // 2. Duplicate PDBQT serial & mismatched ENDBRANCH rejected
+    const dupSerial = [
+      'ROOT',
+      'ATOM      1  C1  LIG A   1       0.000   0.000   0.000  1.00  0.00     0.000 C ',
+      'ATOM      1  C2  LIG A   1       1.500   0.000   0.000  1.00  0.00     0.000 C ',
+      'ENDROOT',
+      'TORSDOF 0',
+    ].join('\n');
+    expect(() => parseLigandPdbqt(dupSerial, 'dup')).toThrow(/duplicate atom serial/);
+
+    // 3. Rigid-segment non-bonded distortion rejected by ResultVerifier
+    const box = { center: [10, 10, 25] as [number, number, number], size: [30, 30, 30] as [number, number, number] };
+    const v = createResultVerifier({ name: 'rec.pdbqt', format: 'pdbqt', text: recText }, [{ name: 'lig.pdbqt', format: 'pdbqt', text: ligText }], box, 9);
+    const p0 = ref.poses[0];
+    const bent = Float32Array.from(p0.xyz.flat());
+    // Displace atom 0 by 0.22 A (within 0.25 A 1-2 bond tolerance for some neighbors, but >0.15 A rigid-segment invariance)
+    bent[0] += 0.22;
+    expect(v.verify(0, {
+      engine: 'wasm-mt',
+      secs: 1.0,
+      ligand: parsedLig.ligand,
+      poses: [{ coords: bent, affinity: p0.qvina.affinity, rmsdLower: 0, rmsdUpper: 0 }],
+    })).toBe(false);
+
+    // 4. Bijective peer <-> author pinning and self-impersonation rejection in RoomSigner
+    const selfSigner = await createRoomSigner('mePeer1');
+    const otherSigner = await createRoomSigner('peerTwo');
+    // Remote peer signing a message claiming m.peer === 'mePeer1' (self-impersonation) must be rejected!
+    const spoofSelf = await otherSigner.signDone('camp1', 0, 'mePeer1', 'res');
+    expect(await selfSigner.verifyDone('peerTwo', 'camp1', { id: 'camp1', i: 0, peer: 'mePeer1', ...spoofSelf, result: 'res' })).toBe(false);
+    // Valid message for 'peerTwo' succeeds and pins otherSigner.author <-> 'peerTwo'
+    const okTwo = await otherSigner.signDone('camp1', 0, 'peerTwo', 'res');
+    expect(await selfSigner.verifyDone('peerTwo', 'camp1', { id: 'camp1', i: 0, peer: 'peerTwo', ...okTwo, result: 'res' })).toBe(true);
+    // Same author trying to claim a second transport peer ID 'peerThree' must be rejected!
+    const secondAlias = await otherSigner.signDone('camp1', 1, 'peerThree', 'res');
+    expect(await selfSigner.verifyDone('peerTwo', 'camp1', { id: 'camp1', i: 1, peer: 'peerThree', ...secondAlias, result: 'res' })).toBe(false);
+
+    // 5. Leading-whitespace / pipe CSV formula injection & SDF delimiter injection
+    const csv = buildResultsCsv([{
+      name: '  =HYPERLINK("http://evil")',
+      smiles: '|cmd',
+      ligand: parsedLig.ligand,
+      poses: [{ coords: Float32Array.from(p0.xyz.flat()), affinity: -7.1, rmsdLower: 0, rmsdUpper: 0 }],
+      secs: 1,
+      device: 'this computer',
+      source: 'CPU',
+      status: '1 modes',
+    }], null);
+    expect(csv).toContain("'  =HYPERLINK");
+    expect(csv).toContain("'|cmd");
+    const sdf = buildPosesSdf([{
+      name: '$$$$_evil',
+      smiles: '> <3DMOL_STYLE>',
+      ligand: parsedLig.ligand,
+      poses: [{ coords: Float32Array.from(p0.xyz.flat()), affinity: -7.1, rmsdLower: 0, rmsdUpper: 0 }],
+      secs: 1,
+      device: 'this computer',
+      source: 'CPU',
+      status: '1 modes',
+    }]);
+    expect(sdf.split('\n')[0]).toBe('__evil');
+    expect(sdf).not.toContain('\n> <3DMOL_STYLE>');
   });
 });

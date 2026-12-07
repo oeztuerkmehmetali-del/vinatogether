@@ -151,6 +151,7 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
   for (const l of pdb.split('\n')) {
     if (l.startsWith('ENDMDL')) break;
     if (!l.startsWith('ATOM') && !l.startsWith('HETATM')) continue;
+    if (atoms.length + metals.length >= 200_000) throw new Error('receptor PDB exceeds 200,000 atoms');
     const rawRes = l.slice(17, 20).trim().toUpperCase();
     if (IGNORE_HET.has(rawRes)) continue;
     const name = l.slice(12, 16).trim().toUpperCase();

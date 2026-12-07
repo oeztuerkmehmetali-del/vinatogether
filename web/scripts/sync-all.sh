@@ -20,6 +20,8 @@ push() {
   esac
 }
 sync() {
+  cp -f ../SECURITY.md public/SECURITY.md
+  cp -f ../THIRD_PARTY_LICENSES.md public/THIRD_PARTY_LICENSES.txt
   # Clear local dev/Tailnet VITE_TURN_* overrides unless PROD_TURN=1 is explicitly set, so private .env.local credentials never leak into public bundles.
   local turn_env=(VITE_TURN_URLS= VITE_TURN_USERNAME= VITE_TURN_CREDENTIAL=)
   [ "${PROD_TURN:-0}" = "1" ] && turn_env=()

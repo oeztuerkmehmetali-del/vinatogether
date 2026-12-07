@@ -15,11 +15,13 @@ import { okPoses } from '../ui/resume';
 export const ALLOWED_ENGINES = new Set<Backend>(['webgpu', 'webgl', 'wasm-mt', 'wasm-st']);
 export const MAX_MODES_CAP = 20;
 export const MAX_SECS_CAP = 86_400;
-export const MAX_COORD_ABS = 100_000;
+export const MAX_COORD_ABS = 9999.999;
 /** Cross-backend tolerance (kcal/mol): covers f32 GPU vs f64 Wasm and qvina r^2 LUT vs analytical Vina (~0.07 kcal/mol typical). */
 export const SCORE_TOLERANCE_KCAL = 0.5;
 /** Covalent bond-length invariance tolerance (Angstrom): rigid-rotor Vina preserves all bond lengths up to f32 rounding. */
 export const BOND_LENGTH_TOLERANCE = 0.25;
+/** Rigid torsion-segment pairwise distance invariance tolerance (Angstrom): blocks frozen-bond rotation, ring folding & fragment collapse. */
+export const RIGID_SEGMENT_TOLERANCE = 0.15;
 /** Extra margin beyond half-box extent (Angstrom) allowed for pose centroid when flexible tails overhang the box. */
 export const BOX_CENTROID_MARGIN = 12;
 /** 1–3 bond-angle distance invariance tolerance (Angstrom): rigid-rotor Vina preserves all 1–3 distances up to f32 rounding. */
@@ -78,6 +80,7 @@ interface CachedLigand {
   torsDiv: number;
   bonds: Array<{ a: number; b: number; r0: number }>;
   angles: Array<{ a: number; b: number; r0: number }>;
+  rigidPairs: Array<{ a: number; b: number; r0: number }>;
   chirals: Array<{ i0: number; i1: number; i2: number; i3: number; sign: number }>;
 }
 
@@ -142,12 +145,30 @@ export function createResultVerifier(
       });
       const bonds: Array<{ a: number; b: number; r0: number }> = [];
       const angles: Array<{ a: number; b: number; r0: number }> = [];
+      const rigidPairs: Array<{ a: number; b: number; r0: number }> = [];
       const chirals: Array<{ i0: number; i1: number; i2: number; i3: number; sign: number }> = [];
       const refCoords = new Float64Array(3 * n);
       for (let a = 0; a < n; a++) {
         refCoords[3 * a] = ligand.atoms[a].x;
         refCoords[3 * a + 1] = ligand.atoms[a].y;
         refCoords[3 * a + 2] = ligand.atoms[a].z;
+      }
+      // Torsion-tree segment membership (mirrors buildIntraPairs): every atom pair in the same rigid segment or
+      // sharing a segment's parent axis atom has strictly invariant Euclidean distance under rigid-rotor Vina kinematics.
+      const seg = new Int32Array(n);
+      const axis = [-1];
+      ligand.rotatableBonds.forEach((rb, k) => {
+        axis.push(rb.a);
+        for (const idx of rb.moves) seg[idx] = k + 1;
+      });
+      for (let a = 0; a < n; a++) {
+        const A = ligand.atoms[a];
+        for (let b = a + 1; b < n; b++) {
+          if (seg[a] === seg[b] || axis[seg[b]] === a || axis[seg[a]] === b) {
+            const B = ligand.atoms[b];
+            rigidPairs.push({ a, b, r0: Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) });
+          }
+        }
       }
       const angleSeen = new Set<number>();
       for (let a = 0; a < n; a++) {
@@ -179,7 +200,7 @@ export function createResultVerifier(
         }
       }
       const intra = buildIntraPairs(ligand, neighbors);
-      const cached: CachedLigand = { ligand: { ...ligand, name: sanitizeName(m.name || ligand.name) }, xs, intra, torsDiv: 1 + 0.05846 * numTors, bonds, angles, chirals };
+      const cached: CachedLigand = { ligand: { ...ligand, name: sanitizeName(m.name || ligand.name) }, xs, intra, torsDiv: 1 + 0.05846 * numTors, bonds, angles, rigidPairs, chirals };
       ligCache.set(i, cached);
       return cached;
     } catch {
@@ -251,6 +272,12 @@ export function createResultVerifier(
           const dz = p.coords[3 * a + 2] - p.coords[3 * b + 2];
           if (Math.abs(Math.hypot(dx, dy, dz) - r0) > ANGLE_DIST_TOLERANCE) return false;
         }
+        for (const { a, b, r0 } of expLig.rigidPairs) {
+          const dx = p.coords[3 * a] - p.coords[3 * b];
+          const dy = p.coords[3 * a + 1] - p.coords[3 * b + 1];
+          const dz = p.coords[3 * a + 2] - p.coords[3 * b + 2];
+          if (Math.abs(Math.hypot(dx, dy, dz) - r0) > RIGID_SEGMENT_TOLERANCE) return false;
+        }
         for (const ch of expLig.chirals) {
           const v = chiralVol(p.coords, ch.i0, ch.i1, ch.i2, ch.i3);
           if (v * ch.sign <= 0) return false;
@@ -290,28 +317,27 @@ export function createResultVerifier(
       return checkFormula(true, 1000) || checkFormula(false, 1000);
     },
 
-    canonicalPoses(i: number, poses: Pose[], engine?: Backend): Pose[] {
+    canonicalPoses(i: number, poses: Pose[], _engine?: Backend): Pose[] {
       const expLig = getLigand(i);
       const recAtoms = getReceptor();
       if (!expLig || !recAtoms || !poses.length) return poses;
-      const qvinaTable = engine !== 'webgpu';
-      const totals: number[] = [];
-      const intras: number[] = [];
+      // All backends (Wasm, WebGPU, WebGL2) use the canonical qvina r^2 table for final pose rescoring
+      const scored: Array<{ pose: Pose; total: number; intra: number }> = [];
       for (const p of poses) {
-        const inter = directInter(recAtoms, expLig.xs, p.coords, qvinaTable);
-        const intra = intraEnergy(expLig.intra, p.coords, 1000, qvinaTable);
+        const inter = directInter(recAtoms, expLig.xs, p.coords, true);
+        const intra = intraEnergy(expLig.intra, p.coords, 1000, true);
         if (!Number.isFinite(inter) || !Number.isFinite(intra)) return poses;
-        intras.push(intra);
-        totals.push(inter + intra);
+        scored.push({ pose: p, total: inter + intra, intra });
       }
-      const bestIntra = intras[0];
+      scored.sort((a, b) => a.total - b.total);
+      const bestIntra = scored[0].intra;
       const heavy = heavyIndices(expLig.xs);
-      const bestCoords = poses[0].coords;
-      return poses.map((p, k) => ({
-        ...p,
-        affinity: Math.round(((totals[k] - bestIntra) / expLig.torsDiv) * 1000) / 1000,
-        rmsdLower: k === 0 ? 0 : Math.round(heavyRmsdLower(bestCoords, p.coords, heavy, expLig.xs) * 1000) / 1000,
-        rmsdUpper: k === 0 ? 0 : Math.round(heavyRmsdUpper(bestCoords, p.coords, heavy) * 1000) / 1000,
+      const bestCoords = scored[0].pose.coords;
+      return scored.map((s, k) => ({
+        ...s.pose,
+        affinity: Math.round(((s.total - bestIntra) / expLig.torsDiv) * 1000) / 1000,
+        rmsdLower: k === 0 ? 0 : Math.round(heavyRmsdLower(bestCoords, s.pose.coords, heavy, expLig.xs) * 1000) / 1000,
+        rmsdUpper: k === 0 ? 0 : Math.round(heavyRmsdUpper(bestCoords, s.pose.coords, heavy) * 1000) / 1000,
       }));
     },
 

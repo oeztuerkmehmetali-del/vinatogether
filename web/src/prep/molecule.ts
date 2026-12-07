@@ -205,8 +205,19 @@ const LONE_PAIR = new Set(['N', 'O', 'S']);
 interface Perceived { adj: number[][]; hyb: number[]; arom: boolean[]; ringAtom: boolean[]; ringBond: Set<string>; bondOrder: Map<string, number> }
 const bk = (a: number, b: number) => (a < b ? `${a}_${b}` : `${b}_${a}`);
 
+function dedupBonds(raw: MBond[]): MBond[] {
+  const seen = new Map<string, MBond>();
+  for (const b of raw) {
+    const k = b.a < b.b ? `${b.a}_${b.b}` : `${b.b}_${b.a}`;
+    const prev = seen.get(k);
+    if (!prev || b.order > prev.order) seen.set(k, b);
+  }
+  return [...seen.values()];
+}
+
 function perceive(m: Mol): Perceived {
   const n = m.atoms.length;
+  m.bonds = dedupBonds(m.bonds);
   const adj: number[][] = Array.from({ length: n }, () => []);
   const bondOrder = new Map<string, number>();
   for (const b of m.bonds) { adj[b.a].push(b.b); adj[b.b].push(b.a); bondOrder.set(bk(b.a, b.b), b.order); }

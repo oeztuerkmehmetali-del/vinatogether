@@ -50,7 +50,7 @@ const dataUrlToBytes = (dataUrl: string): Uint8Array => {
 };
 
 const html = `
-<h3 id="brand"><a id="home" href="./" title="Back to the start page">VinaTogether</a><a class="navlink" href="./VinaTogether_paper.pdf" target="_blank" rel="noopener noreferrer" title="Read the VinaTogether manuscript (PDF)">(paper)</a><a class="navlink" href="https://github.com/oeztuerkmehmetali-del/vinatogether" target="_blank" rel="noopener noreferrer" title="Open the VinaTogether GitHub repository">(github)</a><a class="navlink" href="https://github.com/oeztuerkmehmetali-del/vinatogether/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer" title="Read the University IT, CISO &amp; GDPR security architecture brief">(security)</a><span class="brand-spacer"></span><a class="brand-logo" href="https://www.uni-freiburg.de" target="_blank" rel="noopener noreferrer"><img src="unifreiburg_transparent.png" alt="University of Freiburg"></a></h3>
+<h3 id="brand"><a id="home" href="./" title="Back to the start page">VinaTogether</a><a class="navlink" href="./VinaTogether_paper.pdf" target="_blank" rel="noopener noreferrer" title="Read the VinaTogether manuscript (PDF)">(paper)</a><a class="navlink" href="https://github.com/oeztuerkmehmetali-del/vinatogether" target="_blank" rel="noopener noreferrer" title="Open the VinaTogether GitHub repository">(github)</a><a class="navlink" href="./SECURITY.md" target="_blank" rel="noopener noreferrer" title="Read the University IT, CISO &amp; GDPR security architecture brief">(security)</a><span class="brand-spacer"></span><a class="brand-logo" href="https://www.uni-freiburg.de" target="_blank" rel="noopener noreferrer"><img src="unifreiburg_transparent.png" alt="University of Freiburg"></a></h3>
 <p id="tagline">Fast molecular docking in the browser by sharing the compute of many devices</p>
 <svg id="schema" viewBox="0 0 340 100" role="img" aria-label="Laptop, desktop, tablet and phone join one shared link; the ligand list is split across them and every result comes back to all">
 <defs><marker id="ar" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L6 3L0 6z" fill="#8fa2dc"/></marker></defs>
@@ -92,7 +92,7 @@ const html = `
 <fieldset><legend><b>4</b> Run</legend><p class="hint">Saved in this browser after every ligand. You can close the page and continue later.</p>
 <div class="row"><button id="run" class="big primary" disabled>Run docking</button><button id="session" class="big" disabled title="Save the run to a file now, also while docking. Open it later, here or on another computer, to continue.">Save to file</button></div>
 <div class="row exportrow"><button id="expcsv" type="button" disabled title="Download ranked screening table (.csv) with box and parameter metadata">Export CSV</button><button id="expsdf" type="button" disabled title="Download top docked 3D poses (.sdf) for PyMOL, ChimeraX, RDKit, or DataWarrior">Poses (.sdf)</button><button id="exppdbqt" type="button" disabled title="Download docked 3D poses (.pdbqt) with Vina affinities">Poses (.pdbqt)</button></div>
-<div id="storenote" class="hint" role="status">Not saved yet</div>
+<div class="row storerow"><div id="storenote" class="hint" role="status">Not saved yet</div><button id="clearsaved" type="button" class="mini" title="Erase the locally autosaved browser copy (IndexedDB webdock) from this device">Clear saved copy</button></div>
 <div id="sharebox" class="grp" hidden><div class="tiny">Several computers</div><div class="row"><button id="share" type="button" disabled title="Other computers that open the link dock ligands of this run too. The browsers talk to each other directly; inputs and results pass through no server.">Add compute &amp; share</button>
 <input id="sharelink" readonly hidden size="44" aria-label="Link that joins this shared run"> <button id="leave" type="button" hidden title="Drop out of this shared run and start your own from the plain address. Nothing of the shared run is deleted for the others.">Leave shared run</button></div>
 <div class="row"><div id="qrph">QR code appears here after Share</div><img id="qrimg" hidden alt="QR code of the link that joins this shared run"><button id="sendlink" type="button" disabled title="Send the link and its QR code with WhatsApp, e-mail or another app; where the browser cannot, the link is copied.">Send</button></div>
@@ -104,9 +104,9 @@ const html = `
 <div class="row viewbar"><button type="button" id="showlast" class="tog" aria-pressed="true" title="Always show the newest result">Show last</button><button type="button" id="pockvis2" class="tog" aria-pressed="true" title="Show or hide the search box and all pockets in the 3D view">Box</button><button type="button" id="stk2" class="tog" aria-pressed="true" title="Show the picked pocket's residues as sticks (off: cartoon only)">Sticks</button></div>
 <div class="hint vinanote">AutoDock Vina scores (kcal/mol) are empirical ranking estimates for non-covalent binding, not calibrated thermodynamic ΔG.</div>
 <div class="tw"><table id="results"><thead><tr><th>#</th><th data-k="ligand" title="Sort">ligand</th><th id="besth" data-k="best" title="Sort">best kcal/mol</th><th data-k="device" title="Sort">device</th><th data-k="time" title="Sort">time s</th><th data-k="source" title="Sort">source</th><th data-k="status" title="Sort">status</th><th data-k="smiles" title="Sort">SMILES</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="8" id="runtime" role="status"></td></tr></tfoot></table></div>
-<div class="licnote">Ligand protonation and 3D: Open Babel with extended medicinal-chemistry pKa rules (GPL-2.0). Receptor: PROPKA 3-inspired empirical residue pKa estimation + reduce H-bond network optimization. <a href="./THIRD_PARTY_LICENSES.txt" target="_blank" rel="noopener noreferrer">Licenses &amp; notices</a> • <a href="https://github.com/oeztuerkmehmetali-del/vinatogether/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security &amp; IT brief</a></div>
+<div class="licnote">Ligand protonation and 3D: Open Babel with extended medicinal-chemistry pKa rules (GPL-2.0). Receptor: PROPKA 3-inspired empirical residue pKa estimation + reduce H-bond network optimization. <a href="./THIRD_PARTY_LICENSES.txt" target="_blank" rel="noopener noreferrer">Licenses &amp; notices</a> • <a href="./SECURITY.md" target="_blank" rel="noopener noreferrer">Security &amp; IT brief</a></div>
 <div class="foot">Authors: Mehmet Ali Öztürk (<a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de">mehmet.oeztuerk@biologie.uni-freiburg.de</a>, <a href="https://orcid.org/0000-0002-0840-1402" target="_blank" rel="noopener noreferrer">ORCID</a>) &amp; Simon J. Elsässer (<a href="https://orcid.org/0000-0001-8724-4849" target="_blank" rel="noopener noreferrer">ORCID</a>) — Institute for Biology &amp; CIBSS, University of Freiburg.
-<details><summary>Imprint &amp; Privacy (Impressum &amp; Datenschutz)</summary><p><b>Impressum (§ 5 DDG):</b> Academic research service operated by Dr. Mehmet Ali Öztürk &amp; Prof. Dr. Simon J. Elsässer, Institute for Biology, University of Freiburg, Schänzlestr. 1, 79104 Freiburg, Germany (<a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de">mehmet.oeztuerk@biologie.uni-freiburg.de</a>).<br><b>Privacy &amp; Security (GDPR):</b> All structure preparation and molecular docking run locally inside your browser sandbox; receptor and ligand structures are never uploaded to our web server, and no persistent user identifiers or tracking cookies are stored. Standard HTTPS static-file access logs are processed only for server security on bwCloud (University of Freiburg). Only after you explicitly click <i>Add compute &amp; share</i> or confirm <i>Join shared session</i> does your browser open a signaling connection to our zero-retention institutional relay on bwCloud and Cloudflare STUN to establish encrypted peer-to-peer WebRTC channels with other session participants, which necessarily discloses participating client IP addresses to STUN and connected room peers.</p></details></div>
+<details><summary>Imprint &amp; Privacy (Impressum &amp; Datenschutz)</summary><p><b>Impressum (§ 5 DDG):</b> Academic research service at the <i>Albert-Ludwigs-Universität Freiburg</i> (Körperschaft des öffentlichen Rechts, Friedrichstr. 39, 79098 Freiburg, Germany, legally represented by the Rector; <a href="https://uni-freiburg.de/impressum/" target="_blank" rel="noopener noreferrer">central University Imprint</a>), operated by Prof. Dr. Simon J. Elsässer &amp; Dr. Mehmet Ali Öztürk, Institute for Biology II &amp; CIBSS, Schänzlestr. 1, 79104 Freiburg, Germany (E-mail: <a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de">mehmet.oeztuerk@biologie.uni-freiburg.de</a>; Tel.: +49 761 203-2693).<br><b>Data Protection Officer (Art. 13(1)(b) GDPR):</b> Datenschutzbeauftragter der Universität Freiburg (<a href="mailto:datenschutzbeauftragter@uni-freiburg.de">datenschutzbeauftragter@uni-freiburg.de</a>).<br><b>Privacy &amp; Terminal Storage (GDPR Art. 13, LDSG BW, TDDDG § 25):</b> (1) <i>Local execution &amp; browser storage:</i> All structure preparation and molecular docking run locally inside your browser sandbox; receptor, SMILES, and ligand structures are never uploaded to our web server, and no cookies or persistent user IDs are used. Active runs are autosaved locally in your browser (<code>IndexedDB</code> <code>webdock</code>, requesting storage eviction protection via <code>navigator.storage.persist()</code> once a ligand finishes; § 25(2) Nr. 2 TDDDG) and can be deleted in one click at any time via <i>Clear saved copy</i> or <i>Discard</i>. (2) <i>Server security logs:</i> Static HTTPS file requests on bwCloud (University of Freiburg) are logged for <b>7 days</b> solely to protect server security and availability (Art. 6(1)(e) GDPR with § 4 LDSG BW; Art. 6(1)(f) GDPR) and then deleted automatically. (3) <i>Opt-in multi-device sharing:</i> Only upon your explicit click on <i>Add compute &amp; share</i> or <i>Join shared session</i> (Art. 6(1)(a) GDPR, § 25(1) TDDDG; withdrawable at any time under Art. 7(3) GDPR via <i>Leave shared run</i>) does your browser connect to our zero-disk-log University signaling relay on bwCloud and <b>Cloudflare, Inc. (USA)</b> STUN (<code>stun:stun.cloudflare.com:3478</code>; covered by the EU-US Data Privacy Framework adequacy decision, Art. 45 GDPR) to establish DTLS-encrypted WebRTC channels with other session participants, which necessarily discloses participating client IP addresses to STUN and connected session peers during the active session.<br><b>Data Subject Rights:</b> You have the rights of access, rectification, erasure, restriction, and objection (Arts. 15–18, 21 GDPR) via the contacts above, and the right to lodge a complaint with the supervisory authority (<i>Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg — LfDI BW</i>, Lautenschlagerstr. 20, 70173 Stuttgart).</p></details></div>
 `;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -585,6 +585,12 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
   root.addEventListener('change', saveChoice);
   root.addEventListener('click', (e) => { if ((e.target as Element).closest('#pockets li')) saveChoice(); });
 
+  $('clearsaved').addEventListener('click', async () => {
+    await clearLast().catch(() => {});
+    $('resume').hidden = true;
+    storeNote('Saved browser copy cleared');
+  });
+
   $('example').addEventListener('click', async () => {
     if (busy || room || !replaceSaved()) return;
     try {
@@ -597,34 +603,75 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
   $('open').addEventListener('change', async () => {
     const input = $<HTMLInputElement>('open'), f = input.files?.[0];
     if (!f || busy) return;
-    if (replaceSaved()) try { restore(decodeState(JSON.parse(await f.text())), `opened ${f.name}`); autosave(); } catch (e) { log(`cannot open session: ${msg(e)}`); }
+    if (replaceSaved()) {
+      try {
+        const decoded = decodeState(JSON.parse(await f.text()));
+        // Physically check any pre-existing docked poses when receptor and ligands are real parseable structures
+        const dockedIdxs: number[] = [];
+        const molList: MolInput[] = [];
+        decoded.rows.forEach((r) => {
+          if (r.mol) {
+            if (r.poses.length && r.ligand) dockedIdxs.push(molList.length);
+            molList.push(r.mol);
+          }
+        });
+        let unverified = 0;
+        if (dockedIdxs.length) {
+          const checkBox = decoded.lastRun?.box ?? decoded.box;
+          const checkModes = decoded.lastRun?.numModes ?? decoded.numModes;
+          const v = createResultVerifier(decoded.receptor, molList, checkBox, checkModes);
+          const probe = parseCoords(decoded.receptor.text);
+          if (probe.length >= 3) {
+            let mAt = 0;
+            for (const r of decoded.rows) {
+              if (!r.mol) continue;
+              const idx = mAt++;
+              if (r.poses.length && r.ligand && parseCoords(r.mol.text).length >= 2) {
+                const payload = { engine: decoded.lastRun?.engine ?? 'wasm-st', secs: r.secs ?? 0, ligand: r.ligand, poses: r.poses };
+                if (v.verify(idx, payload)) r.poses = v.canonicalPoses(idx, r.poses);
+                else unverified++;
+              }
+            }
+          }
+        }
+        restore(decoded, `opened ${f.name}`);
+        if (unverified > 0) log(`${$('log').textContent} — warning: ${unverified} pose set(s) did not match local AutoDock Vina physics rescoring`);
+        autosave();
+      } catch (e) { log(`cannot open session: ${msg(e)}`); }
+    }
     input.value = '';
   });
-  // a run left behind by a reload, a crash or a closed browser is offered once, never restored silently
-  void loadLast().then((s) => {
-    if (!s || raw) return;
-    const el = $('resume');
-    el.innerHTML = `Saved run found: ${esc(s.raw.name)}, ${s.rows.filter((r) => r.poses.length).length} of ${s.rows.filter((r) => r.mol).length} ligand(s) docked, saved ${esc(s.saved.slice(0, 16).replace('T', ' '))} UTC. <button id="resume-go" type="button">Restore</button> <button id="resume-no" type="button">Discard</button>`;
-    el.hidden = false;
-    $('resume-go').onclick = async () => {
-      if (busy || (raw && !confirm('Replace what is loaded now with the saved run?'))) return;
-      let j: Join | null = null;
-      if (room) { // in a shared run only the copy of its inputs can be restored, and then this browser holds them
-        j = await host(sharedInputs(s));
-        if (j.id !== linkId) { shareMsg('this saved run is not the one of the shared link; not restored'); return; }
-        if (busy || sh?.campaign) return; // the inputs arrived from a peer meanwhile
-      }
-      el.hidden = true; restore(s, 'restored the saved run');
-      if (j) await hold(j);
-    };
-    // discarding inside a shared run also leaves it (like "Leave shared run"): otherwise the inputs stay locked with nothing loaded
-    $('resume-no').onclick = async () => {
-      if (!confirm(room ? 'Delete the saved run and leave the shared run? This cannot be undone.' : 'Delete the saved run? This cannot be undone.')) return;
-      el.hidden = true;
-      await clearLast().catch(() => {}); // finished before the page reloads at the plain address
-      if (room) $('leave').click();
-    };
-  }).catch(() => { /* no browser store: the session file still works */ });
+  // a run left behind by a reload, a crash or a closed browser is offered once, never restored silently (deferred on #join= links until explicit user action)
+  let checkedSaved: Promise<void> | null = null;
+  const checkSavedRun = (): Promise<void> => {
+    if (checkedSaved) return checkedSaved;
+    checkedSaved = loadLast().then((s) => {
+      if (!s || raw) return;
+      const el = $('resume');
+      el.innerHTML = `Saved run found: ${esc(s.raw.name)}, ${s.rows.filter((r) => r.poses.length).length} of ${s.rows.filter((r) => r.mol).length} ligand(s) docked, saved ${esc(s.saved.slice(0, 16).replace('T', ' '))} UTC. <button id="resume-go" type="button">Restore</button> <button id="resume-no" type="button">Discard</button>`;
+      el.hidden = false;
+      $('resume-go').onclick = async () => {
+        if (busy || (raw && !confirm('Replace what is loaded now with the saved run?'))) return;
+        let j: Join | null = null;
+        if (room) { // in a shared run only the copy of its inputs can be restored, and then this browser holds them
+          j = await host(sharedInputs(s));
+          if (j.id !== linkId) { shareMsg('this saved run is not the one of the shared link; not restored'); return; }
+          if (busy || sh?.campaign) return; // the inputs arrived from a peer meanwhile
+        }
+        el.hidden = true; restore(s, 'restored the saved run');
+        if (j) await hold(j);
+      };
+      // discarding inside a shared run also leaves it (like "Leave shared run"): otherwise the inputs stay locked with nothing loaded
+      $('resume-no').onclick = async () => {
+        if (!confirm(room ? 'Delete the saved run and leave the shared run? This cannot be undone.' : 'Delete the saved run? This cannot be undone.')) return;
+        el.hidden = true;
+        await clearLast().catch(() => {}); // finished before the page reloads at the plain address
+        if (room) $('leave').click();
+      };
+    }).catch(() => { /* no browser store: the session file still works */ });
+    return checkedSaved;
+  };
+  if (!openRoom || !parseLink(location.hash)) void checkSavedRun();
 
   $('prep').addEventListener('click', async () => {
     if (!raw) return;
@@ -843,8 +890,9 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     row.poses = verifier ? verifier.canonicalPoses(i, u.poses, u.engine as Backend) : u.poses;
     row.shown = 0; row.secs = u.secs; row.lag = typeof u.lag === 'number' && Number.isFinite(u.lag) && u.lag >= 0 ? u.lag : null;
     const now = new Date().toISOString(); row.t1 ??= now; row.t0 ??= now; // shortcut: a peer's result carries no clock times, so arrival stands in; results carried over on join count from the join time
-    row.status = `${u.engine}, ${u.poses.length} modes, ${d.peer === room?.me ? 'this computer' : `computer ${d.peer.slice(0, 6)}`}`;
-    if (d.peer !== room?.me) sharedDocking.get(i)?.(); // another computer delivered it first: this computer's copy would only hold up the finish
+    const isMine = d.peer === room?.me && (!signer || d.author === signer.author);
+    row.status = `${u.engine}, ${u.poses.length} modes, ${isMine ? 'this computer' : `computer ${(d.author ?? d.peer).slice(0, 6)}`}`;
+    if (!isMine) sharedDocking.get(i)?.(); // another computer delivered it first: this computer's copy would only hold up the finish
     if (!bulk) { renderRows(); refresh(); autosave(); }
   };
   const leaveRoom = () => { left = true; clearTimeout(aloneTimer); alone = false; clearInterval(beatTimer); room?.leave(); room = null; sh = null; signer = null; verifier = null; shareHold?.(); shareHold = null; $('joinconsent').hidden = true; location.hash = ''; $('sharelink').hidden = true; refresh(); }; // the hash goes too: a reload must not join and ask again
@@ -854,8 +902,12 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     if (n !== null) syncVerifier();
     const s = sh = share<unknown>(r, j, n, {
       ready: (text) => {
+        const incoming = decodeState({ resume: JSON.parse(text) });
+        if (incoming.lastRun !== null || incoming.rows.some((row) => row.poses.length > 0 || row.ligand !== null || row.secs !== null)) {
+          throw new Error('shared campaign inputs cannot carry pre-computed results');
+        }
         if (!replaceSaved()) { leaveRoom(); throw new Error('not joined: a saved run is still waiting'); }
-        restore(decodeState({ resume: JSON.parse(text) }), 'joined the shared run'); syncVerifier(); sharedKey = settingsKey(settings()); return ligands.length;
+        restore(incoming, 'joined the shared run'); syncVerifier(); sharedKey = settingsKey(settings()); return ligands.length;
       },
       ok: okShared, result: showShared,
     }, signer ?? undefined);
@@ -898,6 +950,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
       left: (p) => { sh?.peerLeft(p); peersLine(); },
       error: (t) => { if (!left && !t.endsWith('peer disconnected')) shareMsg(`network: ${t}`); }, // after leaving, a queued send fails; a send to a peer that just left ("Trystero: peer disconnected") fails too and `left` already handles that peer
     }, { acceptLargeInputs: () => n === null && !sh?.campaign });
+    signer.bindSelf(r.me);
     try {
       linkId = link.id;
       const lb = $<HTMLInputElement>('sharelink'); // also after a reload that rejoined the room by its address: Share is grey then (already sharing), the link is what it offers
@@ -997,15 +1050,17 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
       const banner = $('joinconsent');
       banner.hidden = false;
       shareMsg('click "Join shared session" above to connect');
-      $('join-confirm').onclick = () => {
+      $('join-confirm').onclick = async () => {
         banner.hidden = true;
         shareMsg('joining the shared run…');
+        await checkSavedRun();
         connect(link, guest(link.id), null).catch((e) => shareMsg(`could not join: ${msg(e)}`));
       };
       $('join-cancel').onclick = () => {
         banner.hidden = true;
         location.hash = '';
         shareMsg('');
+        void checkSavedRun();
       };
     }
   }

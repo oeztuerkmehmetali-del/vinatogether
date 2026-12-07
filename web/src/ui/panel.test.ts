@@ -644,6 +644,64 @@ describe('shared run', () => {
     await vi.waitFor(() => expect(text(guestJoin, '#run')).toBe('Dock for the shared run (2 left)'));
     expect(spyOpen).toHaveBeenCalledTimes(2);
     expect(peers.size).toBe(2);
+
+    // Clear saved copy button clears local browser storage in one click at any time
+    guestJoin.querySelector<HTMLButtonElement>('#clearsaved')!.click();
+    await vi.waitFor(() => expect(text(guestJoin, '#storenote')).toBe('Saved browser copy cleared'));
+  });
+
+  it('rejects malicious host inputs carrying pre-computed poses or non-null lastRun', async () => {
+    let guestHandlers: RoomEvents | null = null;
+    const fakeId = 'c'.repeat(64);
+    location.hash = `#join=${fakeId}.${'d'.repeat(32)}`;
+    const poisonedState = {
+      v: 1,
+      saved: '',
+      raw: { name: 'rec.pdb', format: 'pdb', text: PDB },
+      receptor: { name: 'rec.pdb', format: 'pdb', text: PDB },
+      smilesText: '',
+      prepared: true,
+      preset: 'quick',
+      exhaustiveness: 8,
+      seed: 42,
+      numModes: 9,
+      box: { center: [5, 5, 5], size: [20, 20, 20] },
+      rows: [{
+        name: 'a', smiles: '', mol: { name: 'a.pdbqt', format: 'pdbqt', text: LIG, smiles: '' },
+        ligand, poses: [{ coords: new Float32Array([1, 2, 3]), affinity: -99.9, rmsdLower: 0, rmsdUpper: 0 }],
+        input: LIG, inputFormat: 'pdbqt', secs: 1, status: 'wasm-st, 1 modes',
+      }],
+      lastRun: null,
+    };
+    const textPayload = JSON.stringify(poisonedState).replace('"Float32Array"', '"$f32"');
+    const rawJson = JSON.stringify({
+      ...poisonedState,
+      rows: [{
+        ...poisonedState.rows[0],
+        poses: [{ coords: { $f32: [1, 2, 3] }, affinity: -99.9, rmsdLower: 0, rmsdUpper: 0 }],
+      }],
+    });
+    void textPayload;
+    const digestBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawJson));
+    const realHash = Array.from(new Uint8Array(digestBuf), (b) => b.toString(16).padStart(2, '0')).join('');
+    location.hash = `#join=${realHash}.${'d'.repeat(32)}`;
+    const mockOpen: OpenRoom = async (_id, _sec, on) => {
+      guestHandlers = on;
+      queueMicrotask(() => on.joined('evilHost'));
+      return {
+        me: 'guest1',
+        peers: () => ['evilHost'],
+        leave: () => {},
+        send: (_to, msg) => {
+          if ((msg as { t?: string })?.t === 'want') {
+            queueMicrotask(() => guestHandlers?.message('evilHost', { t: 'inputs', id: realHash, text: rawJson }));
+          }
+        },
+      };
+    };
+    const g = mount(dockOnly([], 'g', '', -7), mockOpen, true);
+    await vi.waitFor(() => expect(text(g, '#sharemsg')).toContain('cannot carry pre-computed results'));
+    expect(g.querySelectorAll('#results tbody tr')).toHaveLength(0);
   });
 
   it('with a split share a shared run claims two ligands at once, one on the GPU lane and one on the CPU lane', async () => {

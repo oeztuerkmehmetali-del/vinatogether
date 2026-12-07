@@ -1,9 +1,33 @@
 // Pieces shared by the GPU engines (WebGPU, WebGL): receptor type remap, pose clustering, quick-version step budget.
-import type { Pose, ReceptorAtoms } from '../core/types';
+import type { GridSet, Pose, ReceptorAtoms } from '../core/types';
 import { UNSCORED, directInter } from './webgpu/directScore';
 import { XS_NAMES, torsionDivisor, type LigandTables } from './webgpu/ligandModel';
 
 const MIN_RMSD = 1.0; // Vina main.cpp remove_redundant
+
+/** Fast 64-bit FNV-1a fingerprint over receptor coordinates/types and strided grid map voxels to prevent stale worker cache hits. */
+export function gridCacheKey(g: GridSet, rec?: ReceptorAtoms): string {
+  let h1 = 0x811c9dc5, h2 = 0xcbf29ce4;
+  const mix = (v: number) => {
+    h1 = Math.imul(h1 ^ (v >>> 0), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ ((v >>> 16) ^ (v << 16)), 0x01000193) >>> 0;
+  };
+  if (rec) {
+    const u32 = new Uint32Array(rec.xyz.buffer, rec.xyz.byteOffset, Math.floor(rec.xyz.byteLength / 4));
+    mix(u32.length);
+    for (let i = 0; i < u32.length; i++) mix(u32[i]);
+    for (let i = 0; i < rec.types.length; i++) mix(rec.types[i]);
+  }
+  for (let i = 0; i < g.maps.length; i++) {
+    const m = g.maps[i];
+    const u32 = new Uint32Array(m.buffer, m.byteOffset, m.length);
+    const step = Math.max(1, u32.length >> 12);
+    mix(u32.length);
+    for (let k = 0; k < u32.length; k += step) mix(u32[k]);
+    if (u32.length > 0) mix(u32[u32.length - 1]);
+  }
+  return `${rec ? rec.types.length : 'none'}|${g.origin.join(',')}|${g.spacing}|${g.dims.join(',')}|${g.types.join(',')}|${h1.toString(16)}_${h2.toString(16)}`;
+}
 
 /** Remap receptor types to XS_NAMES indices (identity for Prep's typeNames). */
 export function normaliseReceptor(r: ReceptorAtoms): ReceptorAtoms {

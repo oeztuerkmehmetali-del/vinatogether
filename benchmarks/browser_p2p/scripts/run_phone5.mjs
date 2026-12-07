@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 
 const PRESET = process.env.PRESET || 'quick';
-const URL_ = process.argv[2] ?? 'https://192-52-42-129.sslip.io/vinatogether/';
+const URL_ = process.argv[2] ?? 'https://vinatogether.192-52-42-129.sslip.io/vinatogether/';
 const REMOTES = (process.env.REMOTE || 'home,nikon,bwcloud-tools').split(',').filter(Boolean);
 const REC = process.env.REC || new URL('../inputs/3PTB.pdb', import.meta.url).pathname;
 const LIB = process.env.LIB || new URL('../inputs/zinc300.sdf', import.meta.url).pathname;

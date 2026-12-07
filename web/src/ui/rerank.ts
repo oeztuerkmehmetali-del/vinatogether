@@ -20,7 +20,12 @@ export const CORRECTIONS: Correction[] = [
 /** Heavy atoms and carbons of a docked ligand (polar hydrogens are the H / HD types and do not count). */
 export function sizes(l: Ligand): { heavy: number; carbon: number } {
   let heavy = 0, carbon = 0;
-  for (const a of l.atoms) { if (a.ad === 'H' || a.ad === 'HD') continue; heavy++; if (a.ad === 'C' || a.ad === 'A') carbon++; }
+  for (const a of l.atoms) {
+    const t = a.ad ?? a.type;
+    if (t === 'H' || t === 'HD' || t === 'HS') continue;
+    heavy++;
+    if (t === 'C' || t === 'A' || t === 'C_H' || t === 'C_P') carbon++;
+  }
   return { heavy, carbon };
 }
 

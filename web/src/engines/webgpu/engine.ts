@@ -4,7 +4,7 @@ import type { DockRequest, DockResult, DockingEngine, GridSet, Ligand, ReceptorA
 import shaderRaw from './shader.wgsl?raw';
 import { directInter } from './directScore';
 import { buildLigandTables, torsionDivisor, type LigandTables } from './ligandModel';
-import { clusterPoses, gpuChainsPerExh, ligandXs, normaliseReceptor, stepsPerChain } from '../shared';
+import { clusterPoses, gpuChainsPerExh, gridCacheKey, ligandXs, normaliseReceptor, stepsPerChain } from '../shared';
 
 export interface WebGPUEngineOptions {
   /** WGSL source; default is `shader.wgsl` loaded through Vite (`?raw`). Node harness passes the file contents. */
@@ -135,8 +135,7 @@ export class WebGPUEngine implements DockingEngine {
     const gbytes = grids.maps.length * npts * 4;
     if (gbytes > device.limits.maxStorageBufferBindingSize)
       throw new Error(`WebGPU: grid maps need ${gbytes} B but maxStorageBufferBindingSize is ${device.limits.maxStorageBufferBindingSize}; use a smaller box or coarser spacing`);
-    const m0 = grids.maps[0], mLast = grids.maps[grids.maps.length - 1];
-    const key = `${grids.origin.join(',')}|${grids.spacing}|${grids.dims.join(',')}|${grids.types.join(',')}|${m0?.[0]}:${m0?.[m0.length >> 1]}:${mLast?.[mLast.length - 1]}`;
+    const key = gridCacheKey(grids, this.receptor);
     if (this.cachedGrid?.key === key) return { grid: this.cachedGrid.buf, npts };
     const S = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST;
     const gridData = new Float32Array(grids.maps.length * npts);

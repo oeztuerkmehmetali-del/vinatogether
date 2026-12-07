@@ -109,16 +109,26 @@ int fail(const std::string& msg) { last_error = msg; return -1; }
 // Synthesizes the PDBQT torsion tree from the flat ligand arrays: bond k rotates the atom set moves[k];
 // nested sets are child branches. Throws std::runtime_error on a malformed tree.
 std::string build_pdbqt(int natoms, const double* xyzq, const std::vector<std::string>& ad, int nb, const int* bonds,
-		const int* off, const int* moves, std::vector<int>& order, std::vector<int>& pos) {
+		const int* off, const int* moves, std::vector<int>& order, std::vector<int>& pos, double shift_out[3]) {
 	if(nb < 0 || nb > 256 || natoms < 1 || natoms > 2000) throw std::runtime_error("ligand size or torsion count out of bounds");
 	if(nb > 0 && off[0] != 0) throw std::runtime_error("invalid bond moves_off[0]");
+	double lo[3] = { 1e300, 1e300, 1e300 }, hi[3] = { -1e300, -1e300, -1e300 };
 	for(int a = 0; a < natoms; ++a) {
 		if(ad[a].empty() || ad[a].size() > 2) throw std::runtime_error("invalid AutoDock atom type length");
-		for(int d = 0; d < 3; ++d)
-			if(!std::isfinite(xyzq[4*a + d]) || std::abs(xyzq[4*a + d]) > 999.999)
-				throw std::runtime_error("ligand coordinate out of PDBQT fixed-column range");
+		for(int d = 0; d < 3; ++d) {
+			const double c = xyzq[4*a + d];
+			if(!std::isfinite(c) || std::abs(c) > 100000.0)
+				throw std::runtime_error("ligand coordinate out of allowed range");
+			if(c < lo[d]) lo[d] = c;
+			if(c > hi[d]) hi[d] = c;
+		}
 		if(!std::isfinite(xyzq[4*a + 3]) || std::abs(xyzq[4*a + 3]) > 99.999)
 			throw std::runtime_error("ligand charge out of PDBQT fixed-column range");
+	}
+	for(int d = 0; d < 3; ++d) {
+		shift_out[d] = (lo[d] < -999.0 || hi[d] > 9999.0) ? std::round(0.5 * (lo[d] + hi[d])) : 0.0;
+		if(lo[d] - shift_out[d] < -999.999 || hi[d] - shift_out[d] > 9999.999)
+			throw std::runtime_error("ligand coordinate span exceeds PDBQT fixed-column width");
 	}
 	std::vector<std::vector<char> > in(nb, std::vector<char>(natoms, 0));
 	std::vector<int> size(nb, 0);
@@ -177,7 +187,7 @@ std::string build_pdbqt(int natoms, const double* xyzq, const std::vector<std::s
 	auto atom_line = [&](int a) {
 		char buf[128];
 		std::snprintf(buf, sizeof buf, "ATOM  %5d %-4s %3s %c%4d    %8.3f%8.3f%8.3f%6.2f%6.2f    %+6.3f %-2s\n", ser[a], ad[a].c_str(),
-			"LIG", 'A', 1, xyzq[4*a], xyzq[4*a + 1], xyzq[4*a + 2], 1.0, 0.0, xyzq[4*a + 3], ad[a].c_str());
+			"LIG", 'A', 1, xyzq[4*a] - shift_out[0], xyzq[4*a + 1] - shift_out[1], xyzq[4*a + 2] - shift_out[2], 1.0, 0.0, xyzq[4*a + 3], ad[a].c_str());
 		out << buf;
 	};
 	auto emit = [&](auto&& self, int k) -> void {
@@ -309,6 +319,8 @@ WD_API int wd_begin(const double* origin, double spacing, const int* dims, int n
 	try {
 		ensure_prec();
 		J.reset();
+		if(!origin || !dims || !type_names || !xyzq || !ad_types || (nb > 0 && (!bonds || !moves_off || !moves)))
+			return fail("null pointer passed to wd_begin");
 		if(natoms < 1 || natoms > 2000 || nb < 0 || nb > 256 || exhaustiveness < 1 || exhaustiveness > 512 || num_modes < 1 || num_modes > 100)
 			return fail("natoms, torsions, exhaustiveness, or numModes out of bounds");
 		std::unique_ptr<job> nj(new job);
@@ -325,21 +337,26 @@ WD_API int wd_begin(const double* origin, double spacing, const int* dims, int n
 		std::istringstream adn(ad_types);
 		while(std::getline(adn, nm, '\n')) ad.push_back(nm);
 		if(int(ad.size()) != natoms) return fail("ad_types count != natoms");
-		std::istringstream pdbqt(build_pdbqt(natoms, xyzq, ad, nb, bonds, moves_off, moves, nj->order, nj->pos));
+		double shift[3] = { 0.0, 0.0, 0.0 };
+		std::istringstream pdbqt(build_pdbqt(natoms, xyzq, ad, nb, bonds, moves_off, moves, nj->order, nj->pos, shift));
 		nj->mp.reset(new model(parse_ligand_buffer(pdbqt.str())));
 		(*nj->mp).set((*nj->mp).get_initial_conf()); // coords = the parsed ones
 		// The PDBQT parser reorders atoms (branch atoms follow their parent atom), so the layout order from
-		// build_pdbqt is not the model order. Recover the true mapping from the (3-decimal) coordinates.
+		// build_pdbqt is not the model order. Recover the true mapping from the (3-decimal) coordinates and AD type.
 		{
 			const sz nm = (*nj->mp).num_movable_atoms();
 			if(int(nm) != natoms) return fail("parsed ligand has a different atom count");
 			vecv pc = (*nj->mp).get_ligand_coords();
 			std::vector<char> used(natoms, 0);
 			for(int i = 0; i < natoms; ++i) {
+				const sz m_ad = (*nj->mp).movable_atom(i).ad;
 				int hit = -1;
 				for(int a = 0; a < natoms; ++a) {
 					if(used[a]) continue;
-					if(std::abs(pc[i][0] - xyzq[4*a]) < 6e-4 && std::abs(pc[i][1] - xyzq[4*a + 1]) < 6e-4 && std::abs(pc[i][2] - xyzq[4*a + 2]) < 6e-4) { hit = a; break; }
+					const std::string& tname = (ad[a] == "Se") ? std::string("S") : ad[a];
+					const sz a_ad = string_to_ad_type(tname);
+					if(a_ad != m_ad) continue;
+					if(std::abs(pc[i][0] - (xyzq[4*a] - shift[0])) < 6e-4 && std::abs(pc[i][1] - (xyzq[4*a + 1] - shift[1])) < 6e-4 && std::abs(pc[i][2] - (xyzq[4*a + 2] - shift[2])) < 6e-4) { hit = a; break; }
 				}
 				if(hit < 0) return fail("could not map parsed ligand atoms to the input (duplicate or unmatched coordinates)");
 				used[hit] = 1; nj->order[i] = hit; nj->pos[hit] = i;
@@ -385,6 +402,8 @@ WD_API int wd_set_receptor(const float* xyz, const unsigned char* types, int n, 
 			if(J) J->ex = nullptr;
 			return 0;
 		}
+		if(n > 500000) return fail("receptor atom count exceeds 500,000 limit");
+		if(!type_names || (n > 0 && (!xyz || !types))) return fail("null pointer passed to wd_set_receptor");
 		std::vector<sz> map;
 		std::istringstream names(type_names);
 		std::string nm;

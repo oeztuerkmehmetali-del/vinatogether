@@ -2,6 +2,7 @@
 // compiled twice: wasm-st (no threads, works everywhere) and wasm-mt (pthreads, needs COOP/COEP).
 // Arrays go into the module heap with one copy each; results are copied out, nothing is structured-cloned.
 import type { DockRequest, ReceptorAtoms, DockResult, DockingEngine, GridSet, Ligand, Pose } from '../../core/types';
+import { gridCacheKey } from '../shared';
 
 /** The exported C API (wasm/src/webdock_api.cpp) plus the runtime views Emscripten gives us. */
 export interface WdModule {
@@ -46,7 +47,7 @@ export class WasmEngine implements DockingEngine {
   private poolSize = 0;
   private receptor: ReceptorAtoms | undefined;
   private cachedGridKey = '';
-  private cachedTypes = new Set<string>();
+  private cachedTypes = new Map<string, string>();
   private cachedRecKey = '';
 
   /** `factory` is injectable for tests; the default imports the Emscripten glue built by wasm/build.sh. */
@@ -153,19 +154,20 @@ export class WasmEngine implements DockingEngine {
     const origin = mem.alloc(24); mod.HEAPF64.set(g.origin, origin / 8);
     const dims = mem.alloc(12); mod.HEAP32.set(g.dims, dims / 4);
 
-    // Persistent receptor-grid cache in Wasm: only upload maps for atom types not already cached for this box+receptor.
-    const recKey = rec ? `${rec.types.length}:${rec.xyz[0] ?? 0}:${rec.xyz[rec.xyz.length - 1] ?? 0}` : 'none';
-    const m0 = g.maps[0];
-    const mFp = m0 ? `${m0[0]}:${m0[m0.length >> 1]}:${m0[m0.length - 1]}` : '';
-    const gridKey = `${recKey}|${g.origin.join(',')}|${g.spacing}|${g.dims.join(',')}|${g.types[0] ?? ''}:${mFp}`;
-    if (gridKey !== this.cachedGridKey) {
-      this.cachedGridKey = gridKey;
+    // Persistent receptor-grid cache in Wasm: only upload maps whose content fingerprint is not already cached for this box+receptor.
+    const recKey = rec ? gridCacheKey({ origin: [0, 0, 0], spacing: 1, dims: [1, 1, 1], types: [], maps: [] }, rec) : '';
+    const geomKey = `${g.origin.join(',')}|${g.spacing}|${g.dims.join(',')}|${recKey}`;
+    if (geomKey !== this.cachedGridKey) {
+      this.cachedGridKey = geomKey;
       this.cachedTypes.clear();
     }
     const uploadIdx: number[] = [];
+    const mapKeys: string[] = [];
     for (let i = 0; i < g.types.length; i++) {
       if (g.maps[i].length !== npts) throw new Error(`GridSet: map ${g.types[i]} has ${g.maps[i].length} values, expected ${npts}`);
-      if (!mod._wd_set_grids || !this.cachedTypes.has(g.types[i])) uploadIdx.push(i);
+      const mk = gridCacheKey({ origin: g.origin, spacing: g.spacing, dims: g.dims, types: [g.types[i]], maps: [g.maps[i]] });
+      mapKeys.push(mk);
+      if (!mod._wd_set_grids || this.cachedTypes.get(g.types[i]) !== mk) uploadIdx.push(i);
     }
     let mapsPtr = 0, typeNamesPtr = 0, uploadCount = 0;
     if (uploadIdx.length) {
@@ -180,7 +182,7 @@ export class WasmEngine implements DockingEngine {
       if (uploadCount > 0) {
         if (mod._wd_set_grids(origin, g.spacing, dims, uploadCount, typeNamesPtr, mapsPtr) !== 0)
           throw new Error(mod.UTF8ToString(mod._wd_error()));
-        uploadIdx.forEach((i) => this.cachedTypes.add(g.types[i]));
+        uploadIdx.forEach((i) => this.cachedTypes.set(g.types[i], mapKeys[i]));
       }
       mapsPtr = 0;
       uploadCount = 0;

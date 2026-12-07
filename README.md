@@ -5,7 +5,7 @@
 Mehmet Ali Öztürk ([ORCID 0000-0002-0840-1402](https://orcid.org/0000-0002-0840-1402)) and Simon J. Elsässer ([ORCID 0000-0001-8724-4849](https://orcid.org/0000-0001-8724-4849))
 Institute for Biology & Center for Integrative Biological Signalling Studies (CIBSS), University of Freiburg
 
-[![Live Web App](https://img.shields.io/badge/Live%20Web%20App-Open%20VinaTogether-004a99?style=for-the-badge)](https://192-52-42-129.sslip.io/vinatogether/)
+[![Live Web App](https://img.shields.io/badge/Live%20Web%20App-Open%20VinaTogether-004a99?style=for-the-badge)](https://vinatogether.192-52-42-129.sslip.io/vinatogether/)
 [![Paper PDF](https://img.shields.io/badge/Manuscript-Download%20PDF-1a7f4b?style=for-the-badge)](paper/VinaTogether_paper.pdf)
 [![Security Brief](https://img.shields.io/badge/Security%20%26%20GDPR-IT%20%2F%20CISO%20Brief-00346d?style=for-the-badge)](SECURITY.md)
 [![License](https://img.shields.io/badge/License-Apache--2.0%20%2F%20MIT-555555?style=for-the-badge)](LICENSE)

@@ -23,13 +23,15 @@ const BY_ELEMENT: Record<string, string> = {
 };
 const ION_AD: Record<string, string> = { FE2: 'Fe' };
 
-/** PDB element: cols 77-78 when they name an element, else the leading letters of the atom name (digits stripped). */
+/** PDB element: cols 77-78 when they name an element (case-insensitive, e.g. FE/Fe), else leading letters of atom name. */
 export function pdbElement(line: string): string {
   const col = line.slice(76, 78).trim();
-  if (/^[A-Z][a-z]?$/.test(col)) return col[0].toUpperCase() + col.slice(1).toLowerCase();
+  if (/^[A-Za-z]{1,2}$/.test(col)) return col[0].toUpperCase() + col.slice(1).toLowerCase();
   const name = line.slice(12, 16).trim().replace(/\d+/g, '');
   const resn = line.slice(17, 20).trim().toUpperCase();
-  if (IONS.has(name) && !AA.has(resn) && !PTMS.has(resn) && !COFACTORS.has(resn)) return ION_AD[name] ?? (name[0] + name.slice(1).toLowerCase());
+  if (IONS.has(name) && !AA.has(resn) && !PTMS.has(resn) && !COFACTORS.has(resn)) {
+    return Object.hasOwn(ION_AD, name) ? ION_AD[name] : (name[0] + name.slice(1).toLowerCase());
+  }
   return name.length > 1 && /[a-z]/.test(name[1]) ? name.slice(0, 2) : name[0];
 }
 
@@ -52,11 +54,12 @@ export function receptorFromPdb(pdb: string): Receptor & { summary: ReceptorSumm
     seen.add(key);
     const x = Number(l.slice(30, 38)), y = Number(l.slice(38, 46)), z = Number(l.slice(46, 54));
     if (![x, y, z].every(Number.isFinite)) throw new Error(`bad coordinates in PDB line: ${l}`);
+    if (heavy.length + hyd.length >= 200_000) throw new Error('receptor PDB exceeds 200,000 atoms');
     const el = pdbElement(l);
     if (el === 'H') { hyd.push([x, y, z]); continue; }
     const ad = IONS.has(resn)
-      ? (ION_AD[resn] ?? (resn[0] + resn.slice(1).toLowerCase()))
-      : (AA.has(resn) || PTMS.has(resn) || COFACTORS.has(resn)) ? BY_ELEMENT[el] : undefined;
+      ? (Object.hasOwn(ION_AD, resn) ? ION_AD[resn] : (resn[0] + resn.slice(1).toLowerCase()))
+      : (AA.has(resn) || PTMS.has(resn) || COFACTORS.has(resn)) ? (Object.hasOwn(BY_ELEMENT, el) ? BY_ELEMENT[el] : undefined) : undefined;
     if (!ad) { dropped.add(resn); continue; }
     adInfo(ad); // validates atom type; throws on anything Vina cannot score
     heavy.push({ resn, aname, el, x, y, z, ad });

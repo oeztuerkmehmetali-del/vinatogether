@@ -57,9 +57,10 @@ export function share<R>(t: Transport, j: Join, ligands: number | null, h: Hooks
         post(r.out);
         if (r.ready) {
           try { c = C.create<R>(j.id, h.ready(j.text!)); } catch (e) {
-            // unusable inputs: forget them and ask another peer; the error still reaches the caller
+            // unusable inputs: forget them and ask another peer (unless ready() deliberately left the room); the error still reaches the caller
             bad.add(from); j.text = null; j.tried = [...bad];
-            if (t.peers().some((p) => !bad.has(p))) askNow(); // all tried: wait for the timer
+            const aborted = e instanceof Error && /^not joined:/i.test(e.message);
+            if (!aborted && t.peers().some((p) => !bad.has(p))) askNow(); // all tried: wait for the timer
             throw e;
           }
           for (const p of t.peers()) post(C.hello(c, t.me, p));
@@ -68,7 +69,12 @@ export function share<R>(t: Transport, j: Join, ligands: number | null, h: Hooks
       }
       if (!c) return; // inputs not loaded yet: the next heartbeat brings what was missed
       if (kind === 'done' && signer) {
-        const okSig = await signer.verifyDone(from, c.id, m as C.Msg<R> & { t: 'done' });
+        const dm = m as C.Msg<R> & { t: 'done' };
+        if (!Number.isInteger(dm.i) || dm.i < 0 || dm.i >= c.done.length || typeof dm.author !== 'string') return;
+        const cur = c.done[dm.i];
+        // Drop redundant or losing tie-break submissions in O(1) before running canonicalJson + SHA-256 + ECDSA on 2 MB payloads
+        if (cur && !C.entryOutranks(c.id, dm.i, { peer: dm.peer, author: dm.author, sig: dm.sig }, cur)) return;
+        const okSig = await signer.verifyDone(from, c.id, dm);
         if (!okSig) return;
       }
       const r = C.receive(c, from, m as C.Msg<R>, h.ok);

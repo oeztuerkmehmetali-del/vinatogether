@@ -77,7 +77,14 @@ export function autoBox(coords: Array<[number, number, number]>, pad = AUTO_PAD,
   const c: [number, number, number] = [0, 0, 0];
   for (let k = 0; k < 3; k++) c[k] = coords.reduce((s, p) => s + p[k], 0) / coords.length;
   let span = 0;
-  for (let i = 0; i < coords.length; i++) for (let j = i + 1; j < coords.length; j++) span = Math.max(span, Math.hypot(coords[i][0] - coords[j][0], coords[i][1] - coords[j][1], coords[i][2] - coords[j][2]));
+  if (coords.length <= 256) {
+    for (let i = 0; i < coords.length; i++) for (let j = i + 1; j < coords.length; j++) span = Math.max(span, Math.hypot(coords[i][0] - coords[j][0], coords[i][1] - coords[j][1], coords[i][2] - coords[j][2]));
+  } else {
+    // O(N) bounding-box diagonal avoids O(N^2) main-thread stalls if a macromolecule is dropped into the ligand field
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const p of coords) for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k]; }
+    span = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  }
   const s = Math.min(Math.max(span + pad, AUTO_MIN), cap);
   return { center: c, size: [s, s, s] };
 }

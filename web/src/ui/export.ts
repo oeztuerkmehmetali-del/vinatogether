@@ -16,18 +16,28 @@ export interface ExportRow {
 }
 
 const NUMERIC_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
-const FORMULA_LEAD_RE = /^[=+\-@\t\r]/;
+const FORMULA_LEAD_RE = /^(?:\s*[=+\-@|%]|[\t\r\n\v\f])/;
 
-/** RFC 4180 quoting + OWASP CWE-1236 spreadsheet formula neutralization on non-numeric text fields. */
+/** RFC 4180 quoting + OWASP CWE-1236 spreadsheet formula neutralization (including leading whitespace, pipes, and multiline cells). */
 const csvCell = (v: string | number | null | undefined): string => {
   if (v == null) return '';
   if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
-  let s = String(v);
-  if (FORMULA_LEAD_RE.test(s) && !NUMERIC_RE.test(s)) s = `'${s}`;
+  let s = String(v).replace(/[\r\n\v\f]+/g, ' ');
+  const trimmed = s.trim();
+  if (FORMULA_LEAD_RE.test(s) && !(NUMERIC_RE.test(trimmed) && Number.isFinite(Number(trimmed)))) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
 const safeLine = (s: string, max = 80) => s.replace(/[\r\n\x00-\x1f]+/g, ' ').trim().slice(0, max);
+const safeSdfText = (s: string, max = 80) => safeLine(s, max).replace(/^(?:>+|\$+)/, '_');
+const fmtPdbqtCoord = (c: number) => {
+  const clamped = Math.max(-999.999, Math.min(9999.999, Number.isFinite(c) ? c : 0));
+  return clamped.toFixed(3).padStart(8);
+};
+const fmtPdbqtCharge = (q: number) => {
+  const clamped = Math.max(-99.999, Math.min(99.999, Number.isFinite(q) ? q : 0));
+  return clamped.toFixed(3).padStart(6);
+};
 
 const elemOf = (ad: string): string => {
   if (ad === 'A') return 'C';
@@ -93,10 +103,10 @@ export function buildPosesPdbqt(rows: ExportRow[], allModes = false): string {
         const el = elemOf(ad);
         const serial = String((i % 99999) + 1).padStart(5);
         const aname = `${el}${(i % 99) + 1}`.slice(0, 4).padEnd(4);
-        const x = p.coords[3 * i].toFixed(3).padStart(8);
-        const y = p.coords[3 * i + 1].toFixed(3).padStart(8);
-        const z = p.coords[3 * i + 2].toFixed(3).padStart(8);
-        const q = (Number.isFinite(a.charge) ? a.charge : 0).toFixed(3).padStart(6);
+        const x = fmtPdbqtCoord(p.coords[3 * i]);
+        const y = fmtPdbqtCoord(p.coords[3 * i + 1]);
+        const z = fmtPdbqtCoord(p.coords[3 * i + 2]);
+        const q = fmtPdbqtCharge(a.charge);
         const safeAd = (ad.replace(/[^A-Za-z]/g, '').slice(0, 2) || 'C').padEnd(2);
         out.push(`HETATM${serial} ${aname} LIG A   1    ${x}${y}${z}  1.00  0.00    ${q} ${safeAd}`);
       }
@@ -115,8 +125,11 @@ export function buildPosesSdf(rows: ExportRow[], allModes = false): string {
     if (n > 999) continue; // V2000 fixed 3-digit atom count limit; use PDBQT for >999 atoms
     const ad = lig.atoms.map((a) => a.ad ?? a.type);
     const modes = allModes ? r.poses : [r.poses[0]];
-    const cleanName = safeLine(r.name || lig.name || 'ligand', 80);
+    const cleanName = safeSdfText(r.name || lig.name || 'ligand', 80);
     modes.forEach((p, mIdx) => {
+      for (let c = 0; c < 3 * n; c++) {
+        if (!(p.coords[c] >= -999.9999 && p.coords[c] <= 9999.9999)) return; // V2000 fixed 10.4f column limit
+      }
       const xyz64 = Float64Array.from(p.coords);
       const nb = bondsByDistance(ad, xyz64);
       const bonds: Array<[number, number]> = [];
@@ -143,7 +156,7 @@ export function buildPosesSdf(rows: ExportRow[], allModes = false): string {
       lines.push('> <Mode>', String(mIdx + 1), '');
       lines.push('> <RMSD_lower_A>', p.rmsdLower.toFixed(3), '');
       lines.push('> <RMSD_upper_A>', p.rmsdUpper.toFixed(3), '');
-      if (r.smiles) lines.push('> <SMILES>', safeLine(r.smiles, 1024), '');
+      if (r.smiles) lines.push('> <SMILES>', safeSdfText(r.smiles, 1024), '');
       lines.push('$$$$');
       blocks.push(lines.join('\n'));
     });

@@ -22,7 +22,7 @@ export interface Campaign<R> {
 
 export type Msg<R> =
   | { t: 'beat'; id: string; digest: string; failed?: number[] }
-  | { t: 'have'; id: string; peers: (string | null)[] }
+  | { t: 'have'; id: string; peers: (string | null)[]; sigs?: (string | null)[] }
   | { t: 'claim'; id: string; peer: string; n: number; i: number | null; also?: readonly number[] }
   | { t: 'failed'; id: string; peer: string; list: number[] }
   | { t: 'done'; id: string; i: number; peer: string; author?: string; pub?: string; sig?: string; result: R };
@@ -47,7 +47,8 @@ function fnv(s: string): number {
 }
 export const rankKey = <R>(d: Pick<Done<R>, 'peer' | 'author'>): string => d.author ?? d.peer;
 const winners = <R>(c: Campaign<R>) => c.done.map((d) => (d ? rankKey(d) : null));
-const digest = <R>(c: Campaign<R>) => fnv(winners(c).join(',')).toString(16);
+const winnerSigs = <R>(c: Campaign<R>) => c.done.map((d) => d?.sig ?? null);
+const digest = <R>(c: Campaign<R>) => fnv(c.done.map((d) => (d ? `${rankKey(d)}:${d.sig ?? ''}` : '')).join(',')).toString(16);
 
 /** Deterministic hash tie-break per (campaign, ligand, peer/author) so no peer ID can systematically outrank others. */
 export function peerOutranks(id: string, i: number, a: string, b: string): boolean {
@@ -56,9 +57,16 @@ export function peerOutranks(id: string, i: number, a: string, b: string): boole
   return ha !== hb ? ha < hb : a < b;
 }
 
+export function entryOutranks<R>(id: string, i: number, a: Pick<Done<R>, 'peer' | 'author' | 'sig'>, b: Pick<Done<R>, 'peer' | 'author' | 'sig'>): boolean {
+  const ra = rankKey(a), rb = rankKey(b);
+  if (ra !== rb) return peerOutranks(id, i, ra, rb);
+  const sa = a.sig ?? '', sb = b.sig ?? '';
+  return sa !== sb && sa < sb;
+}
+
 function put<R>(c: Campaign<R>, i: number, d: Done<R>): boolean {
   const cur = c.done[i];
-  if (cur && (rankKey(cur) === rankKey(d) || peerOutranks(c.id, i, rankKey(cur), rankKey(d)))) return false;
+  if (cur && (entryOutranks(c.id, i, cur, d) || (rankKey(cur) === rankKey(d) && (cur.sig ?? '') === (d.sig ?? '')))) return false;
   c.done[i] = d;
   return true;
 }
@@ -78,7 +86,7 @@ export function hint<R>(c: Campaign<R>, me: string, to: string): Out<R>[] {
 }
 
 /** What to tell a peer that has just connected: my hint, and which results I hold, so it sends at once what I lack. */
-export const hello = <R>(c: Campaign<R>, me: string, to: string): Out<R>[] => [...hint(c, me, to), { to, msg: { t: 'have', id: c.id, peers: winners(c) } }];
+export const hello = <R>(c: Campaign<R>, me: string, to: string): Out<R>[] => [...hint(c, me, to), { to, msg: { t: 'have', id: c.id, peers: winners(c), sigs: winnerSigs(c) } }];
 
 /**
  * Applies a message from a connected peer. `ok` checks a result payload (it comes from another machine).
@@ -97,13 +105,20 @@ export function receive<R>(c: Campaign<R>, from: string, m: Msg<R>, ok: (i: numb
     case 'beat':
       if (typeof m.digest !== 'string' || m.digest.length > 32) return none;
       learn(from, m.failed);
-      return m.digest === digest(c) ? none : { changed: [], out: [{ to: from, msg: { t: 'have', id: c.id, peers: winners(c) } }] };
+      return m.digest === digest(c) ? none : { changed: [], out: [{ to: from, msg: { t: 'have', id: c.id, peers: winners(c), sigs: winnerSigs(c) } }] };
     case 'have': {
-      // send every result the other copy lacks, or holds from a peer that loses against mine
+      // send every result the other copy lacks, or holds from a peer/signature that loses against mine
       if (!Array.isArray(m.peers) || m.peers.length > c.done.length) return none;
+      if (m.sigs !== undefined && (!Array.isArray(m.sigs) || m.sigs.length > c.done.length)) return none;
       // at most 32 per answer, from a random start: a joiner is asked by every member at once and each result carries
       // full poses, so unlimited answers multiply with the group size; the next heartbeat fetches the rest
-      const miss = c.done.flatMap((d, i) => { const p = m.peers[i]; return d && (!isPeerId(p) || peerOutranks(c.id, i, rankKey(d), p)) ? [i] : []; });
+      const miss = c.done.flatMap((d, i) => {
+        if (!d) return [];
+        const p = m.peers[i];
+        if (!isPeerId(p)) return [i];
+        const s = typeof m.sigs?.[i] === 'string' ? m.sigs[i]! : '';
+        return entryOutranks(c.id, i, d, { peer: p, author: p, sig: s }) ? [i] : [];
+      });
       const at = Math.floor(Math.random() * miss.length);
       return { changed: [], out: [...miss.slice(at), ...miss.slice(0, at)].slice(0, 32).map((i) => ({ to: from, msg: { t: 'done', id: c.id, i, ...c.done[i]! } })) };
     }

@@ -1,11 +1,10 @@
 #cloud-config
-# bwCloud VM "tools" (University of Freiburg): serves VinaTogether dist/ + zero-retention institutional signaling relay.
+# bwCloud VM (University of Freiburg): dedicated Browser-Origin virtual host for VinaTogether + zero-retention BIP-340 signaling relay.
 package_update: true
 packages: [nginx, certbot, python3-certbot-nginx, python3-websockets, fail2ban, ufw, rsync, unattended-upgrades]
 write_files:
   - path: /etc/nginx/conf.d/server_names.conf
     content: |
-      # bwCloud FQDNs exceed the default 64-byte bucket
       server_names_hash_bucket_size 128;
       server_tokens off;
       limit_req_zone $binary_remote_addr zone=vt_req:10m rate=30r/s;
@@ -14,18 +13,31 @@ write_files:
       PermitRootLogin no
       PasswordAuthentication no
       X11Forwarding no
+      AllowAgentForwarding no
+      AllowTcpForwarding no
       MaxAuthTries 3
+  - path: /etc/fail2ban/jail.d/nginx-limit-req.local
+    content: |
+      [nginx-limit-req]
+      enabled = true
+      port = http,https
+      logpath = /var/log/nginx/*error.log
+      maxretry = 10
+      findtime = 60
+      bantime = 600
   - path: /etc/nginx/snippets/vinatogether-security-headers.conf
     content: |
+      # Replace vinatogether.192-52-42-129.sslip.io with your dedicated institutional FQDN (e.g. vinatogether.biologie.uni-freiburg.de)
       add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
       add_header Cross-Origin-Opener-Policy same-origin always;
       add_header Cross-Origin-Embedder-Policy require-corp always;
       add_header Cross-Origin-Resource-Policy same-origin always;
+      add_header Origin-Agent-Cluster "?1" always;
       add_header Referrer-Policy no-referrer always;
       add_header X-Content-Type-Options nosniff always;
       add_header X-Frame-Options DENY always;
       add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), hid=(), serial=(), display-capture=(), screen-wake-lock=(self)" always;
-      add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' wss://192-52-42-129.sslip.io wss://tools.fr-03760a70.vm.2.fr.bwcloud-os-instance.de; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'" always;
+      add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' wss://vinatogether.192-52-42-129.sslip.io; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'" always;
   - path: /etc/systemd/system/vinatogether-relay.service
     content: |
       [Unit]
@@ -38,6 +50,7 @@ write_files:
       ExecStart=/usr/bin/python3 /srv/vinatogether/nostr-relay.py
       Environment=RELAY_HOST=127.0.0.1
       Environment=RELAY_PORT=7777
+      Environment=RELAY_ALLOWED_ORIGINS=https://vinatogether.192-52-42-129.sslip.io
       Restart=always
       RestartSec=2
       NoNewPrivileges=yes
@@ -54,27 +67,36 @@ write_files:
 
       [Install]
       WantedBy=multi-user.target
-  - path: /etc/nginx/sites-available/vinatogether
+  - path: /etc/nginx/sites-available/vinatogether-isolated
     content: |
       server {
-        listen 80 default_server;
-        listen [::]:80 default_server;
-        server_name _;
+        listen 80;
+        listen [::]:80;
+        server_name vinatogether.192-52-42-129.sslip.io;
         location ^~ /.well-known/acme-challenge/ { root /var/www/html; }
         location / { return 301 https://$host$request_uri; }
       }
       server {
         listen 443 ssl http2;
         listen [::]:443 ssl http2;
-        server_name 192-52-42-129.sslip.io tools.fr-03760a70.vm.2.fr.bwcloud-os-instance.de;
+        server_name vinatogether.192-52-42-129.sslip.io;
         ssl_protocols TLSv1.2 TLSv1.3;
+        ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384;
+        ssl_prefer_server_ciphers off;
+        ssl_session_tickets off;
         gzip on;
-        gzip_types application/wasm application/javascript text/css application/json;
+        gzip_types application/wasm application/javascript text/css application/json text/plain text/markdown;
         include /etc/nginx/snippets/vinatogether-security-headers.conf;
+
+        # Block dotfiles and internal headers manifest everywhere on this origin (no ^~ prefix bypass)
+        location ~ /\. { return 404; }
+        location ~ /(?:_headers|compat\.html)$ { return 404; }
+
         location = / { return 301 /vinatogether/; }
         location = /vinatogether { return 301 /vinatogether/; }
-        location = /vinatogether/_headers { return 404; }
+
         location = /vinatogether/relay {
+          if ($http_origin != "https://vinatogether.192-52-42-129.sslip.io") { return 403; }
           limit_req zone=vt_req burst=20 nodelay;
           proxy_pass http://127.0.0.1:7777;
           proxy_http_version 1.1;
@@ -82,17 +104,36 @@ write_files:
           proxy_set_header Connection "upgrade";
           proxy_set_header Host $host;
           proxy_set_header X-Real-IP $remote_addr;
-          proxy_read_timeout 300s;
-          proxy_send_timeout 60s;
+          proxy_set_header Origin $http_origin;
+          proxy_read_timeout 200s;
+          proxy_send_timeout 30s;
           access_log off;
+          error_log /dev/null crit;
         }
-        location ^~ /vinatogether/assets/ {
+
+        location /vinatogether/source/ {
+          limit_except GET HEAD { deny all; }
+          alias /srv/vinatogether/source/;
+          add_header Cache-Control "public, max-age=86400" always;
+          include /etc/nginx/snippets/vinatogether-security-headers.conf;
+        }
+
+        location /vinatogether/assets/ {
           limit_except GET HEAD { deny all; }
           alias /srv/vinatogether/dist/assets/;
           add_header Cache-Control "public, max-age=31536000, immutable" always;
           include /etc/nginx/snippets/vinatogether-security-headers.conf;
         }
-        location ^~ /vinatogether/ {
+
+        location = /vinatogether/SECURITY.md {
+          limit_except GET HEAD { deny all; }
+          alias /srv/vinatogether/dist/SECURITY.md;
+          default_type "text/plain; charset=utf-8";
+          add_header Cache-Control "no-cache" always;
+          include /etc/nginx/snippets/vinatogether-security-headers.conf;
+        }
+
+        location /vinatogether/ {
           limit_except GET HEAD { deny all; }
           limit_req zone=vt_req burst=60 nodelay;
           alias /srv/vinatogether/dist/;
@@ -101,17 +142,22 @@ write_files:
           add_header Cache-Control "no-cache" always;
           include /etc/nginx/snippets/vinatogether-security-headers.conf;
         }
-        location ~ /\. { return 404; }
+
+        location / { return 404; }
       }
 runcmd:
-  - mkdir -p /srv/vinatogether/dist
-  - chown -R ubuntu:ubuntu /srv/vinatogether
+  - mkdir -p /srv/vinatogether/dist /srv/vinatogether/source
+  - chown root:root /srv/vinatogether /srv/vinatogether/source
+  - chmod 0755 /srv/vinatogether /srv/vinatogether/source
+  - chown -R ubuntu:ubuntu /srv/vinatogether/dist
+  - sed -i 's/rotate 14/rotate 7/' /etc/logrotate.d/nginx
   - ufw default deny incoming
   - ufw default allow outgoing
   - ufw allow 22/tcp
   - ufw allow 80/tcp
   - ufw allow 443/tcp
   - ufw --force enable
+  - ln -sf /etc/nginx/sites-available/vinatogether-isolated /etc/nginx/sites-enabled/vinatogether-isolated
   - systemctl enable --now vinatogether-relay nginx fail2ban
   - systemctl reload ssh
   - systemctl reload nginx

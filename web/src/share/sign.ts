@@ -1,10 +1,11 @@
 // Ephemeral per-room ECDSA P-256 author authentication for shared docking results.
-// Binds every `done` message's tie-break identity (`author`) to a SHA-256 public-key fingerprint
-// and verifies signatures across both direct broadcasts and `have`-forwarded catch-up messages,
-// preventing peer-ID grinding and result spoofing without persistent cross-session tracking IDs.
+// Binds every `done` message's tie-break identity (`author`) to a SHA-256 public-key fingerprint,
+// enforces a strict 1-to-1 bijection between transport `peer` IDs and cryptographic `author` keys,
+// blocks self-impersonation (`m.peer === selfPeerId`), and fails closed on bounded room quotas.
+import { isPeerId } from './campaign';
 
 export const MAX_ROOM_AUTHORS = 64;
-export const MAX_FORWARDED_AUTHORS_PER_PEER = 8;
+export const MAX_FORWARDED_AUTHORS_PER_PEER = 4;
 
 export interface DoneAuth {
   author: string;
@@ -25,6 +26,7 @@ export interface SignedDoneLike {
 export interface RoomSigner {
   readonly author: string;
   readonly pub: string;
+  bindSelf(peerId: string): void;
   signDone(campaignId: string, i: number, peer: string, result: unknown): Promise<DoneAuth>;
   verifyDone(from: string, campaignId: string, msg: SignedDoneLike): Promise<boolean>;
 }
@@ -59,7 +61,10 @@ const toHex = (buf: ArrayBuffer): string =>
 export function canonicalJson(v: unknown, depth = 0): string {
   if (depth > 32) throw new Error('payload nesting too deep');
   if (v === null || typeof v === 'boolean' || typeof v === 'string') return JSON.stringify(v);
-  if (typeof v === 'number') return Number.isFinite(v) ? JSON.stringify(v) : 'null';
+  if (typeof v === 'number') return Number.isFinite(v) ? JSON.stringify(v === 0 ? 0 : v) : 'null';
+  if (v instanceof Float32Array || v instanceof Uint32Array) {
+    return `[${Array.from(v, (n) => (Number.isFinite(n) ? JSON.stringify(n === 0 ? 0 : n) : 'null')).join(',')}]`;
+  }
   if (Array.isArray(v)) return `[${v.map((x) => canonicalJson(x, depth + 1)).join(',')}]`;
   if (typeof v === 'object') {
     const rec = v as Record<string, unknown>;
@@ -81,20 +86,29 @@ export async function authorFromRawPub(rawPub: Uint8Array): Promise<string> {
 }
 
 /** Creates an ephemeral in-memory ECDSA P-256 signer + room author verifier (discarded when the room closes). */
-export async function createRoomSigner(): Promise<RoomSigner> {
+export async function createRoomSigner(initialSelfPeerId?: string): Promise<RoomSigner> {
   const kp = await crypto.subtle.generateKey(ECDSA_KEY_PARAMS, false, ['sign', 'verify']);
   const rawPub = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
   const pub = toBase64Url(rawPub);
   const author = await authorFromRawPub(rawPub);
 
-  const verifiedAuthors = new Map<string, { pub: string; key: CryptoKey }>();
-  verifiedAuthors.set(author, { pub, key: kp.publicKey });
+  let selfPeerId = initialSelfPeerId;
+  const verifiedAuthors = new Map<string, { pub: string; key: CryptoKey; peer: string }>();
+  const peerToAuthor = new Map<string, string>();
+  const bindSelf = (peerId: string) => {
+    if (!isPeerId(peerId)) return;
+    selfPeerId = peerId;
+    verifiedAuthors.set(author, { pub, key: kp.publicKey, peer: peerId });
+    peerToAuthor.set(peerId, author);
+  };
+  if (initialSelfPeerId) bindSelf(initialSelfPeerId);
   const directAuthorByFrom = new Map<string, string>();
   const forwardedByFrom = new Map<string, Set<string>>();
 
   return {
     author,
     pub,
+    bindSelf,
     async signDone(campaignId: string, i: number, peer: string, result: unknown): Promise<DoneAuth> {
       const msg = await payloadBytes(campaignId, i, peer, author, result);
       const sigBuf = await crypto.subtle.sign(ECDSA_SIGN_PARAMS, kp.privateKey, msg as BufferSource);
@@ -102,24 +116,40 @@ export async function createRoomSigner(): Promise<RoomSigner> {
     },
     async verifyDone(from: string, campaignId: string, m: SignedDoneLike): Promise<boolean> {
       if (!m || m.id !== campaignId || !Number.isInteger(m.i) || m.i < 0) return false;
+      if (!isPeerId(from) || !isPeerId(m.peer)) return false;
       if (typeof m.author !== 'string' || !/^[0-9a-f]{24}$/.test(m.author)) return false;
+      // Remote messages may never impersonate this browser's own transport ID or cryptographic author ID
+      if (m.author === author) return false;
+      if (selfPeerId && (from === selfPeerId || m.peer === selfPeerId)) return false;
       if (typeof m.pub !== 'string' || typeof m.sig !== 'string') return false;
       const sigBytes = fromBase64Url(m.sig);
       if (!sigBytes || sigBytes.byteLength !== 64) return false;
 
-      // Enforce 1 pinned author key per direct WebRTC sender, and bounded forwarded author introductions
+      // Enforce strict 1-to-1 bijection between `m.peer` and `m.author` across the entire room
+      const boundAuthor = peerToAuthor.get(m.peer);
+      if (boundAuthor !== undefined && boundAuthor !== m.author) return false;
+      const existingAuthor = verifiedAuthors.get(m.author);
+      if (existingAuthor && (existingAuthor.peer !== m.peer || existingAuthor.pub !== m.pub)) return false;
+
+      // Fail-closed quotas: 1 direct author per sender `from`, bounded forwarded unseen authors per `from` & per room
       if (m.peer === from) {
         const pinned = directAuthorByFrom.get(from);
-        if (pinned && pinned !== m.author) return false;
-      } else if (!verifiedAuthors.has(m.author)) {
+        if (pinned !== undefined) {
+          if (pinned !== m.author) return false;
+        } else if (directAuthorByFrom.size >= MAX_ROOM_AUTHORS) {
+          return false;
+        }
+      } else if (!existingAuthor) {
         const intro = forwardedByFrom.get(from);
-        if (intro && !intro.has(m.author) && intro.size >= MAX_FORWARDED_AUTHORS_PER_PEER) return false;
+        if (intro) {
+          if (!intro.has(m.author) && intro.size >= MAX_FORWARDED_AUTHORS_PER_PEER) return false;
+        } else if (forwardedByFrom.size >= MAX_ROOM_AUTHORS) {
+          return false;
+        }
       }
 
-      let cached = verifiedAuthors.get(m.author);
-      if (cached) {
-        if (cached.pub !== m.pub) return false;
-      } else {
+      let cached = existingAuthor;
+      if (!cached) {
         if (verifiedAuthors.size >= MAX_ROOM_AUTHORS) return false;
         const pubBytes = fromBase64Url(m.pub);
         if (!pubBytes || pubBytes.byteLength !== 65 || pubBytes[0] !== 0x04) return false;
@@ -128,7 +158,7 @@ export async function createRoomSigner(): Promise<RoomSigner> {
           const copy = new Uint8Array(pubBytes.byteLength);
           copy.set(pubBytes);
           const key = await crypto.subtle.importKey('raw', copy, ECDSA_KEY_PARAMS, false, ['verify']);
-          cached = { pub: m.pub, key };
+          cached = { pub: m.pub, key, peer: m.peer };
         } catch {
           return false;
         }
@@ -145,16 +175,19 @@ export async function createRoomSigner(): Promise<RoomSigner> {
       const ok = await crypto.subtle.verify(ECDSA_SIGN_PARAMS, cached.key, sigCopy, data as BufferSource).catch(() => false);
       if (!ok) return false;
 
-      if (!verifiedAuthors.has(m.author)) verifiedAuthors.set(m.author, cached);
+      if (!existingAuthor) {
+        verifiedAuthors.set(m.author, cached);
+        peerToAuthor.set(m.peer, m.author);
+      }
       if (m.peer === from) {
-        if (!directAuthorByFrom.has(from) && directAuthorByFrom.size < 256) directAuthorByFrom.set(from, m.author);
-      } else {
+        directAuthorByFrom.set(from, m.author);
+      } else if (!existingAuthor) {
         let intro = forwardedByFrom.get(from);
-        if (!intro && forwardedByFrom.size < 256) {
+        if (!intro) {
           intro = new Set<string>();
           forwardedByFrom.set(from, intro);
         }
-        intro?.add(m.author);
+        intro.add(m.author);
       }
       return true;
     },

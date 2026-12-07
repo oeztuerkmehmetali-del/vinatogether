@@ -4,11 +4,12 @@ import type { RunSettings } from './session';
 
 const box = { center: [1, 2, 3] as [number, number, number], size: [25, 25, 25] as [number, number, number] };
 const run: RunSettings = { engine: 'wasm-mt', version: 'quick', quickShare: 0.2, exhaustiveness: 8, seed: 42, numModes: 9, box, prepared: true, environment: '', startedAt: '2026-01-01T00:00:00Z' };
+const recMol = { name: 'rec', format: 'pdb', text: 'x', smiles: '' };
 const mol = { name: 'a', format: 'sdf', text: 'x', smiles: '' };
 const ligand = { name: 'a', atoms: [{ x: 0, y: 0, z: 0, type: 'C_H', ad: 'C', charge: 0 }], rotatableBonds: [{ a: 0, b: 0, moves: Uint32Array.of(0) }] };
 const pose = { coords: Float32Array.of(0.1, -7.123456, 3e-7), affinity: -5.9, rmsdLower: 0, rmsdUpper: 0 };
 const row = (done: boolean) => ({ name: 'a', smiles: '', mol, ligand: done ? ligand : null, poses: done ? [pose] : [], input: 'x', inputFormat: 'sdf', secs: done ? 1 : null, status: '' });
-const state = (): RunState => ({ v: 1, saved: '', raw: mol, receptor: mol, smilesText: '', prepared: true, preset: 'quick', exhaustiveness: 8, seed: 42, numModes: 9, box, rows: [row(true), row(false)], lastRun: run });
+const state = (): RunState => ({ v: 1, saved: '', raw: recMol, receptor: recMol, smilesText: '', prepared: true, preset: 'quick', exhaustiveness: 8, seed: 42, numModes: 9, box, rows: [row(true), row(false)], lastRun: run });
 
 describe('session resume', () => {
   it('round-trips through the session file with exact pose coordinates and typed arrays', () => {

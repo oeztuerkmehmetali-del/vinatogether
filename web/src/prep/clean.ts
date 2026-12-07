@@ -40,9 +40,11 @@ export function cleanReceptor(pdb: string): { text: string; report: CleanReport 
 
   const out: string[] = [], het = new Set<string>();
   const lastCA = new Map<string, { num: number; x: number; y: number; z: number }>();
+  let atomRecords = 0;
   for (let l of lines) {
     const atom = l.startsWith('ATOM'), hetatm = l.startsWith('HETATM');
     if (!atom && !hetatm) { if (l.startsWith('TER')) out.push(l); continue; }
+    if (++atomRecords > 200_000) throw new Error('receptor PDB exceeds 200,000 atoms');
     if (l.length > 16 && l[16] !== ' ') {
       if (bestAlt.get(resKey(l)) !== l[16]) { report.altlocs++; continue; }
       l = l.slice(0, 16) + ' ' + l.slice(17); // clear altloc indicator so downstream reduce/parsers see clean conformer

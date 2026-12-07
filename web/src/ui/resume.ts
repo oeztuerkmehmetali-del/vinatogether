@@ -65,6 +65,7 @@ export const MAX_TYPED_ARRAY_LEN = 2_000_000;
 export const MAX_ROWS_CAP = 50_000;
 export const MAX_UNPACK_DEPTH = 32;
 const ALLOWED_FORMATS = new Set(['pdb', 'pdbqt', 'sdf', 'mol', 'mol2', 'smi']);
+const ALLOWED_RECEPTOR_FORMATS = new Set(['pdb', 'pdbqt']);
 const ALLOWED_PRESETS = new Set(['quick', 'normal', 'blind']);
 const ALLOWED_ENGINES = new Set(['webgpu', 'webgl', 'wasm-mt', 'wasm-st']);
 const VALID_XS_TYPE_RE = /^[A-Za-z_]{1,8}$/;
@@ -130,13 +131,13 @@ export const okPoses = (ligand: Ligand | null, poses: Pose[]): boolean => Array.
   && poses.every((p) => !!p && p.coords instanceof Float32Array && Number.isFinite(p.affinity)
     && typeof p.rmsdLower === 'number' && Number.isFinite(p.rmsdLower)
     && typeof p.rmsdUpper === 'number' && Number.isFinite(p.rmsdUpper)
-    && p.coords.every(Number.isFinite))
+    && p.coords.every((c) => Number.isFinite(c) && Math.abs(c) <= 100_000))
   && (!poses.length || (!!ligand && typeof ligand.name === 'string' && ligand.name.length <= 512
     && Array.isArray(ligand.atoms) && ligand.atoms.length >= 1 && ligand.atoms.length <= 2000
     && ligand.atoms.every((a) => !!a && typeof a.type === 'string' && VALID_XS_TYPE_RE.test(a.type)
       && (a.ad === undefined || (typeof a.ad === 'string' && VALID_AD_TYPE_RE.test(a.ad)))
-      && [a.x, a.y, a.z].every((c) => typeof c === 'number' && Number.isFinite(c))
-      && typeof a.charge === 'number' && Number.isFinite(a.charge))
+      && [a.x, a.y, a.z].every((c) => typeof c === 'number' && Number.isFinite(c) && Math.abs(c) <= 100_000)
+      && typeof a.charge === 'number' && Number.isFinite(a.charge) && Math.abs(a.charge) <= 99.999)
     && poses.every((p) => p.coords.length === 3 * ligand.atoms.length)));
 
 const isMol = (m: unknown): m is MolInput =>
@@ -144,6 +145,7 @@ const isMol = (m: unknown): m is MolInput =>
   && ['name', 'format', 'text'].every((k) => typeof (m as Record<string, unknown>)[k] === 'string')
   && ALLOWED_FORMATS.has((m as MolInput).format)
   && (m as MolInput).name.length <= 512;
+const isReceptorMol = (m: unknown): m is MolInput => isMol(m) && ALLOWED_RECEPTOR_FORMATS.has(m.format);
 const isBox = (b: unknown): b is Box => !!b && typeof b === 'object' && (() => {
   const c = (b as Record<string, unknown>).center, sz = (b as Record<string, unknown>).size;
   return Array.isArray(c) && c.length === 3 && c.every((x) => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) <= 100_000)
@@ -172,7 +174,7 @@ export function decodeState(session: unknown): RunState {
     && typeof lr.engine === 'string' && ALLOWED_ENGINES.has(lr.engine)
     && typeof lr.quickShare === 'number' && Number.isFinite(lr.quickShare) && lr.quickShare >= 0 && lr.quickShare <= 1
     && (lr.spacing === undefined || (typeof lr.spacing === 'number' && Number.isFinite(lr.spacing) && lr.spacing >= 0.05 && lr.spacing <= 5));
-  if (s.v !== 1 || !isMol(s.raw) || !isMol(s.receptor) || !isBox(s.box)
+  if (s.v !== 1 || !isReceptorMol(s.raw) || !isReceptorMol(s.receptor) || !isBox(s.box)
     || !Array.isArray(s.rows) || s.rows.length > MAX_ROWS_CAP || !s.rows.every(okRow)
     || !okInt(s.exhaustiveness, 1, 128) || !okInt(s.seed, 0, 2147483647) || !okInt(s.numModes, 1, 20)
     || (s.gpuShare !== undefined && !(typeof s.gpuShare === 'number' && Number.isFinite(s.gpuShare) && s.gpuShare >= 0 && s.gpuShare <= 100))
@@ -244,6 +246,11 @@ export const saveLast = (s: RunState): Promise<void> => {
 };
 
 export const loadLast = async (): Promise<RunState | null> => {
+  if (typeof indexedDB === 'undefined') return null;
+  if (typeof indexedDB.databases === 'function') {
+    const dbs = await indexedDB.databases().catch(() => null);
+    if (dbs && !dbs.some((d) => d.name === DB)) return null;
+  }
   const db = await openDb();
   if (!db) return null;
   return new Promise((resolve, reject) => {
