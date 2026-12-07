@@ -17,6 +17,14 @@ VinaTogether is composed of modular components distributed under the following o
    upstream licenses. See `THIRD_PARTY_LICENSES.md` for complete notices,
    modifications, and corresponding source links.
 
+4. Institutional Trademarks & Branding
+   The open-source licenses above apply to software source code and do not grant
+   trademark rights to the University of Freiburg name, coat of arms, or logo
+   (`web/public/unifreiburg_transparent.png`), which denote the authors'
+   institutional affiliation on the hosted University of Freiburg service.
+   Third-party deployments or forks should replace institutional logos with
+   their own branding.
+
 --------------------------------------------------------------------------------
 
 MIT License (applies to `web/src/`, `benchmarks/`, and `paper/`)

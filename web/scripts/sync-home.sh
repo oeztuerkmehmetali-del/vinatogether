@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Live sync to home: on every saved change, rebuild and mirror project + dist to home:~/webdock.
-# home serves ~/webdock/dist (serve_isolated.py on :8097) publicly via Tailscale Funnel at https://home.tail4100c4.ts.net/
+# home serves ~/webdock/dist locally via serve_isolated.py on :8097.
 # A failed build skips the copy, so the public site keeps the last good build.
 set -uo pipefail
 cd "$(dirname "$0")/.."

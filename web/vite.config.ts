@@ -50,7 +50,7 @@ export default defineConfig({
     },
   }],
   server: { headers: { ...commonHeaders, 'Content-Security-Policy': devCsp } },
-  preview: { headers: { ...commonHeaders, 'Content-Security-Policy': prodCsp }, allowedHosts: ['.ts.net'] },
+  preview: { headers: { ...commonHeaders, 'Content-Security-Policy': prodCsp } },
   worker: { format: 'es' },
   build: { target: 'es2022' },
   test: { include: ['src/**/*.test.ts'] },

@@ -31,9 +31,7 @@ Ubuntu 24.04, p1.tiny, network public-nat + floating IP 192.52.42.129. Provision
 `deploy/bwcloud-user-data.yaml` (nginx with the headers above, certbot, fail2ban); ssh alias `bwcloud-tools`.
 Sync all hosts at once: `scripts/sync-all.sh [--watch]` builds once and mirrors to home (`~/webdock`), nikon
 (`/srv/webdock`) and the VM (`dist/` to `/srv/vinatogether/dist`); `SYNC_HOSTS="home bwcloud"` for a subset.
-URLs: https://192-52-42-129.sslip.io/ (works everywhere) and https://tools.fr-03760a70.vm.2.fr.bwcloud-os-instance.de/
-(bwCloud-managed DNS: AAAA is public, A is the private 10.20.52.6, so IPv4-only clients fail until support
-points the A record at the floating IP). Let's Encrypt cert covers both names, renewed by certbot.timer.
+URL: `https://vinatogether.192-52-42-129.sslip.io/vinatogether/` (dedicated Browser Origin vhost `vinatogether-isolated`, with `https://192-52-42-129.sslip.io/vinatogether/` 301-redirected; for permanent campus branding, point a university DNS `A`/`AAAA` record such as `vinatogether.biologie.uni-freiburg.de` at `192.52.42.129` / `2001:7c0:2300:1048:f816:3eff:fe1c:5950`). Let's Encrypt cert renewed automatically by `certbot.timer`.
 TLS is a manual step after first boot (needs the floating IP attached), then HSTS by hand:
 
     sudo certbot --nginx -n --agree-tos -m <mail> --redirect \
