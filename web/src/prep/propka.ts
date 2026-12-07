@@ -453,7 +453,9 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
 
 function fmtAtom(serial: number, name: string, resName: string, chain: string, resSeq: number, iCode: string, x: number, y: number, z: number, el: string): string {
   const nm = name.length < 4 ? ' ' + name.padEnd(3) : name.slice(0, 4);
-  return `ATOM  ${String(serial).padStart(5)} ${nm} ${resName.padStart(3)} ${chain}${String(resSeq).padStart(4)}${iCode}   ${x.toFixed(3).padStart(8)}${y.toFixed(3).padStart(8)}${z.toFixed(3).padStart(8)}  1.00  0.00          ${el.padStart(2)}`;
+  const s5 = String(((Math.max(1, serial) - 1) % 99999) + 1).padStart(5);
+  const r4 = String(resSeq).slice(-4).padStart(4);
+  return `ATOM  ${s5} ${nm} ${resName.slice(0, 3).padStart(3)} ${(chain || ' ')[0]}${r4}${(iCode || ' ')[0]}   ${x.toFixed(3).padStart(8)}${y.toFixed(3).padStart(8)}${z.toFixed(3).padStart(8)}  1.00  0.00          ${el.slice(0, 2).padStart(2)}`;
 }
 
 function norm3(x: number, y: number, z: number): [number, number, number] {

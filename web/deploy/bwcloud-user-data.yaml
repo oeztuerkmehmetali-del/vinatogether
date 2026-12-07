@@ -31,7 +31,10 @@ write_files:
         add_header X-Frame-Options DENY always;
         add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
         add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https: wss:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'" always;
-        location /assets/ {
+        location = / { return 301 /vinatogether/; }
+        location = /vinatogether { return 301 /vinatogether/; }
+        location ^~ /vinatogether/assets/ {
+          alias /srv/vinatogether/dist/assets/;
           add_header Cache-Control "public, max-age=31536000, immutable" always;
           add_header Cross-Origin-Opener-Policy same-origin always;
           add_header Cross-Origin-Embedder-Policy require-corp always;
@@ -42,7 +45,19 @@ write_files:
           add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
           add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https: wss:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'" always;
         }
-        location / { try_files $uri $uri/ /index.html; }
+        location ^~ /vinatogether/ {
+          alias /srv/vinatogether/dist/;
+          index index.html;
+          try_files $uri $uri/ =404;
+          add_header Cross-Origin-Opener-Policy same-origin always;
+          add_header Cross-Origin-Embedder-Policy require-corp always;
+          add_header Cross-Origin-Resource-Policy same-origin always;
+          add_header Referrer-Policy no-referrer always;
+          add_header X-Content-Type-Options nosniff always;
+          add_header X-Frame-Options DENY always;
+          add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+          add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https: wss:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'" always;
+        }
         location ~ /\. { return 404; }
       }
 runcmd:

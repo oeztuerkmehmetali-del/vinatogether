@@ -127,7 +127,7 @@ export default function draw(F, L) {
   L.rect(a, 10, 30, 111, 40, { r: 3, fill: '#FFFFFF', stroke: '#CFD9E6', width: 0.6 });
   drawProteinPocket(L, a, 33, 50.5, 0.78, { cleftDot: true });
   L.text(a, 57, 40, '**Receptor**', { size: 6.0, color: INK });
-  L.text(a, 57, 49.5, 'PROPKA 3 + Reduce', { size: 5.3, color: MUTED });
+  L.text(a, 57, 49.5, 'Empirical pKa + Reduce', { size: 5.3, color: MUTED });
   L.text(a, 57, 58.5, 'fpocket cavity box', { size: 5.3, color: '#B85000' });
 
   CS.opNode(a, 128, 50, 5.0, { op: '+', fill: '#FFFFFF', stroke: '#8A99AD', width: 0.65, size: 6.8 });
@@ -213,11 +213,11 @@ export default function draw(F, L) {
 
   // Shared Core header block (y = 15..48 pt)
   L.rect(b, 18, 15, 226, 32, { r: 4, fill: '#EEF4FA', stroke: BLUE, width: 0.85 });
-  L.text(b, 131, 24, '**Shared C++ / WebAssembly / WebGPU Core**', { size: 6.2, color: '#00558F', anchor: 'middle' });
+  L.text(b, 131, 24, '**Accelerated C++ / Wasm Core  (+ WebGPU Pocket Lane)**', { size: 5.9, color: '#00558F', anchor: 'middle' });
   const corePills = [
     [23, 68, 'Exact Vina torsion'],
-    [95, 66, 'AVX2 SIMD grids'],
-    [165, 74, 'Parallel grids (8.6×)'],
+    [95, 70, 'SIMD & parallel grids'],
+    [169, 70, 'Lock-striped octree'],
   ];
   for (const [px, pw, lbl] of corePills) {
     L.rect(b, px, 30, pw, 13, { r: 6.5, fill: '#FFFFFF', stroke: '#9BBCE0', width: 0.6 });

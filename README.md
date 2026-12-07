@@ -16,8 +16,8 @@ Institute for Biology & Center for Integrative Biological Signalling Studies (CI
 Structure-based virtual screening helps researchers prioritise candidate ligands before wet-lab synthesis, yet widely used docking engines remain slow on a single computer and require command-line installation, external structure-preparation tools, or institutional clusters. Existing browser tools run slowly on a single CPU thread in one tab, leaving the collective GPU and CPU capacity of a laboratory's everyday laptops, desktops, and smartphones unused.
 
 **VinaTogether** solves both bottlenecks in one open platform:
-- **Accelerated unified engine:** An overhead-free C++, WebAssembly, and WebGPU docking core uniting QuickVina 2 pocket search, QuickVina-W whole-protein blind search, row-parallel multi-core grid setup, and flexibility-scaled early stopping.
-- **Zero-install multi-device browser sessions:** A self-contained web app that prepares receptors (PROPKA 3 + `reduce.wasm`), detects pockets (`fpocket.wasm`), builds pH 7.4 3D ligands (`obabel.wasm`), and pools any laptops, desktops, or smartphones via a shared WebRTC link with real-time physical pose verification.
+- **Accelerated unified engine:** An overhead-free C++ and WebAssembly docking core uniting QuickVina 2 pocket search, QuickVina-W whole-protein blind search, row-parallel multi-core grid setup, and flexibility-scaled early stopping, complemented by high-parallelism WebGPU pocket shaders in the browser.
+- **Zero-install multi-device browser sessions:** A self-contained web app that prepares receptors (PROPKA 3-inspired empirical pKa rules + `reduce.wasm`), detects pockets (`fpocket.wasm`), builds pH 7.4 3D ligands (`obabel.wasm`), exports docked poses (`.sdf`, `.pdbqt`, `.csv`, `.json`), and pools any laptops, desktops, or smartphones via a shared WebRTC link with real-time physical pose verification.
 
 ![Figure 1. VinaTogether architecture: zero-install browser pooling and unified accelerated docking core.](paper/fig_design.png)
 
@@ -25,27 +25,27 @@ Structure-based virtual screening helps researchers prioritise candidate ligands
 
 ## Performance & Take-Home Summary
 
-### 1. Engine Benchmarks on CASF-2016 (`N = 285` crystal complexes & `57 × 285` screening)
+### 1. Native C++ Engine Benchmarks on CASF-2016 (`N = 285` crystal complexes & `57 × 285` screening)
 
-Each engine was evaluated head-to-head on identical prepared CASF-2016 inputs, boxes, and random seeds (16,245 cross-target screening pairs per engine).
+Each engine was evaluated head-to-head via the native C++ CLI on identical prepared CASF-2016 inputs, boxes, and random seeds (16,245 cross-target screening pairs per engine).
 
 | Engine | Pocket Top-1 (≤ 2 Å) | Pocket Speed | Blind Top-1 (≤ 2 Å) | Screening EF₁% | Flexible (10+ bonds) | Take-home |
 |---|---:|---:|---:|---:|---:|---|
 | **QuickVina 2.1** (baseline) | **62.8%** | 1.00× | 23.2% | 7.89 | **35.6%** | Reference pocket baseline |
 | **QuickVina-W** (baseline) | 61.1% | 0.57× | **29.1%** | **8.19** | 31.1% | Reference blind baseline |
 | **VinaTogether Standard** (ours) | 61.1% | 1.67× | 25.6% | 7.94 | 33.3% | Drop-in full-budget pocket search at 1.7× speed |
-| **VinaTogether Wide** (ours) | 61.1% | 1.28× | **29.1%** | **8.19** | 31.1% | Bit-for-bit QuickVina-W parity at 1.7–2.3× speed |
+| **VinaTogether Wide** (ours) | 61.1% | 1.28× | **29.1%** | **8.19** | 31.1% | Single-thread bit-for-bit QuickVina-W parity at 1.6× blind / 2.2–2.3× pocket speed |
 | **VinaTogether Wide-Quick** (ours) | 58.9% | 3.60× | 18.6% | 7.37 | 33.3% | **Best screening sweet spot:** 3.6–3.9× faster, protects flexible ligands & top-1% hits |
 | **VinaTogether Quick** (ours) | 55.4% | **4.40×** | 20.0% | 6.34 | 22.2% | Maximum throughput (4.4–4.5×) for rigid/moderate libraries |
 
-*External published CASF-2016 de novo docking baselines:* Bare AutoDock Vina `EF₁% = 7.70` (Su et al., 2019), `52.3%` pocket Top-1 (Cai et al., 2024, RDKit 3D), `34–47%` blind Top-1 (Che & Zhang, 2025, monomer chains, exh 8–64); SMINA `47.3%`, QuickVina 2.1 `35.8%`, QuickVina-W `35.5%` (Lacour et al., 2026, single SMILES-rebuilt conformers).
+*External published CASF-2016 baselines:* Official AutoDock Vina ensemble-rescoring `EF₁% = 7.70` (Su et al., 2019), `52.3%` pocket Top-1 (Cai et al., 2024, RDKit 3D), `34–47%` blind Top-1 (Che & Zhang, 2025, homomer-stripped chains, `+2 Å` box, exh 8 & 64); SMINA `47.3%`, QuickVina 2 `35.8%`, QuickVina-W `35.5%` (Lacour et al., 2026, single SMILES-rebuilt conformers).
 
-### 2. VinaTogether Live 5-Device Browser Pooling (`N = 300` ChEMBL actives + ZINC decoys on PDB 3PTB)
+### 2. VinaTogether Live 5-Device Browser Pooling (`N = 300` ChEMBL + ZINC compounds on PDB 3PTB)
 
-| VinaTogether Mode | 1 Device (Laptop) | 5 Devices (4 PCs + Phone) | Multi-Device Speed-up | Quick vs Standard Parity | Active Recovery |
+| VinaTogether Mode | 1 Device (Laptop) | 5 Devices (4 PCs + Phone) | Multi-Device Speed-up | Quick vs Standard Parity | Top-Hit Consistency |
 |---|---:|---:|---:|---:|---|
-| **VinaTogether Standard** (ours) | 336 s (5.6 min) | **78 s (1.3 min)** | **4.3×** | ρ = 0.951 | 70.8% ROC-AUC, identical top-5 hits |
-| **VinaTogether Quick** (ours) | 100 s | **34 s** | **2.9×** | ρ = 0.951 | 70.0% ROC-AUC, identical top-5 hits |
+| **VinaTogether Standard** (ours) | 336 s (5.6 min) | **78 s (1.3 min)** | **4.3×** | ρ = 0.951 | Identical top-5 ranked compounds (`CHEMBL354419` #1) |
+| **VinaTogether Quick** (ours) | 100 s | **34 s** | **2.9×** | ρ = 0.951 | Identical top-5 ranked compounds (`CHEMBL354419` #1) |
 
 All **300/300** compounds prepared cleanly at pH 7.4 across x86 CPU, WebGPU, and mobile ARM peers with **0 pose verification rejections**.
 
@@ -57,13 +57,13 @@ All **300/300** compounds prepared cleanly at pH 7.4 across x86 CPU, WebGPU, and
 
 ### Flexibility-scaled early stopping & six-core blind grid scaling
 
-Scaling stagnation patience to 20% of each ligand's degree-of-freedom budget accelerates known-pocket docking **3.6–4.4×**, while **Wide-Quick** preserves flexible-ligand accuracy (10+ rotatable bonds). Row-parallel Boost.Thread grid construction cuts six-core blind grid setup **8.6×** (3.02 s → 0.35 s, 89.5% parallel efficiency).
+Scaling stagnation patience to 20% of each ligand's degree-of-freedom budget accelerates known-pocket docking **3.6–4.4×**, while **Wide-Quick** preserves flexible-ligand accuracy (10+ rotatable bonds). Combining single-thread spatial neighbour-list refactoring (2.1×, 3.02 s → 1.42 s) with row-parallel Boost.Thread grid construction (4.0× across 6 cores) cuts six-core blind grid setup **8.5×** overall (3.02 s → 0.35 s), lifting end-to-end six-core parallel efficiency to **89.5%**.
 
 ![Figure 2. Runtime vs pose accuracy, flexible-ligand recovery, and six-core blind grid scaling.](paper/fig_costpose.png)
 
 ### Virtual screening across 57 protein families (16,245 pairs per engine)
 
-**VinaTogether Standard** matches QuickVina 2.1 early hit enrichment in 1.73× less time, **VinaTogether Wide** reproduces QuickVina-W identically at 2.24× its speed, and **Wide-Quick** accelerates screening **3.89×** with paired early-enrichment differences statistically indistinguishable from QuickVina 2.1 across 5,000 bootstrap resamples.
+**VinaTogether Standard** matches QuickVina 2.1 early hit enrichment in 1.73× less time, **VinaTogether Wide** reproduces QuickVina-W identically in single-threaded runs at 2.24× its speed, and **Wide-Quick** accelerates screening **3.89×** with 5,000-resample bootstrap 95% confidence intervals spanning zero on `EF₁%` (`-0.51 [-2.46, +1.22]`).
 
 ![Figure 3. CASF-2016 scoring, cluster ranking, and 57-target forward screening enrichment.](paper/fig_screening.png)
 
@@ -93,7 +93,7 @@ vinatogether/
       results/                    Post-analysis aggregated JSON/TSV/MD evaluation reports & paired 95% bootstrap CIs
       EXTERNAL.md                 Instructions to obtain the official CASF-2016 raw structure archive (>50 MB)
     browser_p2p/
-      inputs/                     Exact 3PTB trypsin receptor (3PTB.pdb) and 300-compound ChEMBL + ZINC library (zinc300.sdf, zinc300.smi)
+      inputs/                     Exact 3PTB trypsin receptor (3PTB.pdb) and 300-compound ChEMBL + ZINC drug-like library (zinc300.sdf, zinc300.smi)
       scripts/                    Live 1→5 device multi-browser WebRTC scaling harness (run_phone5.mjs)
       results/                    Live 1→5 device 300/300 sweep logs and Quick/Standard score JSONs
   paper/
@@ -125,7 +125,7 @@ Requires Node.js ≥ 20 and npm.
 ```bash
 cd web
 npm install
-npx vitest run          # Runs all 234 unit, physics, and zero-trust security tests
+npx vitest run          # Runs all 235 unit, physics, export, and zero-trust security tests
 npm run build           # Produces static production bundle in web/dist/
 npm run preview         # Local COOP/COEP preview server
 ```
@@ -138,6 +138,7 @@ npm run preview         # Local COOP/COEP preview server
 
 ```bash
 cd paper
+pdflatex -interaction=nonstopmode main.tex
 pdflatex -interaction=nonstopmode main.tex
 pdflatex -interaction=nonstopmode main.tex
 ```
@@ -156,8 +157,11 @@ Follow [`benchmarks/casf2016/EXTERNAL.md`](benchmarks/casf2016/EXTERNAL.md) to p
 
 ```bash
 cd benchmarks/casf2016
-python3 scripts/run_campaign.py --prep inputs/prep --out runs/
-python3 scripts/eval_casf2016.py --prep inputs/prep --runs runs/ --out results/
+python3 scripts/run_campaign.py --prep-dir inputs/prep --runs-dir runs
+python3 scripts/eval_casf2016.py --prep-dir inputs/prep --skip-rmsd \
+  --runs runs/screening_pocket_e8_t1/{qv21,qvw,vt_std,vt_w,vt_std_quick,vt_w_quick} \
+  --out-json results/screening_pocket_e8_t1.json \
+  --paired-tsv results/screening_pocket_e8_t1_paired.tsv
 ```
 
 ---

@@ -37,15 +37,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 DOCKING_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = DOCKING_ROOT.parent.parent
 QVINA_BUILD = DOCKING_ROOT / "qvina" / "build"
+VT_BIN = (REPO_ROOT / "engine" / "build" / "qvina2") if (REPO_ROOT / "engine" / "CMakeLists.txt").exists() else (QVINA_BUILD / "wide-10" / "qvina")
 
 ENGINE_SPECS = {
     "qv21":         {"bin_name": "qvina2.1", "default_path": Path.home() / ".local" / "bin" / "qvina2.1",                  "flags": []},
     "qvw":          {"bin_name": "qvina-w",  "default_path": QVINA_BUILD / "upstream-qvina-w" / "qvina-w",                 "flags": []},
-    "vt_std_quick": {"bin_name": "vt12",     "default_path": QVINA_BUILD / "wide-10" / "qvina",                            "flags": ["--early_stop_share", "0.20"]},
-    "vt_std":       {"bin_name": "vt12",     "default_path": QVINA_BUILD / "wide-10" / "qvina",                            "flags": []},
-    "vt_w_quick":   {"bin_name": "vt12",     "default_path": QVINA_BUILD / "wide-10" / "qvina",                            "flags": ["--wide", "--early_stop_share", "0.20"]},
-    "vt_w":         {"bin_name": "vt12",     "default_path": QVINA_BUILD / "wide-10" / "qvina",                            "flags": ["--wide"]},
+    "vt_std_quick": {"bin_name": "qvina2",   "default_path": VT_BIN,                                                       "flags": ["--early_stop_share", "0.20"]},
+    "vt_std":       {"bin_name": "qvina2",   "default_path": VT_BIN,                                                       "flags": []},
+    "vt_w_quick":   {"bin_name": "qvina2",   "default_path": VT_BIN,                                                       "flags": ["--wide", "--early_stop_share", "0.20"]},
+    "vt_w":         {"bin_name": "qvina2",   "default_path": VT_BIN,                                                       "flags": ["--wide"]},
     # Optional historical baselines
     "vt10":         {"bin_name": "vt10",     "default_path": QVINA_BUILD / "final-07" / "qvina",                           "flags": []},
     "vt11_std":     {"bin_name": "vt11",     "default_path": QVINA_BUILD / "wide-08b" / "qvina",                           "flags": []},

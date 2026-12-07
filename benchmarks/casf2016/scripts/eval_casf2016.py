@@ -44,28 +44,41 @@ def roc_points(is_lig: np.ndarray, n_lig: int, n_dec: int, nbins: int = 10000):
     return [[a * 100.0 / n_dec, b * 100.0 / n_lig] for a, b in pts]
 
 
-def _interp_curve_fallback(pts):
-    """Exact fallback matching DUD-E-Z bootstrap_tldr.interpolate_curve if bootstrap_tldr.py is absent."""
-    out = [[0.0, 0.0]]
-    for x, y in pts:
-        if x > out[-1][0]:
-            out.append([x, y])
-        else:
-            out[-1][1] = max(out[-1][1], y)
-    return out
+def _interp_curve_fallback(points):
+    """Exact match to DUD-E-Z bootstrap_tldr.interpolate_curve when bootstrap_tldr.py is absent."""
+    i = 0
+    while i < len(points) and points[i][0] < 0.1:
+        i += 1
+    if i == 0 or i >= len(points) or points[i][0] == points[i - 1][0]:
+        return [list(x) for x in points]
+    slope = (points[i][1] - points[i - 1][1]) / (points[i][0] - points[i - 1][0])
+    intercept = points[i][1] - slope * points[i][0]
+    npoints = [list(x) for x in points]
+    npoints.insert(i, [0.100001, slope * 0.100001 + intercept])
+    return npoints
 
 
-def _auc_fallback(pts):
-    a = np.asarray(pts, dtype=np.float64) / 100.0
-    return float(np.trapezoid(a[:, 1], a[:, 0]))
+def _auc_fallback(points):
+    auc = 0.0
+    for p2, p1 in zip(points[1:], points[:-1]):
+        base = (p2[0] - p1[0]) / 100.0
+        height = ((p2[1] - p1[1]) / 2.0 + p1[1]) / 100.0
+        auc += base * height
+    return float(auc)
 
 
-def _adj_logauc_fallback(pts, lo=0.1, hi=100.0):
-    a = np.asarray(pts, dtype=np.float64)
-    xs = np.logspace(np.log10(lo), np.log10(hi), 1000)
-    ys = np.interp(xs, a[:, 0], a[:, 1]) / 100.0
-    raw = float(np.trapezoid(ys, np.log10(xs)) / np.log10(hi / lo))
-    return raw - 0.144620062
+def _adj_logauc_fallback(points, lo=0.001, hi=1.0):
+    random_logauc = (hi - lo) / np.log(10) / np.log10(hi / lo)
+    npoints = [[x[0] / 100.0, x[1] / 100.0] for x in points if (x[0] >= lo * 100.0 and x[0] <= hi * 100.0)]
+    area = 0.0
+    for p2, p1 in zip(npoints[1:], npoints[:-1]):
+        dx = p2[0] - p1[0]
+        if dx < 1e-6:
+            continue
+        dy = p2[1] - p1[1]
+        intercept = p2[1] - (dy / dx) * p2[0]
+        area += dy / np.log(10) + intercept * (np.log10(p2[0]) - np.log10(p1[0]))
+    return float(area / np.log10(hi / lo) - random_logauc)
 
 
 def enrichment_metrics(is_lig: np.ndarray, n_lig: int, n_dec: int):
@@ -448,11 +461,12 @@ def write_paired_bootstrap(results, out_tsv: Path, seed: int = 20260101, n_boot:
             common = eb.index.intersection(ea.index)
             if len(common) == 0:
                 continue
-            for m in metrics_list:
+            for m_idx, m in enumerate(metrics_list):
+                rng_m = np.random.default_rng(seed + m_idx)
                 a = eb.loc[common, m].to_numpy(dtype=np.float64)
                 b = ea.loc[common, m].to_numpy(dtype=np.float64)
                 diff = b - a
-                boot = [diff[rng.integers(0, len(diff), len(diff))].mean() for _ in range(n_boot)]
+                boot = [diff[rng_m.integers(0, len(diff), len(diff))].mean() for _ in range(n_boot)]
                 lo, hi = np.percentile(boot, [2.5, 97.5])
                 out_rows.append(f"{base['engine']}\t{arm['engine']}\t{m}\t{len(common)}\t{a.mean():.2f}\t{b.mean():.2f}\t{diff.mean():+.2f}\t{lo:+.2f}\t{hi:+.2f}")
 
@@ -465,7 +479,8 @@ def write_paired_bootstrap(results, out_tsv: Path, seed: int = 20260101, n_boot:
             a = np.array([base["per_target_pose"][t] for t in common])
             b = np.array([arm["per_target_pose"][t] for t in common])
             diff = b - a
-            boot = [diff[rng.integers(0, len(diff), len(diff))].mean() for _ in range(n_boot)]
+            rng_p = np.random.default_rng(seed + 100)
+            boot = [diff[rng_p.integers(0, len(diff), len(diff))].mean() for _ in range(n_boot)]
             lo, hi = np.percentile(boot, [2.5, 97.5])
             out_rows.append(f"{base['engine']}\t{arm['engine']}\tTop1_le2A\t{len(common)}\t{a.mean():.2f}\t{b.mean():.2f}\t{diff.mean():+.2f}\t{lo:+.2f}\t{hi:+.2f}")
 
@@ -482,7 +497,7 @@ def main():
     ap.add_argument("--out-json", type=Path, help="Optional summary JSON output path")
     ap.add_argument("--paired-tsv", type=Path, help="Optional paired per-target bootstrap 95% CI table (c9 control)")
     ap.add_argument("--skip-rmsd", action="store_true")
-    ap.add_argument("--boot", type=int, default=500)
+    ap.add_argument("--boot", type=int, default=5000)
     ap.add_argument("--compare-identity", action="store_true")
     args = ap.parse_args()
 

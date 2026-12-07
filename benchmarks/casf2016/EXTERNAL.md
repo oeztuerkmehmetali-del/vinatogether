@@ -9,7 +9,7 @@ The official **CASF-2016** Core Set archive (`CASF-2016.tar.gz`, 285 protein–l
 
 ```bash
 cd benchmarks/casf2016
-python3 scripts/prep_casf2016.py --raw inputs/raw/CASF2016 --out inputs/prep
+python3 scripts/prep_casf2016.py --casf-dir inputs/raw/CASF2016 --out-dir inputs/prep --screening
 ```
 
 All summary evaluation tables, per-complex timings, and 5,000-resample paired bootstrap confidence intervals used to generate the manuscript figures and tables are already stored in `benchmarks/casf2016/results/`, allowing offline reproduction of all figures and the manuscript PDF without downloading the raw archive.

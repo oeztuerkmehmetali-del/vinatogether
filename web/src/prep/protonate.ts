@@ -1,8 +1,6 @@
-// Protein at pH 7.4: fixed standard residue states + reduce H placement. This is NOT PROPKA-style pKa shifting:
-// every Asp/Glu is deprotonated, Lys/Arg protonated, Cys/Tyr neutral, and His gets HID or HIE from reduce's
-// H-bond/flip optimisation (no environment-dependent pKa). pdb2pqr+propka is the stricter offline route.
-// Hydrogens come from src/tools/run.ts addHydrogens (reduce -BUILD); this file types that PDB(H) like
-// prepare_receptor4.py so buildGrids/prepare accept a raw PDB receptor.
+// Protein typing at pH 7.4 after empirical pKa residue shifting (src/prep/propka.ts) + reduce -BUILD H-bond/flip
+// optimisation (src/tools/run.ts). Supports ASH/GLH/HIP/HID/HIE/CYM/LYN/TYM states, PTMs, catalytic cofactors, and ions;
+// types that PDB(H) like prepare_receptor4.py so buildGrids/prepare accept a raw PDB receptor.
 import { adInfo, assignXs, bondsByDistance } from './atomTypes';
 import type { Receptor } from './pdbqt';
 
@@ -92,13 +90,16 @@ export function receptorFromPdb(pdb: string): Receptor & { summary: ReceptorSumm
     }
     if (best >= 0 && POLAR.has(heavy[best].el)) { hasH[best] = 1; polarH.push([hx, hy, hz]); }
   }
-  // Only imidazole ring nitrogens (ND1/NE2) without H are NA acceptors (never N-terminal HIS backbone N)
-  heavy.forEach((a, i) => {
-    if (HIS_NAMES.has(a.resn) && (a.aname === 'ND1' || a.aname === 'NE2') && !hasH[i]) a.ad = 'NA';
-  });
   const xyz = new Float64Array(3 * (heavy.length + polarH.length));
   const ad: string[] = [];
   heavy.forEach((a, i) => { xyz.set([a.x, a.y, a.z], 3 * i); ad.push(a.ad); });
   polarH.forEach((h, i) => { xyz.set(h, 3 * (heavy.length + i)); ad.push('HD'); });
-  return { xyz, xs: assignXs(ad, bondsByDistance(ad, xyz)), ad, summary: { heavy: heavy.length, polarH: polarH.length, dropped: [...dropped] } };
+  const nb = bondsByDistance(ad, xyz);
+  // Unprotonated imidazole ring nitrogens (ND1/NE2) and low-coordination sp2 cofactor ring nitrogens (non-metal) are NA acceptors
+  heavy.forEach((a, i) => {
+    if (hasH[i]) return;
+    if (HIS_NAMES.has(a.resn) && (a.aname === 'ND1' || a.aname === 'NE2')) { ad[i] = 'NA'; return; }
+    if (COFACTORS.has(a.resn) && a.el === 'N' && nb[i].length > 0 && nb[i].length <= 2 && !nb[i].some((j) => adInfo(ad[j]).metalXs)) ad[i] = 'NA';
+  });
+  return { xyz, xs: assignXs(ad, nb), ad, summary: { heavy: heavy.length, polarH: polarH.length, dropped: [...dropped] } };
 }

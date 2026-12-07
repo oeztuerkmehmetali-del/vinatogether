@@ -28,6 +28,7 @@ vi.mock('../share/verify', async (orig) => {
     createResultVerifier: () => ({
       verify: (_i: number, u: unknown) => !!u && typeof u === 'object' && Array.isArray((u as { poses?: unknown }).poses),
       canonicalLigand: (_i: number, fallback: Ligand) => fallback,
+      canonicalPoses: (_i: number, poses: Pose[]) => poses,
     }),
   };
 });

@@ -40,7 +40,17 @@ interface CachedLigand {
   torsDiv: number;
   bonds: Array<{ a: number; b: number; r0: number }>;
   angles: Array<{ a: number; b: number; r0: number }>;
+  chirals: Array<{ i0: number; i1: number; i2: number; i3: number; sign: number }>;
 }
+
+const MIN_CHIRAL_VOL = 0.25;
+const chiralVol = (c: ArrayLike<number>, i0: number, i1: number, i2: number, i3: number): number => {
+  const ax = c[3 * i0], ay = c[3 * i0 + 1], az = c[3 * i0 + 2];
+  const ux = c[3 * i1] - ax, uy = c[3 * i1 + 1] - ay, uz = c[3 * i1 + 2] - az;
+  const vx = c[3 * i2] - ax, vy = c[3 * i2 + 1] - ay, vz = c[3 * i2 + 2] - az;
+  const wx = c[3 * i3] - ax, wy = c[3 * i3 + 1] - ay, wz = c[3 * i3 + 2] - az;
+  return (uy * vz - uz * vy) * wx + (uz * vx - ux * vz) * wy + (ux * vy - uy * vx) * wz;
+};
 
 const VALID_TYPE_RE = /^[A-Za-z_]{1,8}$/;
 const sanitizeName = (s: string) => s.replace(/[\x00-\x1f\x7f]+/g, ' ').trim().slice(0, 256);
@@ -50,6 +60,8 @@ export interface ResultVerifier {
   verify(i: number, unpacked: unknown): unpacked is VerifiedPayload;
   /** Returns the canonical locally-derived Ligand for index `i` when available, else a sanitized copy of the peer's Ligand. */
   canonicalLigand(i: number, fallback: Ligand): Ligand;
+  /** Overwrites pose affinities with the verifier's own locally rescored Vina affinities so peers cannot bias rankings within tolerance. */
+  canonicalPoses(i: number, poses: Pose[], engine?: Backend): Pose[];
 }
 
 export function createResultVerifier(
@@ -92,9 +104,23 @@ export function createResultVerifier(
       });
       const bonds: Array<{ a: number; b: number; r0: number }> = [];
       const angles: Array<{ a: number; b: number; r0: number }> = [];
+      const chirals: Array<{ i0: number; i1: number; i2: number; i3: number; sign: number }> = [];
+      const refCoords = new Float64Array(3 * n);
+      for (let a = 0; a < n; a++) {
+        refCoords[3 * a] = ligand.atoms[a].x;
+        refCoords[3 * a + 1] = ligand.atoms[a].y;
+        refCoords[3 * a + 2] = ligand.atoms[a].z;
+      }
       const angleSeen = new Set<number>();
       for (let a = 0; a < n; a++) {
         const nbrs = neighbors[a];
+        if (nbrs.length === 4) {
+          const v0 = chiralVol(refCoords, nbrs[0], nbrs[1], nbrs[2], nbrs[3]);
+          if (Math.abs(v0) >= MIN_CHIRAL_VOL) chirals.push({ i0: nbrs[0], i1: nbrs[1], i2: nbrs[2], i3: nbrs[3], sign: Math.sign(v0) });
+        } else if (nbrs.length === 3) {
+          const v0 = chiralVol(refCoords, a, nbrs[0], nbrs[1], nbrs[2]);
+          if (Math.abs(v0) >= MIN_CHIRAL_VOL) chirals.push({ i0: a, i1: nbrs[0], i2: nbrs[1], i3: nbrs[2], sign: Math.sign(v0) });
+        }
         for (const b of nbrs) {
           if (a < b) {
             const A = ligand.atoms[a], B = ligand.atoms[b];
@@ -115,7 +141,7 @@ export function createResultVerifier(
         }
       }
       const intra = buildIntraPairs(ligand, neighbors);
-      const cached: CachedLigand = { ligand: { ...ligand, name: sanitizeName(m.name || ligand.name) }, xs, intra, torsDiv: 1 + 0.05846 * numTors, bonds, angles };
+      const cached: CachedLigand = { ligand: { ...ligand, name: sanitizeName(m.name || ligand.name) }, xs, intra, torsDiv: 1 + 0.05846 * numTors, bonds, angles, chirals };
       ligCache.set(i, cached);
       return cached;
     } catch {
@@ -187,6 +213,10 @@ export function createResultVerifier(
           const dz = p.coords[3 * a + 2] - p.coords[3 * b + 2];
           if (Math.abs(Math.hypot(dx, dy, dz) - r0) > ANGLE_DIST_TOLERANCE) return false;
         }
+        for (const ch of expLig.chirals) {
+          const v = chiralVol(p.coords, ch.i0, ch.i1, ch.i2, ch.i3);
+          if (v * ch.sign <= 0) return false;
+        }
       }
 
       // Exact physical Vina energy check across both qvina LUT (Wasm/WebGL) and analytical (WebGPU) formulas
@@ -215,7 +245,28 @@ export function createResultVerifier(
         return true;
       };
 
-      return checkFormula(true, 1000) || checkFormula(true, Infinity) || checkFormula(false, Infinity);
+      return checkFormula(true, 1000) || checkFormula(false, 1000);
+    },
+
+    canonicalPoses(i: number, poses: Pose[], engine?: Backend): Pose[] {
+      const expLig = getLigand(i);
+      const recAtoms = getReceptor();
+      if (!expLig || !recAtoms || !poses.length) return poses;
+      const qvinaTable = engine !== 'webgpu';
+      const totals: number[] = [];
+      const intras: number[] = [];
+      for (const p of poses) {
+        const inter = directInter(recAtoms, expLig.xs, p.coords, qvinaTable);
+        const intra = intraEnergy(expLig.intra, p.coords, 1000, qvinaTable);
+        if (!Number.isFinite(inter) || !Number.isFinite(intra)) return poses;
+        intras.push(intra);
+        totals.push(inter + intra);
+      }
+      const bestIntra = intras[0];
+      return poses.map((p, k) => ({
+        ...p,
+        affinity: Math.round(((totals[k] - bestIntra) / expLig.torsDiv) * 1000) / 1000,
+      }));
     },
 
     canonicalLigand(i: number, fallback: Ligand): Ligand {

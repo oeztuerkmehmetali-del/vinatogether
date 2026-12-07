@@ -73,11 +73,11 @@ def log_track_timing(runs_dir: Path, track: str, started_utc: str, finished_utc:
 
 def main():
     ap = argparse.ArgumentParser(description="Orchestrate & track resumable 6-engine CASF-2016 benchmark campaigns.")
-    ap.add_argument("--prep-dir", type=Path, default=HERE / "inputs" / "prep")
-    ap.add_argument("--runs-dir", type=Path, default=HERE / "runs")
+    ap.add_argument("--prep-dir", type=Path, default=HERE.parent / "inputs" / "prep")
+    ap.add_argument("--runs-dir", type=Path, default=HERE.parent / "runs")
     ap.add_argument("--bin-dir", type=Path, help="Optional portable bin directory")
     ap.add_argument("--tracks", nargs="+",
-                    default=["rep57:pocket:8:1", "rep57:pocket:8:6", "rep57:blind:16:1", "rep57:blind:16:6"],
+                    default=["cognate:pocket:8:1", "cognate:blind:16:1", "rep57:pocket:8:6", "rep57:blind:16:6", "screening:pocket:8:1"],
                     help="Tracks as manifest:box:exh[:cpus_per_job]")
     ap.add_argument("--engines", nargs="+", default=SIX_ENGINES, help="Engines to run")
     ap.add_argument("--total-cores", type=int, default=6,

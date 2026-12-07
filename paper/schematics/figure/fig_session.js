@@ -121,7 +121,7 @@ export default function draw(F, L) {
   L.text(a, 273, 100.5, 'poses verified', { size: 5.2, color: MUTED, anchor: 'middle' });
   L.text(a, 273, 109, '(< 0.3 ms Vina)', { size: 5.1, color: MUTED, anchor: 'middle' });
   L.line(a, [247, 117], [299, 117], { stroke: '#C2E2D6', width: 0.6 });
-  L.text(a, 273, 126.5, '**Top-1 active:**', { size: 5.2, color: INK, anchor: 'middle' });
+  L.text(a, 273, 126.5, '**Top-1 hit:**', { size: 5.2, color: INK, anchor: 'middle' });
   L.text(a, 273, 135.5, 'CHEMBL354419', { size: 5.1, color: BLUE, anchor: 'middle' });
   L.text(a, 273, 146.5, 'Quick vs Std:', { size: 5.1, color: MUTED, anchor: 'middle' });
   L.text(a, 273, 155.5, '**ρ = 0.951**', { size: 5.7, color: INK, anchor: 'middle' });

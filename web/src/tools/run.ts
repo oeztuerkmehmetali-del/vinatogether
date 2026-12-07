@@ -28,9 +28,9 @@ export function toPdb(text: string, format: ReceptorFormat): string {
 const isH = (l: string) => /^(ATOM  |HETATM)/.test(l) && (l.slice(76, 78).trim() === 'H' || l.slice(76, 78).trim() === 'D');
 export const countH = (pdb: string) => pdb.split('\n').filter(isH).length;
 
-/** Adds hydrogens with Richardson-lab reduce (-BUILD: flips optimised) + PROPKA 3 empirical microenvironment pKa shifts. */
+/** Adds hydrogens with Richardson-lab reduce (-BUILD: flips optimised) + PROPKA 3-inspired empirical microenvironment pKa shifts. */
 export async function addHydrogensWithPka(text: string, format: ReceptorFormat, onProgress: Progress = none, ph = 7.4): Promise<{ pdb: string; pka: PkaReport }> {
-  onProgress(0, 'predicting receptor pKa (PROPKA3)');
+  onProgress(0, 'predicting receptor pKa');
   const cleanPdb = toPdb(text, format).split('\n').filter((l) => !isH(l)).join('\n');
   const pka = predictReceptorPka(cleanPdb, ph);
   onProgress(0.15, 'loading reduce');

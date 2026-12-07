@@ -74,6 +74,34 @@ describe('zero-trust pose verification & transport hardening', () => {
     expect(vNull.verify(0, good)).toBe(false);
     const vBadLig = createResultVerifier({ name: 'rec.pdbqt', format: 'pdbqt', text: REC_PDBQT }, [{ name: 'bad.sdf', format: 'sdf', text: 'invalid' }], BOX, 9);
     expect(vBadLig.verify(0, good)).toBe(false);
+
+    // Canonical rescoring overwrites peer-biased affinity (+0.45 kcal/mol within tolerance) with exact local Vina score
+    const biased = [{ ...good.poses[0], affinity: good.poses[0].affinity - 0.45 }];
+    expect(v.verify(0, { ...good, poses: biased })).toBe(true);
+    expect(v.canonicalPoses(0, biased, 'wasm-st')[0].affinity).toBeCloseTo(good.poses[0].affinity, 3);
+
+    // Chiral / pyramidal reflection (R <-> S mirror inversion preserving all 1-2 and 1-3 distances) must fail
+    const CHIRAL_PDBQT = [
+      'ROOT',
+      'ATOM      1  C0  LIG A   1       4.000   0.000   0.000  0.00  0.00    +0.000 C',
+      'ATOM      2  O1  LIG A   1       5.200   0.700   0.400  0.00  0.00    +0.000 OA',
+      'ATOM      3  N1  LIG A   1       3.100   0.950  -0.450  0.00  0.00    +0.000 NA',
+      'ATOM      4  C1  LIG A   1       3.700  -1.100  -0.950  0.00  0.00    +0.000 C',
+      'ENDROOT',
+      'TORSDOF 0',
+    ].join('\n');
+    const vc = createResultVerifier({ name: 'rec.pdbqt', format: 'pdbqt', text: REC_PDBQT }, [{ name: 'chiral.pdbqt', format: 'pdbqt', text: CHIRAL_PDBQT }], BOX, 9);
+    const cp = parseLigandPdbqt(CHIRAL_PDBQT, 'chiral');
+    const cxs = Uint8Array.from(cp.ligand.atoms, (a) => Math.max(0, XS_NAMES.indexOf(a.type as (typeof XS_NAMES)[number])));
+    const rec = receptorAtomsNear(parseReceptor(REC_PDBQT, 'pdbqt'), BOX);
+    const cintra = buildIntraPairs(cp.ligand, cp.neighbors);
+    const origC = new Float32Array([4.0, 0.0, 0.0, 5.2, 0.7, 0.4, 3.1, 0.95, -0.45, 3.7, -1.1, -0.95]);
+    // Mirror across z = 0 plane (negating z preserves all pairwise 1-2 and 1-3 distances but inverts stereocenter C0)
+    const mirrorC = new Float32Array([4.0, 0.0, -0.0, 5.2, 0.7, -0.4, 3.1, 0.95, 0.45, 3.7, -1.1, 0.95]);
+    const origAff = directInter(rec, cxs, origC, true);
+    const mirAff = directInter(rec, cxs, mirrorC, true) + intraEnergy(cintra, mirrorC, 1000, true) - intraEnergy(cintra, mirrorC, 1000, true);
+    expect(vc.verify(0, { engine: 'wasm-st', secs: 0.1, ligand: cp.ligand, poses: [{ affinity: origAff, rmsdLower: 0, rmsdUpper: 0, coords: origC }] })).toBe(true);
+    expect(vc.verify(0, { engine: 'wasm-st', secs: 0.1, ligand: cp.ligand, poses: [{ affinity: mirAff, rmsdLower: 0, rmsdUpper: 0, coords: mirrorC }] })).toBe(false);
   });
 
   it('sliding-window peerLimiter blocks boundary bursts and unpack() enforces total typed-array element cap', () => {

@@ -1,9 +1,8 @@
-dist/
+/dist/
 node_modules
 .vitest/
 wasm/build/
 tools/vendor/
-tools/build/*.wasm
 tools/build/obabel-obj/
 .env.local
 graphify-out/

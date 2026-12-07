@@ -1,7 +1,8 @@
 % Measured CASF-2016 benchmark numbers on nikon (Intel Core i7-14700K, homogeneous host,
 % 6 physical P-cores without SMT in Phase 1; 12 threads on the same 6 P-cores in Phase 2).
 % Engine build: scip-qvina perf-0.10 (wide-10), Meeko 0.8.0 (.mol2, 285/285 clean).
-% All 5 benchmark tracks (Phase 1 + Phase 2 = 101,574 dockings) completed cleanly.
+% All 5 benchmark tracks (Phase 1 + Phase 2 = 101,574 attempted dockings; 101,572 completed,
+% with 2 upstream 6-thread QuickVina-W segfaults noted in Extended Table E1).
 
 % --- Phase 1: Cognate Pocket (N = 285, exh = 8, 1 thread) ---
 \newcommand{\pockWallQV}{14.29}

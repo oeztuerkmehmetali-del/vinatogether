@@ -61,9 +61,7 @@ export function buildSession(
         : 'engines agree within a tolerance (fixed-pose score 0.05 kcal/mol, best affinity 0.5 kcal/mol), not bit-identically; WebAssembly single- and multi-threaded runs are byte-identical',
       searchVersion: s.version,
       quickShare: s.quickShare,
-      ...(s.wideMode ? { wideMode: true, wideNote: s.gpuShare && s.gpuShare > 0
-        ? 'Blind mode: CPU lane runs QuickVina-W (shared 3D spatial octree in WebAssembly); GPU lane runs high-parallelism Vina chains alongside it (each row names its engine)'
-        : 'Blind (QVina-W): shared 3D spatial octree history across chains in WebAssembly CPU; designed for wide/whole-protein search spaces' } : {}),
+      ...(s.wideMode ? { wideMode: true, wideNote: 'Blind (QVina-W): shared 3D spatial octree history across chains in WebAssembly CPU (GPU lane disabled in blind mode); designed for wide/whole-protein search spaces' } : {}),
       ...(s.spacing && s.spacing !== 0.375 ? { gridSpacing: s.spacing } : {}),
       quickNote: s.wideMode
         ? (s.quickShare === 0
@@ -77,7 +75,7 @@ export function buildSession(
       numModes: s.numModes,
       searchBox: { center: s.box.center, size: s.box.size, unit: 'Angstrom' },
       receptorPreparation: s.prepared
-        ? 'empirical PROPKA 3 pKa titration at pH 7.4 followed by reduce -BUILD (Apache-2.0, Wasm) with 35 added ion, cofactor, and PTM dictionaries for Asn/Gln/His flips and H-bond network optimisation'
+        ? 'PROPKA 3-inspired empirical residue pKa estimation at pH 7.4 followed by reduce -BUILD (Apache-2.0, Wasm) with 35 added ion, cofactor, and PTM dictionaries for Asn/Gln/His flips and H-bond network optimisation'
         : 'receptor used as uploaded (no preparation run)',
       ligandPreparation: s.prepared
         ? 'Open Babel (GPL-2.0, Wasm): largest fragment, hydrogens stripped then rule-based protonation for pH 7.4 (-p), 3D built (--gen3d, no conformer search) when the input had no 3D coordinates'

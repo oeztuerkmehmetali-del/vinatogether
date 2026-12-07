@@ -20,7 +20,10 @@ push() {
   esac
 }
 sync() {
-  if ! npm run build >"$LOG" 2>&1 || [ ! -s dist/index.html ]; then
+  # Clear local dev/Tailnet VITE_TURN_* overrides unless PROD_TURN=1 is explicitly set, so private .env.local credentials never leak into public bundles.
+  local turn_env=(VITE_TURN_URLS= VITE_TURN_USERNAME= VITE_TURN_CREDENTIAL=)
+  [ "${PROD_TURN:-0}" = "1" ] && turn_env=()
+  if ! env "${turn_env[@]}" npm run build >"$LOG" 2>&1 || [ ! -s dist/index.html ]; then
     echo "$(date +%T) build FAILED, nothing synced (see $LOG)"; return
   fi
   for h in ${SYNC_HOSTS:-home nikon bwcloud}; do

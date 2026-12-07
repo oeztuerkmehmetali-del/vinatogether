@@ -6,6 +6,7 @@ import { splitLigandFile } from '../tools/library';
 import { CORRECTIONS, correct, sizes } from './rerank';
 import { autoBox, boxHtml, gridSpacingForBox, keyClick, mountBox, MAX_SIZE, parseCoords, PHONE_AUTO_CAP, pocketBox, POCKETS_VISIBLE, WIDE_MAX_SIZE, type Pocket } from './box';
 import { PHONE_THREADS, type Box, type DockingClient, type DockOutcome, type MolInput } from './client';
+import { buildPosesPdbqt, buildPosesSdf, buildResultsCsv, type ExportRow } from './export';
 import { buildSession, type RunSettings } from './session';
 import { clearLast, decodeState, encodeState, loadLast, okPoses, pack, pendingRows, saveLast, settingsKey, sharedInputs, unpack, type RunState } from './resume';
 import { left as campaignLeft } from '../share/campaign';
@@ -20,7 +21,7 @@ import type { Viewer } from './viewer';
 import { cleanReceptor } from '../prep/clean';
 import qrcode from 'qrcode-generator';
 
-const RECEPTOR_FORMATS: Record<string, ReceptorFormat> = { pdb: 'pdb' };
+const RECEPTOR_FORMATS: Record<string, ReceptorFormat> = { pdb: 'pdb', pdbqt: 'pdbqt' };
 const LIGAND_FORMATS: Record<string, LigandFormat | 'pdbqt'> = { pdb: 'pdb', pdbqt: 'pdbqt', sdf: 'sdf', mol: 'sdf', mol2: 'mol2', smi: 'smi', smiles: 'smi', txt: 'smi', csv: 'smi', tsv: 'smi' };
 /** Two speed modes, independent of exhaustiveness and of Pocket vs. Whole-protein (QuickVina-W) route:
  *  normal = full search; quick = each chain stops once 20% of its own step budget passes without a new best pose (RESULT-CHANGING). */
@@ -53,12 +54,12 @@ const html = `
 <rect x="130" y="68" width="20" height="9" fill="#344a9a"/><rect x="150" y="68" width="20" height="9" fill="#e69f00"/><rect x="170" y="68" width="20" height="9" fill="#009e73"/><rect x="190" y="68" width="20" height="9" fill="#cc79a7"/>
 <text x="170" y="92" fill="#555" text-anchor="middle">ligands split, results pooled</text>
 </svg>
-<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 16px"><button id="gpubtn" class="tog" type="button" aria-pressed="true" title="Dock on the graphics card">GPU</button><button id="cpubtn" class="tog" type="button" aria-pressed="true" title="Dock on the processor. With GPU also on, both dock at the same time.">CPU</button><span id="qc" style="font-size:12px;color:#555">Compute: detecting…</span><button id="example" type="button" style="margin-left:auto;padding:4px 10px;font-size:12px;border-radius:999px;border-color:#cdd5df;color:var(--mute)" title="Load the completed trypsin (3PTB) 300-ligand ChEMBL/ZINC screen to inspect 3D poses, scores, and size corrections immediately.">Load example</button></div>
+<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 16px"><button id="gpubtn" class="tog" type="button" aria-pressed="true" title="Dock on the graphics card">GPU</button><button id="cpubtn" class="tog" type="button" aria-pressed="true" title="Dock on the processor. With GPU also on, both dock at the same time.">CPU</button><span id="qc" style="font-size:12px;color:#555">Compute: detecting…</span><button id="example" type="button" style="margin-left:auto;padding:4px 10px;font-size:12px;border-radius:999px;border-color:#cdd5df;color:var(--mute)" title="Load the completed trypsin (3PTB) 300-compound ChEMBL/ZINC screen to inspect 3D poses, scores, and size corrections immediately.">Load example</button></div>
 <div id="env" hidden></div>
 <div id="phone" style="font-size:12px;color:#555" hidden></div>
 <div id="resume" hidden></div>
 <fieldset><legend><b>1</b> Inputs</legend><p class="hint">Load a receptor (PDB) and ligands: a single molecule or a whole library (no size limit; docking runs in this browser, one ligand at a time). Library files: SDF (many records), MOL2, PDB or PDBQT with several models, SMILES lists (.smi .smiles .txt .csv .tsv, one <code>SMILES name</code> per line).</p>
-  <label>Receptor (pdb) <input id="rec" type="file" accept=".pdb"></label>
+  <label>Receptor (pdb / pdbqt) <input id="rec" type="file" accept=".pdb,.pdbqt"></label>
   <label>Ligand file(s) <input id="lig" type="file" multiple accept=".pdb,.pdbqt,.sdf,.mol,.mol2,.smi,.smiles,.txt,.csv,.tsv"></label>
   <label title="Upload any VinaTogether session file (.json) to inspect a completed run for peer review and reproducibility, or to continue an interrupted run.">Upload session file (.json) — peer review, reproducibility, or resume <input id="open" type="file" accept=".json"></label>
   <label>Ligands from SMILES: comma- or newline-separated, optional <code>SMILES&nbsp;name</code><br>
@@ -74,10 +75,11 @@ const html = `
   <label>modes <input id="modes" type="number" min="1" max="20" value="9"></label>
 </fieldset>
 <fieldset><legend><b>3</b> Prepare</legend><p class="hint">Adds hydrogens at pH 7.4 and builds 3D ligands. Unlocks after pocket detection.</p>
-<button id="prep" class="big primary" disabled title="Ligands: protonate at pH 7.4 (Dimorphite/MolScrub-extended Open Babel) and build 3D. Receptor: PROPKA 3 empirical pKa titration + reduce H-bond network flips.">Prepare (pH 7.4)</button>
+<button id="prep" class="big primary" disabled title="Ligands: protonate at pH 7.4 (Dimorphite/MolScrub-extended Open Babel) and build 3D. Receptor: PROPKA 3-inspired empirical pKa estimation + reduce H-bond network flips.">Prepare (pH 7.4)</button>
 <div id="prepout"></div></fieldset>
 <fieldset><legend><b>4</b> Run</legend><p class="hint">Saved in this browser after every ligand. You can close the page and continue later.</p>
 <div class="row"><button id="run" class="big primary" disabled>Run docking</button><button id="session" class="big" disabled title="Save the run to a file now, also while docking. Open it later, here or on another computer, to continue.">Save to file</button></div>
+<div class="row" style="margin-top:6px"><button id="expcsv" type="button" disabled title="Download ranked screening table (.csv) with box and parameter metadata">Export CSV</button><button id="expsdf" type="button" disabled title="Download top docked 3D poses (.sdf) for PyMOL, ChimeraX, RDKit, or DataWarrior">Poses (.sdf)</button><button id="exppdbqt" type="button" disabled title="Download docked 3D poses (.pdbqt) with Vina affinities">Poses (.pdbqt)</button></div>
 <div id="storenote" class="hint" role="status">Not saved yet</div>
 <div id="sharebox" class="grp" hidden><div class="tiny">Several computers</div><div class="row"><button id="share" type="button" disabled title="Other computers that open the link dock ligands of this run too. The browsers talk to each other directly; inputs and results pass through no server.">Add compute &amp; share</button>
 <input id="sharelink" readonly hidden size="44" aria-label="Link that joins this shared run"> <button id="leave" type="button" hidden title="Drop out of this shared run and start your own from the plain address. Nothing of the shared run is deleted for the others.">Leave shared run</button></div>
@@ -89,9 +91,11 @@ const html = `
 <details style="margin-top:8px;font-size:13px"><summary style="cursor:pointer;font-weight:550">What is size correction?</summary><p style="margin:6px 0">Docking scores get better with ligand size alone: more atoms make more contacts, so large ligands rank high even when they fit poorly. A size correction removes that trend, so ligands of different sizes can be compared. It only changes what the table shows; docked affinities and poses stay as they are.</p><ul id="corrlist" style="margin:4px 0;padding-left:18px"></ul></details></div>
 <div class="row" style="justify-content:flex-end;margin-top:10px"><button type="button" id="showlast" class="tog" aria-pressed="true" title="Always show the newest result">Show last</button><button type="button" id="pockvis2" class="tog" aria-pressed="true" title="Show or hide the search box and all pockets in the 3D view">Box</button><button type="button" id="stk2" class="tog" aria-pressed="true" title="Show the picked pocket's residues as sticks (off: cartoon only)">Sticks</button></div>
 <style>#results th[data-k]{cursor:pointer;user-select:none;white-space:nowrap}#results th[aria-sort=ascending]::after{content:" ▲"}#results th[aria-sort=descending]::after{content:" ▼"}</style>
+<div class="hint" style="margin:6px 0 2px">AutoDock Vina scores (kcal/mol) are empirical ranking estimates for non-covalent binding, not calibrated thermodynamic ΔG.</div>
 <div class="tw"><table id="results"><thead><tr><th>#</th><th data-k="ligand" title="Sort">ligand</th><th id="besth" data-k="best" title="Sort">best kcal/mol</th><th data-k="device" title="Sort">device</th><th data-k="time" title="Sort">time s</th><th data-k="source" title="Sort">source</th><th data-k="status" title="Sort">status</th><th data-k="smiles" title="Sort">SMILES</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="8" id="runtime" role="status" style="font-weight:550"></td></tr></tfoot></table></div>
-<div style="font-size:12px;color:#555">Ligand protonation and 3D: Open Babel with extended medicinal-chemistry pKa rules (GPL-2.0). Receptor: empirical PROPKA 3 residue pKa titration + reduce H-bond network optimization. <a href="./THIRD_PARTY_LICENSES.txt" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Licenses &amp; notices</a></div>
-<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:#555">Authors: Mehmet Ali Öztürk (<a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de" style="color:var(--accent)">mehmet.oeztuerk@biologie.uni-freiburg.de</a>, <a href="https://orcid.org/0000-0002-0840-1402" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">ORCID</a>) &amp; Simon J. Elsässer (<a href="https://orcid.org/0000-0001-8724-4849" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">ORCID</a>) — Institute for Biology &amp; CIBSS, University of Freiburg.</div>
+<div style="font-size:12px;color:#555">Ligand protonation and 3D: Open Babel with extended medicinal-chemistry pKa rules (GPL-2.0). Receptor: PROPKA 3-inspired empirical residue pKa estimation + reduce H-bond network optimization. <a href="./THIRD_PARTY_LICENSES.txt" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Licenses &amp; notices</a></div>
+<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:#555">Authors: Mehmet Ali Öztürk (<a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de" style="color:var(--accent)">mehmet.oeztuerk@biologie.uni-freiburg.de</a>, <a href="https://orcid.org/0000-0002-0840-1402" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">ORCID</a>) &amp; Simon J. Elsässer (<a href="https://orcid.org/0000-0001-8724-4849" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">ORCID</a>) — Institute for Biology &amp; CIBSS, University of Freiburg.
+<details style="margin-top:4px"><summary style="cursor:pointer;color:var(--accent)">Imprint &amp; Privacy (Impressum &amp; Datenschutz)</summary><p style="margin:4px 0"><b>Impressum (§ 5 DDG):</b> Academic research service operated by Dr. Mehmet Ali Öztürk &amp; Prof. Dr. Simon J. Elsässer, Institute for Biology, University of Freiburg, Schänzlestr. 1, 79104 Freiburg, Germany (<a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de" style="color:var(--accent)">mehmet.oeztuerk@biologie.uni-freiburg.de</a>).<br><b>Privacy (GDPR):</b> All structure preparation and molecular docking run locally inside your browser; receptor and ligand structures are never uploaded to our web server. Standard HTTPS static-file access logs are processed only for server security on bwCloud (University of Freiburg). Only when you explicitly click <i>Add compute &amp; share</i> or open a <code>#join=</code> link does your browser connect to public Nostr signaling relays and Cloudflare STUN to establish encrypted peer-to-peer WebRTC channels with other session participants, which necessarily exposes participating client IP addresses to signaling relays, STUN, and connected room peers.</p></details></div>
 `;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -162,19 +166,16 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     root.querySelectorAll<HTMLElement>('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === preset)));
     const wn = $('widenote');
     wn.hidden = !wideMode;
-    const gpuActive = effShare() > 0;
     wn.textContent = wideMode
-      ? (gpuActive
-        ? (preset === 'quick'
-          ? 'Whole-protein blind mode: CPU runs QuickVina-W and GPU runs parallel Vina alongside it (turn GPU off for pure QuickVina-W; Standard recommended for blind pose accuracy).'
-          : 'Whole-protein blind mode: CPU runs QuickVina-W and GPU runs parallel Vina alongside it (single ligand uses CPU QuickVina-W; turn GPU off for pure QuickVina-W).')
-        : (preset === 'quick'
-          ? 'Whole-protein blind mode (QuickVina-W on CPU): Quick is faster for ranking; switch to Standard for reliable blind pose accuracy.'
-          : 'Whole-protein blind mode: using QuickVina-W shared spatial octree on CPU.'))
+      ? (preset === 'quick'
+        ? 'Whole-protein blind mode (QuickVina-W shared 3D octree on CPU; GPU disabled): Quick is faster for triage; switch to Standard for reliable blind pose accuracy.'
+        : 'Whole-protein blind mode: using QuickVina-W shared 3D spatial octree on CPU (GPU disabled in blind mode).')
       : '';
     const off = (id: string, disabled: boolean) => { $<HTMLButtonElement>(id).disabled = disabled; };
-    off('gpubtn', busy || !gpuB); // read when a run starts: changing it mid-run would split one run's rows two ways
-    $('post').hidden = busy || !rows.some((r) => r.ligand && r.poses.length); // post-analysis: only on a finished run
+    off('gpubtn', busy || !gpuB || wideMode); // read when a run starts; disabled in Whole-protein blind mode where CPU runs QuickVina-W octree search
+    const hasDocked = rows.some((r) => r.ligand && r.poses.length);
+    for (const id of ['expcsv', 'expsdf', 'exppdbqt']) off(id, !hasDocked);
+    $('post').hidden = busy || !hasDocked; // post-analysis: only on a finished run
     off('prep', busy || !!room || !raw || !(pocketsDone || isBlind() || boxCtl.detectFailed()) || !jobs().length); // failed pocket detection or Whole-protein blind mode: no fpocket required
     $('prep').classList.toggle('done', prepared); // grey once prepared, so the step reads as finished
     off('run', busy || !prepared || !receptor || !ligands.length || !valid_);
@@ -352,7 +353,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
   const rawShare = () => (gpuWanted ? 50 : 0); // GPU on = ligands dealt half and half, an idle side takes over the other's
   const setOn = (share: number) => { gpuWanted = share > 0; };
   let gpuB: Backend | null = null, cpuB: Backend = 'wasm-st'; // what this browser offers per kind of hardware; the GPU one is null without a usable GPU
-  const effShare = () => (gpuB ? rawShare() : 0); // percent of the ligands that start on the GPU (in Blind mode: CPU runs QuickVina-W, GPU runs parallel Vina; 1 ligand always uses CPU)
+  const effShare = () => (gpuB && !wideMode ? rawShare() : 0); // percent of ligands starting on GPU; 0 in Whole-protein blind mode so all ligands use QuickVina-W CPU octree
   const cores = () => navigator.hardwareConcurrency || 1;
   /** CPU threads while the GPU works alongside: one core is left to drive the GPU; null = all of them. */
   const cpuThreads = () => (effShare() > 0 && effShare() < 100 && cpuB === 'wasm-mt' ? Math.max(1, cores() - 1) : null);
@@ -628,8 +629,8 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
       if (need > Math.min(...cur.size)) boxCtl.set({ center: cur.center, size: cur.size.map((s) => Math.max(s, need)) as [number, number, number] });
       prog.value = 1;
       const shiftNote = res.receptor.pkaShifted?.length
-        ? `PROPKA3 shifted ${res.receptor.pkaShifted.length} residue(s): ${res.receptor.pkaShifted.slice(0, 6).map((s) => `${s.residue}→${s.state}(${s.pka})`).join(', ')}`
-        : 'PROPKA3 pH 7.4 (no shifted residues)';
+        ? `empirical pKa shifted ${res.receptor.pkaShifted.length} residue(s): ${res.receptor.pkaShifted.slice(0, 6).map((s) => `${s.residue}→${s.state}(${s.pka})`).join(', ')}`
+        : 'empirical pKa pH 7.4 (no shifted residues)';
       prepLog(`${$('prepout').textContent}\nreceptor ${src.name}: ${res.receptor.added} H added (reduce + ${shiftNote}); ${ligands.length} of ${list.length} ligand(s) ready`);
       view(() => { viewer.showPrepared(receptor!, ligands, ligands.length - 1, boxCtl.get()); reStick(); });
     } catch (e) { prepLog(msg(e)); } finally { busy = false; renderRows(); refresh(); flushSave(); }
@@ -729,6 +730,46 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     show(); // newest result (follow) or the chosen rows
   });
 
+  const downloadText = (text: string, name: string, mime: string) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: mime }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  };
+  const exportRows = (): { list: ExportRow[]; corrId: string; stamp: string } => {
+    const s = lastRun ?? settings();
+    const corrId = busy ? 'N00' : ($<HTMLSelectElement>('corr').value || 'N00');
+    const docked = rows.filter((r) => r.ligand && r.poses.length);
+    const vals = new Map<Row, Array<number | null>>();
+    if (corrId !== 'N00' && docked.length) {
+      try {
+        const best = docked.map((r) => ({ affinity: r.poses[0].affinity, ...cachedSizes(r.ligand!) }));
+        const all = docked.flatMap((r) => r.poses.map((p) => ({ affinity: p.affinity, ...cachedSizes(r.ligand!) })));
+        const v = correct(corrId, all, best); let at = 0;
+        docked.forEach((r) => { vals.set(r, v.slice(at, at + r.poses.length)); at += r.poses.length; });
+      } catch { vals.clear(); }
+    }
+    const ordered = lastSorted.length ? lastSorted : rows;
+    const list: ExportRow[] = ordered.map((r) => {
+      const [device, source, status] = parts(r.status);
+      return { name: r.name, smiles: r.smiles, ligand: r.ligand, poses: r.poses, secs: r.secs, device, source, status, corrected: vals.get(r) };
+    });
+    return { list, corrId, stamp: s.startedAt.slice(0, 19).replace(/[:T]/g, '-') };
+  };
+  $('expcsv').addEventListener('click', () => {
+    const { list, corrId, stamp } = exportRows();
+    downloadText(buildResultsCsv(list, lastRun ?? settings(), corrId), `vinatogether-results-${stamp}.csv`, 'text/csv;charset=utf-8');
+  });
+  $('expsdf').addEventListener('click', () => {
+    const { list, stamp } = exportRows();
+    downloadText(buildPosesSdf(list, false), `vinatogether-poses-${stamp}.sdf`, 'chemical/x-mdl-sdfile');
+  });
+  $('exppdbqt').addEventListener('click', () => {
+    const { list, stamp } = exportRows();
+    downloadText(buildPosesPdbqt(list, true), `vinatogether-poses-${stamp}.pdbqt`, 'chemical/x-pdbqt');
+  });
+
   $('session').addEventListener('click', async () => {
     if (!snapshot()) return;
     const pick = (window as unknown as { showSaveFilePicker?: (o: unknown) => Promise<Handle> });
@@ -768,7 +809,9 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     const d = sh?.campaign?.done[i], row = rows.find((r) => r.mol === ligands[i]);
     if (!d || !row) return;
     const u = unpack(d.result) as SharedResult;
-    row.ligand = u.ligand ? (verifier ? verifier.canonicalLigand(i, u.ligand) : u.ligand) : null; row.poses = u.poses; row.shown = 0; row.secs = u.secs; row.lag = typeof u.lag === 'number' && Number.isFinite(u.lag) && u.lag >= 0 ? u.lag : null;
+    row.ligand = u.ligand ? (verifier ? verifier.canonicalLigand(i, u.ligand) : u.ligand) : null;
+    row.poses = verifier ? verifier.canonicalPoses(i, u.poses, u.engine as Backend) : u.poses;
+    row.shown = 0; row.secs = u.secs; row.lag = typeof u.lag === 'number' && Number.isFinite(u.lag) && u.lag >= 0 ? u.lag : null;
     const now = new Date().toISOString(); row.t1 ??= now; row.t0 ??= now; // shortcut: a peer's result carries no clock times, so arrival stands in; results carried over on join count from the join time
     row.status = `${u.engine}, ${u.poses.length} modes, ${d.peer === room?.me ? 'this computer' : `computer ${d.peer.slice(0, 6)}`}`;
     if (d.peer !== room?.me) sharedDocking.get(i)?.(); // another computer delivered it first: this computer's copy would only hold up the finish
