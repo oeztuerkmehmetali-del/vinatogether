@@ -35,7 +35,7 @@ const fmtPdbqtCoord = (c: number) => {
   return clamped.toFixed(3).padStart(8);
 };
 const fmtPdbqtCharge = (q: number) => {
-  const clamped = Math.max(-99.999, Math.min(99.999, Number.isFinite(q) ? q : 0));
+  const clamped = Math.max(-9.999, Math.min(99.999, Number.isFinite(q) ? q : 0));
   return clamped.toFixed(3).padStart(6);
 };
 
@@ -92,6 +92,9 @@ export function buildPosesPdbqt(rows: ExportRow[], allModes = false): string {
     const modes = allModes ? r.poses : [r.poses[0]];
     const cleanName = safeLine(r.name || lig.name || 'LIG', 64);
     modes.forEach((p, mIdx) => {
+      for (let c = 0; c < 3 * lig.atoms.length; c++) {
+        if (!Number.isFinite(p.coords[c]) || p.coords[c] < -999.999 || p.coords[c] > 9999.999) return;
+      }
       modelNo++;
       out.push(`MODEL ${modelNo}`);
       out.push(`REMARK Name = ${cleanName} (mode ${mIdx + 1})`);

@@ -20,6 +20,7 @@ write_files:
     content: |
       [nginx-limit-req]
       enabled = true
+      backend = auto
       port = http,https
       logpath = /var/log/nginx/*error.log
       maxretry = 10

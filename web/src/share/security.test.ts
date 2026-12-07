@@ -8,7 +8,7 @@ import { parseLigandPdbqt } from '../prep/pdbqt';
 import { pdbElement } from '../prep/protonate';
 import { prepareAll, setWorkerFactory, setWorkerTimeout } from '../tools/api';
 import { checkValence } from '../tools/run';
-import { buildPosesSdf, buildResultsCsv } from '../ui/export';
+import { buildPosesPdbqt, buildPosesSdf, buildResultsCsv } from '../ui/export';
 import { decodeState, encodeState, pack, unpack, type RunState } from '../ui/resume';
 import type { RunSettings } from '../ui/session';
 import { sanitizeMolText } from '../ui/molSanitize';
@@ -538,5 +538,45 @@ describe('security: 3Dmol SDF sanitizer, parser bounds, CSV formula injection & 
     }]);
     expect(sdf.split('\n')[0]).toBe('__evil');
     expect(sdf).not.toContain('\n> <3DMOL_STYLE>');
+
+    // 6. Round-3: forwarded peerId squatting blocked on live connected peers & evicted by authoritative direct transport
+    const livePeers = new Set(['peerHonestH', 'peerAttackerM']);
+    const victimSigner = await createRoomSigner();
+    victimSigner.bindSelf('peerVictimV', (pid) => livePeers.has(pid));
+    const squatterKey = await createRoomSigner('peerSquatKey');
+    const honestSigner = await createRoomSigner('peerHonestH');
+    // Attacker tries to squat connected peer 'peerHonestH' via forwarded gossip before H speaks -> blocked immediately!
+    const squatLive = await squatterKey.signDone('camp1', 0, 'peerHonestH', 'res');
+    expect(await victimSigner.verifyDone('peerAttackerM', 'camp1', { id: 'camp1', i: 0, peer: 'peerHonestH', ...squatLive, result: 'res' })).toBe(false);
+    // Even if 'peerLateL' was not yet connected when attacker squatted 'peerLateL', when 'peerLateL' connects and speaks directly (m.peer === from), its authoritative key evicts the squat!
+    const squatLate = await squatterKey.signDone('camp1', 0, 'peerLateL', 'res');
+    expect(await victimSigner.verifyDone('peerAttackerM', 'camp1', { id: 'camp1', i: 0, peer: 'peerLateL', ...squatLate, result: 'res' })).toBe(true);
+    livePeers.add('peerLateL');
+    const lateHonest = await honestSigner.signDone('camp1', 1, 'peerLateL', 'res');
+    expect(await victimSigner.verifyDone('peerLateL', 'camp1', { id: 'camp1', i: 1, peer: 'peerLateL', ...lateHonest, result: 'res' })).toBe(true);
+    // Once confirmed directly, attacker's squatterKey is permanently evicted for 'peerLateL'
+    const squatRetry = await squatterKey.signDone('camp1', 2, 'peerLateL', 'res');
+    expect(await victimSigner.verifyDone('peerAttackerM', 'camp1', { id: 'camp1', i: 2, peer: 'peerLateL', ...squatRetry, result: 'res' })).toBe(false);
+
+    // 7. Round-3: PDBQT fixed-column charge width (cols 71-76) & out-of-range pose skip
+    const extremeLig = structuredClone(parsedLig.ligand);
+    extremeLig.atoms[0].charge = -99.999;
+    extremeLig.atoms[0].ad = 'OA';
+    const pdbqt = buildPosesPdbqt([{
+      name: 'lig1',
+      smiles: 'CO',
+      ligand: extremeLig,
+      poses: [
+        { coords: Float32Array.from(p0.xyz.flat()), affinity: -7.1, rmsdLower: 0, rmsdUpper: 0 },
+        { coords: Float32Array.from(p0.xyz.flat().map((c) => c - 5000)), affinity: -6.5, rmsdLower: 1, rmsdUpper: 2 },
+      ],
+      secs: 1,
+      device: 'this computer',
+      source: 'CPU',
+      status: '2 modes',
+    }], true);
+    expect((pdbqt.match(/^MODEL /gm) ?? []).length).toBe(1); // out-of-range -5000 A pose skipped rather than flattened
+    const firstHet = pdbqt.split('\n').find((l) => l.startsWith('HETATM'))!;
+    expect(firstHet.slice(77, 79)).toBe('OA');
   });
 });

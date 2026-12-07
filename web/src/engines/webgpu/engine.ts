@@ -246,6 +246,7 @@ export class WebGPUEngine implements DockingEngine {
   async dock(req: DockRequest, onProgress?: (frac: number) => void): Promise<DockResult> {
     const device = this.dev();
     const t0 = performance.now();
+    if (req.receptor) this.receptor = normaliseReceptor(req.receptor);
     const t = buildLigandTables(req.ligand, req.grids);
     const wg = this.opts.workgroupSize ?? 64;
     const p = await this.getPipelines(t, wg);
@@ -306,7 +307,6 @@ export class WebGPUEngine implements DockingEngine {
       for (const b of [st.atoms, st.frames, st.pairs, state, out, paramsBuf]) b.destroy();
     }
 
-    if (req.receptor) this.receptor = normaliseReceptor(req.receptor);
     const poses = clusterPoses(raw, chains, t, req.numModes, this.receptor, this.opts.qvinaTable ?? true, 'WebGPU');
     return { backend: 'webgpu', poses, elapsedMs: performance.now() - t0 };
   }

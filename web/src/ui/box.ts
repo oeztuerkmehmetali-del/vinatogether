@@ -45,7 +45,7 @@ export function validateBox(b: Box, maxSize = MAX_SIZE): { errors: string[]; war
 /** Atom coordinates from PDB/PDBQT ATOM/HETATM fixed columns, else from an SDF/MOL V2000 block. Other formats: empty. */
 export function parseCoords(text: string): Array<[number, number, number]> {
   const out: Array<[number, number, number]> = [];
-  const lines = text.split('\n');
+  const lines = text.split(/\r\n|\r|\n/);
   for (const l of lines) {
     if (!l.startsWith('ATOM') && !l.startsWith('HETATM')) continue;
     const p: [number, number, number] = [+l.slice(30, 38), +l.slice(38, 46), +l.slice(46, 54)];

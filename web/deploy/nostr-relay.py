@@ -28,11 +28,7 @@ import websockets
 
 HOST = os.environ.get("RELAY_HOST", "127.0.0.1")
 PORT = int(os.environ.get("RELAY_PORT", "7777"))
-DEFAULT_ORIGINS = (
-    "https://vinatogether.192-52-42-129.sslip.io,"
-    "https://192-52-42-129.sslip.io,"
-    "https://tools.fr-03760a70.vm.2.fr.bwcloud-os-instance.de"
-)
+DEFAULT_ORIGINS = "https://vinatogether.192-52-42-129.sslip.io"
 ALLOWED_ORIGINS = frozenset(
     o.strip().rstrip("/").lower()
     for o in os.environ.get("RELAY_ALLOWED_ORIGINS", DEFAULT_ORIGINS).split(",")
@@ -50,7 +46,9 @@ MAX_TOPICS_PER_FILTER = 250
 MIN_TOPIC_LEN = 16
 MAX_FILTERS_PER_REQ = 4
 RATE_WINDOW_S = 10.0
-RATE_MAX_MSGS = 80
+RATE_MAX_MSGS = 60
+IP_RATE_MAX_MSGS = 120
+IP_RATE_MAX_EVENTS = 40
 CACHE_TTL_S = 90
 CACHE_MAX_ITEMS = 512
 CACHE_MAX_PER_IP = 32
@@ -60,8 +58,8 @@ IDLE_RECV_TIMEOUT_S = 180.0
 SEND_TIMEOUT_S = 2.0
 
 BOOT_SECRET = secrets.token_bytes(32)
-HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
-HEX128_RE = re.compile(r"^[0-9a-f]{128}$")
+HEX64_RE = re.compile(r"\A[0-9a-f]{64}\Z")
+HEX128_RE = re.compile(r"\A[0-9a-f]{128}\Z")
 
 # --- Pure-Python stdlib BIP-340 secp256k1 Schnorr verifier (~1.2 ms/event, zero native dependencies) ---
 _P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F
@@ -129,9 +127,12 @@ def verify_bip340_schnorr(pubkey_hex: str, msg_id_hex: str, sig_hex: str) -> boo
         return False
 
 
-def compute_nip01_id(pubkey: str, created_at: int, kind: int, tags: list[list[str]], content: str) -> str:
-    serialized = json.dumps([0, pubkey, created_at, kind, tags, content], separators=(",", ":"), ensure_ascii=False)
-    return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+def compute_nip01_id(pubkey: str, created_at: int, kind: int, tags: list[list[str]], content: str) -> str | None:
+    try:
+        serialized = json.dumps([0, pubkey, created_at, kind, tags, content], separators=(",", ":"), ensure_ascii=False)
+        return hashlib.sha256(serialized.encode("utf-8", "strict")).hexdigest()
+    except (UnicodeEncodeError, ValueError, TypeError):
+        return None
 
 
 def ip_rate_bucket(raw_ip: str) -> bytes:
@@ -204,6 +205,19 @@ class ClientState:
 
 clients: set[ClientState] = set()
 ip_counts: collections.Counter[bytes] = collections.Counter()
+ip_msg_times: dict[bytes, collections.deque[float]] = collections.defaultdict(collections.deque)
+ip_event_times: dict[bytes, collections.deque[float]] = collections.defaultdict(collections.deque)
+
+
+def allow_ip_window(store: dict[bytes, collections.deque[float]], bucket: bytes, now: float, cap: int) -> bool:
+    dq = store[bucket]
+    cutoff = now - RATE_WINDOW_S
+    while dq and dq[0] <= cutoff:
+        dq.popleft()
+    if len(dq) >= cap:
+        return False
+    dq.append(now)
+    return True
 # Key: (pubkey, topic) -> (expires_at, ip_bucket, kind, created_at, topic, event_dict)
 recent_cache: collections.OrderedDict[tuple[str, str], tuple[float, bytes, int, int, str, dict[str, Any]]] = (
     collections.OrderedDict()
@@ -276,11 +290,11 @@ def validate_event(ev: Any, now: float) -> tuple[dict[str, Any] | None, list[str
     created_at = ev.get("created_at")
     tags = ev.get("tags")
     content = ev.get("content")
-    if not (isinstance(ev_id, str) and HEX64_RE.match(ev_id)):
+    if not (isinstance(ev_id, str) and HEX64_RE.fullmatch(ev_id)):
         return None, [], "invalid: bad event id"
-    if not (isinstance(pubkey, str) and HEX64_RE.match(pubkey)):
+    if not (isinstance(pubkey, str) and HEX64_RE.fullmatch(pubkey)):
         return None, [], "invalid: bad pubkey"
-    if not (isinstance(sig, str) and HEX128_RE.match(sig)):
+    if not (isinstance(sig, str) and HEX128_RE.fullmatch(sig)):
         return None, [], "invalid: bad signature"
     if not (isinstance(kind, int) and not isinstance(kind, bool) and 20000 <= kind < 30000):
         return None, [], "blocked: ephemeral WebRTC signaling kinds 20000-29999 only"
@@ -368,7 +382,7 @@ async def handle_client(ws: Any) -> None:
             if not isinstance(raw, str) or len(raw) > MAX_FRAME_BYTES or not json_depth_ok(raw):
                 continue
             now = time.time()
-            if not state.allow_rate(now):
+            if not state.allow_rate(now) or not allow_ip_window(ip_msg_times, bucket, now, IP_RATE_MAX_MSGS):
                 await safe_send(ws, ["NOTICE", "rate-limited: slow down"])
                 continue
             try:
@@ -398,6 +412,10 @@ async def handle_client(ws: Any) -> None:
                 state.subs.pop(msg[1], None)
             elif mtype == "EVENT" and len(msg) == 2:
                 ev_id_hint = msg[1].get("id", "") if isinstance(msg[1], dict) and isinstance(msg[1].get("id"), str) else ""
+                if not allow_ip_window(ip_event_times, bucket, now, IP_RATE_MAX_EVENTS):
+                    if ev_id_hint:
+                        await safe_send(ws, ["OK", ev_id_hint[:64], False, "rate-limited: too many events"])
+                    continue
                 clean, topics, err = validate_event(msg[1], now)
                 if clean is None:
                     if ev_id_hint:
@@ -432,6 +450,8 @@ async def handle_client(ws: Any) -> None:
         ip_counts[bucket] -= 1
         if ip_counts[bucket] <= 0:
             ip_counts.pop(bucket, None)
+            ip_msg_times.pop(bucket, None)
+            ip_event_times.pop(bucket, None)
 
 
 async def main() -> None:

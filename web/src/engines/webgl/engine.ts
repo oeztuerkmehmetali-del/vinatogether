@@ -327,6 +327,7 @@ export class WebGLEngine implements DockingEngine {
     const baseChainsPerExh = this.opts.chainsPerExhaustiveness ?? 512;
     const chainsPerExh = this.opts.stepsPerChain !== undefined ? baseChainsPerExh : gpuChainsPerExh(baseChainsPerExh, req.quickShare);
     const chains = Math.max(1, req.exhaustiveness) * chainsPerExh;
+    if (req.receptor) this.receptor = normaliseReceptor(req.receptor);
     const texs = this.upload(gl, req.grids, t);
     const state = this.tex(gl, UNIT.state, gl.R32F, gl.RED, gl.FLOAT, ss, chains, null);
     // coords sampler must have a texture bound in every program even when unused
@@ -389,7 +390,6 @@ export class WebGLEngine implements DockingEngine {
     this.check(gl, 'dock finalize');
     } finally { gl.deleteBuffer(stateBuf); gl.deleteBuffer(resBuf); for (const x of texs) gl.deleteTexture(x); }
 
-    if (req.receptor) this.receptor = normaliseReceptor(req.receptor);
     const poses = clusterPosesLazy(
       chains, t, req.numModes,
       (c) => res[4 * c],

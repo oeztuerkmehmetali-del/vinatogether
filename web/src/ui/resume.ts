@@ -137,7 +137,7 @@ export const okPoses = (ligand: Ligand | null, poses: Pose[]): boolean => Array.
     && ligand.atoms.every((a) => !!a && typeof a.type === 'string' && VALID_XS_TYPE_RE.test(a.type)
       && (a.ad === undefined || (typeof a.ad === 'string' && VALID_AD_TYPE_RE.test(a.ad)))
       && [a.x, a.y, a.z].every((c) => typeof c === 'number' && Number.isFinite(c) && Math.abs(c) <= 100_000)
-      && typeof a.charge === 'number' && Number.isFinite(a.charge) && Math.abs(a.charge) <= 99.999)
+      && typeof a.charge === 'number' && Number.isFinite(a.charge) && a.charge >= -9.999 && a.charge <= 99.999)
     && poses.every((p) => p.coords.length === 3 * ligand.atoms.length)));
 
 const isMol = (m: unknown): m is MolInput =>

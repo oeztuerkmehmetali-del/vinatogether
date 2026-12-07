@@ -15,7 +15,7 @@ import { okPoses } from '../ui/resume';
 export const ALLOWED_ENGINES = new Set<Backend>(['webgpu', 'webgl', 'wasm-mt', 'wasm-st']);
 export const MAX_MODES_CAP = 20;
 export const MAX_SECS_CAP = 86_400;
-export const MAX_COORD_ABS = 9999.999;
+export const MAX_COORD_ABS = 100_000;
 /** Cross-backend tolerance (kcal/mol): covers f32 GPU vs f64 Wasm and qvina r^2 LUT vs analytical Vina (~0.07 kcal/mol typical). */
 export const SCORE_TOLERANCE_KCAL = 0.5;
 /** Covalent bond-length invariance tolerance (Angstrom): rigid-rotor Vina preserves all bond lengths up to f32 rounding. */

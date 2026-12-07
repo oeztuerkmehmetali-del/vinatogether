@@ -5,8 +5,8 @@
 # A 4 MB stack replaces the 64 KB default: gen3d's ring-fragment search overflows it (wasm "null function" trap).
 set -euo pipefail
 cd "$(dirname "$0")"
-source "${EMSDK:-$HOME/software/emsdk}/emsdk_env.sh" >/dev/null 2>&1
-R=vendor/openbabel
+command -v emcc >/dev/null 2>&1 || source "${EMSDK:-$HOME/software/emsdk}/emsdk_env.sh" >/dev/null 2>&1
+R="${OBABEL_SRC:-$([ -d vendor/openbabel ] && echo vendor/openbabel || echo openbabel)}"
 B=build/obabel-obj
 rm -rf $B && mkdir -p $B build
 

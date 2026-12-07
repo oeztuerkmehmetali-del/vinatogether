@@ -606,36 +606,35 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     if (replaceSaved()) {
       try {
         const decoded = decodeState(JSON.parse(await f.text()));
-        // Physically check any pre-existing docked poses when receptor and ligands are real parseable structures
-        const dockedIdxs: number[] = [];
+        // Physically verify all pre-existing docked poses via ResultVerifier and badge any unverified rows
         const molList: MolInput[] = [];
-        decoded.rows.forEach((r) => {
-          if (r.mol) {
-            if (r.poses.length && r.ligand) dockedIdxs.push(molList.length);
-            molList.push(r.mol);
-          }
-        });
+        for (const r of decoded.rows) if (r.mol) molList.push(r.mol);
         let unverified = 0;
-        if (dockedIdxs.length) {
+        const hasAnyPoses = decoded.rows.some((r) => r.poses.length > 0);
+        if (hasAnyPoses) {
           const checkBox = decoded.lastRun?.box ?? decoded.box;
           const checkModes = decoded.lastRun?.numModes ?? decoded.numModes;
           const v = createResultVerifier(decoded.receptor, molList, checkBox, checkModes);
-          const probe = parseCoords(decoded.receptor.text);
-          if (probe.length >= 3) {
-            let mAt = 0;
-            for (const r of decoded.rows) {
-              if (!r.mol) continue;
-              const idx = mAt++;
-              if (r.poses.length && r.ligand && parseCoords(r.mol.text).length >= 2) {
-                const payload = { engine: decoded.lastRun?.engine ?? 'wasm-st', secs: r.secs ?? 0, ligand: r.ligand, poses: r.poses };
-                if (v.verify(idx, payload)) r.poses = v.canonicalPoses(idx, r.poses);
-                else unverified++;
-              }
+          let mAt = 0;
+          for (const r of decoded.rows) {
+            const idx = r.mol ? mAt++ : -1;
+            if (!r.poses.length) continue;
+            if (idx < 0 || !r.ligand) {
+              unverified++;
+              if (!r.status.includes('[unverified]')) r.status = `${r.status} [unverified]`;
+              continue;
+            }
+            const payload = { engine: decoded.lastRun?.engine ?? 'wasm-st', secs: r.secs ?? 0, ligand: r.ligand, poses: r.poses };
+            if (v.verify(idx, payload)) {
+              r.poses = v.canonicalPoses(idx, r.poses);
+            } else {
+              unverified++;
+              if (!r.status.includes('[unverified]')) r.status = `${r.status} [unverified]`;
             }
           }
         }
         restore(decoded, `opened ${f.name}`);
-        if (unverified > 0) log(`${$('log').textContent} — warning: ${unverified} pose set(s) did not match local AutoDock Vina physics rescoring`);
+        if (unverified > 0) log(`${$('log').textContent} — warning: ${unverified} pose set(s) failed local AutoDock Vina physics verification ([unverified])`);
         autosave();
       } catch (e) { log(`cannot open session: ${msg(e)}`); }
     }
@@ -950,7 +949,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
       left: (p) => { sh?.peerLeft(p); peersLine(); },
       error: (t) => { if (!left && !t.endsWith('peer disconnected')) shareMsg(`network: ${t}`); }, // after leaving, a queued send fails; a send to a peer that just left ("Trystero: peer disconnected") fails too and `left` already handles that peer
     }, { acceptLargeInputs: () => n === null && !sh?.campaign });
-    signer.bindSelf(r.me);
+    signer.bindSelf(r.me, (pid) => r.peers().includes(pid));
     try {
       linkId = link.id;
       const lb = $<HTMLInputElement>('sharelink'); // also after a reload that rejoined the room by its address: Share is grey then (already sharing), the link is what it offers

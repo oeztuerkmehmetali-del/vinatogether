@@ -26,7 +26,7 @@ export interface SignedDoneLike {
 export interface RoomSigner {
   readonly author: string;
   readonly pub: string;
-  bindSelf(peerId: string): void;
+  bindSelf(peerId: string, isConnectedPeer?: (peerId: string) => boolean): void;
   signDone(campaignId: string, i: number, peer: string, result: unknown): Promise<DoneAuth>;
   verifyDone(from: string, campaignId: string, msg: SignedDoneLike): Promise<boolean>;
 }
@@ -93,13 +93,17 @@ export async function createRoomSigner(initialSelfPeerId?: string): Promise<Room
   const author = await authorFromRawPub(rawPub);
 
   let selfPeerId = initialSelfPeerId;
+  let checkConnectedPeer: ((peerId: string) => boolean) | undefined;
   const verifiedAuthors = new Map<string, { pub: string; key: CryptoKey; peer: string }>();
   const peerToAuthor = new Map<string, string>();
-  const bindSelf = (peerId: string) => {
+  const confirmedDirectPeers = new Set<string>();
+  const bindSelf = (peerId: string, isConnectedPeer?: (peerId: string) => boolean) => {
+    if (isConnectedPeer) checkConnectedPeer = isConnectedPeer;
     if (!isPeerId(peerId)) return;
     selfPeerId = peerId;
     verifiedAuthors.set(author, { pub, key: kp.publicKey, peer: peerId });
     peerToAuthor.set(peerId, author);
+    confirmedDirectPeers.add(peerId);
   };
   if (initialSelfPeerId) bindSelf(initialSelfPeerId);
   const directAuthorByFrom = new Map<string, string>();
@@ -123,16 +127,22 @@ export async function createRoomSigner(initialSelfPeerId?: string): Promise<Room
       if (selfPeerId && (from === selfPeerId || m.peer === selfPeerId)) return false;
       if (typeof m.pub !== 'string' || typeof m.sig !== 'string') return false;
       const sigBytes = fromBase64Url(m.sig);
-      if (!sigBytes || sigBytes.byteLength !== 64) return false;
+      if (!sigBytes || sigBytes.byteLength !== 64 || toBase64Url(sigBytes) !== m.sig) return false;
 
-      // Enforce strict 1-to-1 bijection between `m.peer` and `m.author` across the entire room
+      // Prevent third-party forwarded Squatting on live connected peers: an active direct peer speaks for itself first
+      const isDirect = m.peer === from;
+      if (!isDirect && !confirmedDirectPeers.has(m.peer) && checkConnectedPeer?.(m.peer)) return false;
+
+      // Enforce 1-to-1 bijection between `m.peer` and `m.author`, allowing an authoritative direct channel (`m.peer === from`)
+      // to evict an unconfirmed third-party forwarded squat on `from` before `from` has ever spoken directly.
       const boundAuthor = peerToAuthor.get(m.peer);
-      if (boundAuthor !== undefined && boundAuthor !== m.author) return false;
+      const evictUnconfirmedSquat = isDirect && !confirmedDirectPeers.has(from) && boundAuthor !== undefined && boundAuthor !== m.author;
+      if (boundAuthor !== undefined && boundAuthor !== m.author && !evictUnconfirmedSquat) return false;
       const existingAuthor = verifiedAuthors.get(m.author);
       if (existingAuthor && (existingAuthor.peer !== m.peer || existingAuthor.pub !== m.pub)) return false;
 
       // Fail-closed quotas: 1 direct author per sender `from`, bounded forwarded unseen authors per `from` & per room
-      if (m.peer === from) {
+      if (isDirect) {
         const pinned = directAuthorByFrom.get(from);
         if (pinned !== undefined) {
           if (pinned !== m.author) return false;
@@ -150,9 +160,9 @@ export async function createRoomSigner(initialSelfPeerId?: string): Promise<Room
 
       let cached = existingAuthor;
       if (!cached) {
-        if (verifiedAuthors.size >= MAX_ROOM_AUTHORS) return false;
+        if (verifiedAuthors.size >= MAX_ROOM_AUTHORS && !evictUnconfirmedSquat) return false;
         const pubBytes = fromBase64Url(m.pub);
-        if (!pubBytes || pubBytes.byteLength !== 65 || pubBytes[0] !== 0x04) return false;
+        if (!pubBytes || pubBytes.byteLength !== 65 || pubBytes[0] !== 0x04 || toBase64Url(pubBytes) !== m.pub) return false;
         if ((await authorFromRawPub(pubBytes)) !== m.author) return false;
         try {
           const copy = new Uint8Array(pubBytes.byteLength);
@@ -175,11 +185,18 @@ export async function createRoomSigner(initialSelfPeerId?: string): Promise<Room
       const ok = await crypto.subtle.verify(ECDSA_SIGN_PARAMS, cached.key, sigCopy, data as BufferSource).catch(() => false);
       if (!ok) return false;
 
+      if (evictUnconfirmedSquat && boundAuthor !== undefined) {
+        verifiedAuthors.delete(boundAuthor);
+        for (const set of forwardedByFrom.values()) set.delete(boundAuthor);
+      }
       if (!existingAuthor) {
         verifiedAuthors.set(m.author, cached);
         peerToAuthor.set(m.peer, m.author);
+      } else if (evictUnconfirmedSquat) {
+        peerToAuthor.set(m.peer, m.author);
       }
-      if (m.peer === from) {
+      if (isDirect) {
+        confirmedDirectPeers.add(from);
         directAuthorByFrom.set(from, m.author);
       } else if (!existingAuthor) {
         let intro = forwardedByFrom.get(from);
