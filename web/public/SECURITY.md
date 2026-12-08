@@ -31,12 +31,12 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 
 ### 2.1 Dedicated Browser Origin & Static Hosting
 - VinaTogether runs on its own dedicated HTTPS virtual host
-  (`https://vinatogether.192-52-42-129.sslip.io/vinatogether/`, or a campus-assigned FQDN
+  (`https://vinatogether.192-52-42-129.sslip.io/`, or a campus-assigned FQDN
   such as `vinatogether.biologie.uni-freiburg.de`).
 - Legacy URLs on shared lab servers return an immediate HTTP `301` redirect so no co-hosted
   application shares VinaTogether's browser origin (`RFC 6454`) or `IndexedDB` storage.
 - Nginx serves static assets (`GET`/`HEAD` only) and proxies one loopback WebSocket endpoint
-  (`/vinatogether/relay`). No server-side file uploads, databases, or CGI/PHP/Python web
+  (`/relay`). No server-side file uploads, databases, or CGI/PHP/Python web
   workers exist on the VinaTogether origin.
 
 ### 2.2 Fixed Physics Compute Only (Zero Code Exchange)
@@ -88,7 +88,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 
 ### 3.1 Zero-Retention Signaling & Ephemeral TLS-443 TURN Relays
 - **Signaling Relay (`web/deploy/nostr-relay.py`):** Binds exclusively to `127.0.0.1:7777` behind Nginx TLS termination, enforces HTTP `Origin` allowlisting, rejects wildcard `REQ` filters (requiring ephemeral kinds `20000–29999` and `#x` topics `≥ 16` chars), verifies **NIP-01 SHA-256 event IDs** and **BIP-340 secp256k1 Schnorr signatures** on every event, and enforces IPv6 `/64` HMAC-bucketed quotas under systemd `DynamicUser=yes`, `ProtectSystem=strict`, `NoNewPrivileges=yes`, and `MemoryMax=128M`, with disk logs disabled.
-- **Institutional TLS-on-443 TURN Relay (`coturn` + `/vinatogether/turn`):** Strict campus firewalls (`eduroam`) and mobile 4G/5G carrier NATs traverse NAT via a self-hosted `coturn` instance multiplexed on TCP port `443` (`turns:turn.<domain>:443?transport=tcp` via Nginx `stream` SNI + PROXY protocol). Short-lived 15-minute HMAC-SHA1 credentials are minted per join via same-origin `/vinatogether/turn` (zero static credentials in JS), with `no-tcp-relay`, `no-loopback-peers`, full RFC-1918 / `169.254.0.0/16` metadata / Docker-bridge / IPv6 ULA SSRF deny lists, and `log-file=/dev/null` (`no-stdout-log`).
+- **Institutional TLS-on-443 TURN Relay (`coturn` + `/turn`):** Strict campus firewalls (`eduroam`) and mobile 4G/5G carrier NATs traverse NAT via a self-hosted `coturn` instance multiplexed on TCP port `443` (`turns:turn.<domain>:443?transport=tcp` via Nginx `stream` SNI + PROXY protocol). Short-lived 15-minute HMAC-SHA1 credentials are minted per join via same-origin `/turn` (zero static credentials in JS), with `no-tcp-relay`, `no-loopback-peers`, full RFC-1918 / `169.254.0.0/16` metadata / Docker-bridge / IPv6 ULA SSRF deny lists, and `log-file=/dev/null` (`no-stdout-log`).
 
 ### 3.2 Transport, Firewall & Mandatory HTTP Headers
 - **TLS & Firewall:** HTTP/2 over TLS 1.2 / 1.3 (AEAD-only ECDHE/DHE GCM & CHACHA20-POLY1305,
@@ -151,7 +151,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 cd web
 npm ci
 npx vitest run   # Runs 247 unit, cryptographic, parser & Wasm security tests
-VITE_NOSTR_RELAYS="wss://vinatogether.uni-example.edu/vinatogether/relay" \
+VITE_NOSTR_RELAYS="wss://vinatogether.uni-example.edu/relay" \
 VITE_STUN_URLS="stun:stun.uni-example.edu:3478" \
 VITE_CSP_CONNECT_SRC="wss://vinatogether.uni-example.edu" \
 npm run build

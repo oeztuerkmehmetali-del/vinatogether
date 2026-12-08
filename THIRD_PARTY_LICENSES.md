@@ -29,7 +29,7 @@
 - **Modifications & Complete Corresponding Source (GPL-2.0 § 1 & § 3(a)/(b)):**
   - Patched pH model rules (restricting pyran/chromene ring oxygen and Cys/Tyr SMARTS patterns to terminal monovalent atoms `[OD1-0]` / `[SD1-0]` and adding Dimorphite-DL medicinal-chemistry ionization patterns): tracked in `web/tools/dict/phmodel.txt`.
   - Complete Emscripten compilation flags and restricted source list: `web/tools/build-obabel.sh`.
-  - **Direct Same-Server Source Download (GPL-2.0 § 3(a)):** Hosted directly alongside the web application at `./source/obabel-3.1.1-vinatogether-src.tar.gz` (`https://vinatogether.192-52-42-129.sslip.io/vinatogether/source/obabel-3.1.1-vinatogether-src.tar.gz`).
+  - **Direct Same-Server Source Download (GPL-2.0 § 3(a)):** Hosted directly alongside the web application at `./source/obabel-3.1.1-vinatogether-src.tar.gz` (`https://vinatogether.192-52-42-129.sslip.io/source/obabel-3.1.1-vinatogether-src.tar.gz`).
   - **Public Repository & Written Offer (GPL-2.0 § 3(b)):** Also available via Open Babel commit `cbd4db43` (`https://github.com/openbabel/openbabel/archive/cbd4db43f0bf42e57452f21fb9f0cd9f93e696dd.tar.gz`) combined with `web/tools/dict/phmodel.txt` and `web/tools/build-obabel.sh` in `https://github.com/oeztuerkmehmetali-del/vinatogether`, and provided on request to `mehmet.oeztuerk@biologie.uni-freiburg.de` for at least three years from distribution.
 
 ## 2. AutoDock Vina / QuickVina 2 / QuickVina-W / scip-qvina (`engine/`, `wd-*.wasm`) — Apache-2.0

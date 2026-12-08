@@ -2,7 +2,7 @@
 # Build once on this laptop (source of truth) and mirror it to every host that serves VinaTogether:
 #   home    ~/webdock               local preview mirror (serve_isolated.py :8097)
 #   nikon   /srv/webdock            workstation preview mirror (caddy :8097)
-#   bwcloud /srv/vinatogether/dist  production nginx, https://vinatogether.192-52-42-129.sslip.io/vinatogether/ (deploy/bwcloud-user-data.yaml)
+#   bwcloud /srv/vinatogether/dist  production nginx, https://vinatogether.192-52-42-129.sslip.io/ (deploy/bwcloud-user-data.yaml)
 # A failed or empty build copies nothing, so the sites keep the last good build; one host failing does not stop the others.
 # Usage: scripts/sync-all.sh [--watch]   (subset: SYNC_HOSTS="home bwcloud")
 set -uo pipefail

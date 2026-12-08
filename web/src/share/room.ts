@@ -23,7 +23,7 @@ export const MAX_INPUTS_WIRE_BYTES = 34 * 1024 * 1024;
 const ICE_URL_RE = /^(?:stuns?|turns?):[^\s]{1,500}$/i;
 const RELAY_URL_RE = /^(?:wss:\/\/[^\s]{1,500}|ws:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/[^\s]{0,400})?)$/i;
 const SAFE_ENDPOINT_RE = /^(?:https:\/\/|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$))/i;
-const FALLBACK_INSTITUTIONAL_RELAY = 'wss://vinatogether.192-52-42-129.sslip.io/vinatogether/relay';
+const FALLBACK_INSTITUTIONAL_RELAY = 'wss://vinatogether.192-52-42-129.sslip.io/relay';
 
 /** Explicit STUN list (defaults to Cloudflare STUN only; avoids Trystero's default Google STUN servers). */
 export const stunFromEnv = (env: Record<string, string | undefined>): RTCIceServer[] => {
