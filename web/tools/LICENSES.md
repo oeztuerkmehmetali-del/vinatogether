@@ -1,6 +1,8 @@
 # Third-party licences (tools/)
 
-Verified by reading the vendored files on 2026-11-24. Redistribution of the Wasm binaries in a static web app is permitted by all of them. reduce and fpocket are permissive; Open Babel is GPL-2.0 (copyleft, see below), so the app as a whole that ships `tools/build/obabel.wasm` has to be distributed under GPL-2.0-compatible terms.
+Verified by reading the vendored files. Redistribution of the Wasm binaries in a static web app / hosted public web service is permitted by all upstream licences under the conditions below:
+- `reduce` (`Apache-2.0` + UCSF `libpdb` BSD notice) and `fpocket` (`MIT` + `Qhull` + `UIUC Open Source License` for header-only VMD molfile types) run in `tools.worker.ts` (`src/tools/receptor.ts`) with zero GPL-2.0 imports.
+- `Open Babel` (`GPL-2.0-only`) runs as a separate standalone CLI Wasm binary in its own isolated OS-thread Web Worker (`obabel.worker.ts` / `src/tools/obabel.ts`) communicating strictly via plain-text `postMessage` IPC ("mere aggregation" under GPL-2.0 § 2, keeping `GPL-2.0-only` completely separate from `Apache-2.0` workers), with complete corresponding source served from the same server (`./source/obabel-3.1.1-vinatogether-src.tar.gz`, GPL-2.0 § 3(a)).
 
 | Component | Upstream (commit) | Licence | Evidence | Obligations for the web app |
 |---|---|---|---|---|

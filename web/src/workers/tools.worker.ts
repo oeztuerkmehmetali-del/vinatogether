@@ -1,12 +1,9 @@
-// Tools worker (CONTRACT.md section 2 shape). kinds:
-//   addHydrogens   {text, format:'pdb'|'pdbqt'}                 -> PDB text (string)
-//   detectPockets  {text, format, opts?:{padding}}               -> Pocket[]
-//   prepare        PrepRequest (src/tools/types.ts)              -> PrepResult
-// Progress = reply with payload {progress, stage}; errors = {ok:false, error}.
+// Receptor & pocket Web Worker (MIT + Apache-2.0 reduce + MIT/Qhull/UIUC fpocket).
+// Contains zero GPL-2.0 imports; Open Babel ligand preparation runs in its own isolated obabel.worker.ts process.
 /// <reference lib="webworker" />
 import type { WorkerReply, WorkerRequest } from '../core/types';
-import { addHydrogens, detectPockets, prepareAll } from '../tools/run';
-import type { DetectOptions, PrepRequest, ReceptorFormat } from '../tools/types';
+import { addHydrogens, detectPockets, prepareReceptor } from '../tools/receptor';
+import type { DetectOptions, ReceptorFormat } from '../tools/types';
 
 const post = (m: WorkerReply) => (self as DedicatedWorkerGlobalScope).postMessage(m);
 
@@ -20,8 +17,10 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
     } else if (kind === 'detectPockets') {
       const p = payload as { text: string; format: ReceptorFormat; opts?: DetectOptions };
       post({ id, ok: true, payload: await detectPockets(p.text, p.format, p.opts, progress) });
-    } else if (kind === 'prepare') post({ id, ok: true, payload: await prepareAll(payload as PrepRequest, progress) });
-    else throw new Error(`unknown kind ${kind}`);
+    } else if (kind === 'prepareReceptor') {
+      const p = payload as { receptor: { text: string; format: ReceptorFormat }; ph?: number };
+      post({ id, ok: true, payload: await prepareReceptor(p.receptor, progress, p.ph ?? 7.4) });
+    } else throw new Error(`unknown kind ${kind}`);
   } catch (err) {
     post({ id, ok: false, error: err instanceof Error ? err.message : String(err) });
   }

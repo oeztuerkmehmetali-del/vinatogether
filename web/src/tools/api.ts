@@ -1,11 +1,15 @@
-// Main-thread client for tools.worker.ts. All compute runs in the worker.
+// Main-thread IPC client for structure preparation.
+// Strict process & license isolation (GPL-2.0 § 2 mere aggregation):
+//   - Receptor/pockets (reduce [Apache-2.0], fpocket [MIT/Qhull/UIUC], propka [MIT]) run in tools.worker.ts.
+//   - Ligand 3D/pH preparation (Open Babel [GPL-2.0-only]) runs in a separate OS-thread obabel.worker.ts,
+//     communicating solely via serialized plain-text postMessage IPC.
 import type { WorkerReply } from '../core/types';
-import type { DetectOptions, Pocket, PrepRequest, PrepResult, ReceptorFormat } from './types';
+import type { DetectOptions, LigandPrep, Pocket, PrepRequest, PrepResult, ReceptorFormat } from './types';
 
 export type { DetectOptions, Pocket, PrepResult, ReceptorFormat };
 export type OnProgress = (frac: number, stage: string) => void;
 
-/** Open Babel/reduce instances are never freed inside a worker, so the worker is replaced after this many ligands. */
+/** Open Babel/reduce Wasm instances are recycled after this many ligands to bound linear memory. */
 export const RECYCLE_AFTER = 50;
 export const DEFAULT_WORKER_TIMEOUT_MS = 60_000;
 
@@ -14,16 +18,26 @@ export class WorkerTimeoutError extends Error {
 }
 
 interface Slot { w: Worker; used: number; busy: number; retired: boolean }
-let slot: Slot | null = null;
+interface Pool { slot: Slot | null; make: () => Worker }
+
+const defaultToolsMake = (): Worker => new Worker(new URL('../workers/tools.worker.ts', import.meta.url), { type: 'module' });
+const defaultObabelMake = (): Worker => new Worker(new URL('../workers/obabel.worker.ts', import.meta.url), { type: 'module' });
+
+const toolsPool: Pool = { slot: null, make: defaultToolsMake };
+const obabelPool: Pool = { slot: null, make: defaultObabelMake };
+let hasCustomSingleMock = false;
 let seq = 0;
 let workerTimeoutMs = DEFAULT_WORKER_TIMEOUT_MS;
-let make = (): Worker => new Worker(new URL('../workers/tools.worker.ts', import.meta.url), { type: 'module' });
 
-/** Test hook: replace the worker factory (null restores the real one) and drop the current worker. */
-export function setWorkerFactory(f: (() => Worker) | null): void {
-  slot?.w.terminate();
-  slot = null;
-  make = f ?? (() => new Worker(new URL('../workers/tools.worker.ts', import.meta.url), { type: 'module' }));
+/** Test hook: replace worker factories (null restores real isolated workers) and terminate active workers. */
+export function setWorkerFactory(obabelFactory: (() => Worker) | null, toolsFactory?: (() => Worker) | null): void {
+  toolsPool.slot?.w.terminate();
+  obabelPool.slot?.w.terminate();
+  toolsPool.slot = null;
+  obabelPool.slot = null;
+  hasCustomSingleMock = obabelFactory !== null && toolsFactory === undefined;
+  obabelPool.make = obabelFactory ?? defaultObabelMake;
+  toolsPool.make = toolsFactory ?? obabelFactory ?? defaultToolsMake;
 }
 
 /** Test hook: configure idle watchdog timeout (0 restores DEFAULT_WORKER_TIMEOUT_MS). */
@@ -31,10 +45,13 @@ export function setWorkerTimeout(ms: number): void {
   workerTimeoutMs = ms > 0 ? ms : DEFAULT_WORKER_TIMEOUT_MS;
 }
 
-/** `cost` = ligands this call prepares; a full worker is retired and ends once its in-flight calls finish. */
-function call<T>(kind: string, payload: unknown, onProgress?: OnProgress, cost = 0): Promise<T> {
-  if (slot && slot.used >= RECYCLE_AFTER) { slot.retired = true; if (!slot.busy) slot.w.terminate(); slot = null; }
-  const s = (slot ??= { w: make(), used: 0, busy: 0, retired: false });
+function callPool<T>(pool: Pool, kind: string, payload: unknown, onProgress?: OnProgress, cost = 0): Promise<T> {
+  if (pool.slot && pool.slot.used >= RECYCLE_AFTER) {
+    pool.slot.retired = true;
+    if (!pool.slot.busy) pool.slot.w.terminate();
+    pool.slot = null;
+  }
+  const s = (pool.slot ??= { w: pool.make(), used: 0, busy: 0, retired: false });
   const w = s.w, id = ++seq;
   s.used += cost; s.busy++;
   return new Promise<T>((resolve, reject) => {
@@ -52,7 +69,7 @@ function call<T>(kind: string, payload: unknown, onProgress?: OnProgress, cost =
       timer = setTimeout(() => {
         if (settled) return;
         s.retired = true;
-        if (slot === s) slot = null;
+        if (pool.slot === s) pool.slot = null;
         done();
         w.terminate();
         reject(new WorkerTimeoutError(`${kind} timed out after ${Math.max(1, Math.round(workerTimeoutMs / 1000))}s`));
@@ -70,10 +87,10 @@ function call<T>(kind: string, payload: unknown, onProgress?: OnProgress, cost =
     };
     const onErr = (e: ErrorEvent) => {
       s.retired = true;
-      if (slot === s) slot = null;
+      if (pool.slot === s) pool.slot = null;
       done();
       w.terminate();
-      reject(new Error(e.message || 'tools worker failed to load or crashed (see console)'));
+      reject(new Error(e.message || `${kind} worker failed to load or crashed (see console)`));
     };
     w.addEventListener('message', onMsg); w.addEventListener('error', onErr);
     armWatchdog();
@@ -81,43 +98,84 @@ function call<T>(kind: string, payload: unknown, onProgress?: OnProgress, cost =
   });
 }
 
-/** Adds hydrogens (reduce, Wasm). Returns PDB text. */
-export const addHydrogens = (text: string, format: ReceptorFormat, onProgress?: OnProgress) =>
-  call<string>('addHydrogens', { text, format }, onProgress);
+const isHLine = (l: string) => /^(ATOM  |HETATM)/.test(l) && (l.slice(76, 78).trim() === 'H' || l.slice(76, 78).trim() === 'D');
 
-/** Detects pockets (fpocket, Wasm), best first, each with a suggested docking box. */
+/** Adds hydrogens (reduce, Wasm in tools.worker.ts). Returns PDB text. */
+export const addHydrogens = (text: string, format: ReceptorFormat, onProgress?: OnProgress) =>
+  callPool<string>(toolsPool, 'addHydrogens', { text, format }, onProgress);
+
+/** Detects pockets (fpocket, Wasm in tools.worker.ts), best first, each with a suggested docking box. */
 export const detectPockets = (text: string, format: ReceptorFormat, opts?: DetectOptions, onProgress?: OnProgress) =>
-  call<Pocket[]>('detectPockets', { text, format, opts }, onProgress);
+  callPool<Pocket[]>(toolsPool, 'detectPockets', { text, format, opts }, onProgress);
 
 /**
- * Prepare (pH 7.4): receptor hydrogens (reduce) + every ligand protonated and in 3D (Open Babel).
- * Ligands go in batches of RECYCLE_AFTER, one worker each, so memory stays bounded for large libraries.
- * If a multi-ligand batch hangs on a pathological molecule, it isolates ligands individually so valid ones still succeed.
+ * Prepare (pH 7.4):
+ *   1. Receptor hydrogens + pKa shifts run in tools.worker.ts (reduce [Apache-2.0] + propka [MIT]).
+ *   2. Ligand 3D + pH protonation batches run in isolated obabel.worker.ts (Open Babel [GPL-2.0-only]),
+ *      recycled every RECYCLE_AFTER ligands with single-ligand watchdog isolation on hangs.
  */
 export async function prepareAll(req: PrepRequest, onProgress?: OnProgress): Promise<PrepResult> {
   const n = req.ligands.length;
   const rest = { ph: req.ph, phWindow: req.phWindow };
-  let out: PrepResult | undefined;
+
+  let receptor: PrepResult['receptor'] | undefined;
+  if (!hasCustomSingleMock) {
+    if (req.receptor.format === 'pdbqt') {
+      receptor = {
+        text: req.receptor.text,
+        format: 'pdbqt',
+        hydrogens: req.receptor.text.split('\n').filter(isHLine).length,
+        added: 0,
+      };
+    } else {
+      receptor = await callPool<PrepResult['receptor']>(
+        toolsPool, 'prepareReceptor', { receptor: req.receptor, ph: req.ph },
+        onProgress && ((f, st) => onProgress(f * 0.25, st)),
+      );
+    }
+  }
+
+  const allLigands: LigandPrep[] = [];
+  const unpackLigands = (res: LigandPrep[] | PrepResult): LigandPrep[] => {
+    if (Array.isArray(res)) return res;
+    if (!receptor && res.receptor) receptor = res.receptor;
+    return res.ligands;
+  };
+
   for (let i = 0; i === 0 || i < n; i += RECYCLE_AFTER) {
     const ligands = req.ligands.slice(i, i + RECYCLE_AFTER);
-    // later batches skip reduce: an empty pdbqt receptor passes through untouched
-    const receptor = out ? { text: '', format: 'pdbqt' as const } : req.receptor;
+    const recArg = i === 0 && hasCustomSingleMock ? req.receptor : { text: '', format: 'pdbqt' as const };
+    const baseFrac = receptor ? 0.25 : 0;
+    const spanFrac = 1 - baseFrac;
     try {
-      const part = await call<PrepResult>('prepare', { ...rest, receptor, ligands }, onProgress && ((f, st) => onProgress((i + f * ligands.length) / Math.max(n, 1), st)), ligands.length);
-      if (out) out.ligands.push(...part.ligands); else out = part;
+      const part = await callPool<LigandPrep[] | PrepResult>(
+        obabelPool, 'prepareLigands', { ...rest, receptor: recArg, ligands },
+        onProgress && ((f, st) => onProgress(baseFrac + spanFrac * ((i + f * ligands.length) / Math.max(n, 1)), st)),
+        ligands.length,
+      );
+      allLigands.push(...unpackLigands(part));
     } catch (err) {
       if (!(err instanceof WorkerTimeoutError) || ligands.length <= 1) throw err;
-      if (!out) out = await call<PrepResult>('prepare', { ...rest, receptor, ligands: [] }, undefined, 0);
+      if (!receptor && hasCustomSingleMock) {
+        const recOnly = await callPool<LigandPrep[] | PrepResult>(obabelPool, 'prepareLigands', { ...rest, receptor: req.receptor, ligands: [] }, undefined, 0);
+        unpackLigands(recOnly);
+      }
       for (const [k, job] of ligands.entries()) {
-        onProgress?.((i + k) / Math.max(n, 1), `isolating ligand ${i + k + 1} of ${n}: ${job.name}`);
+        onProgress?.(baseFrac + spanFrac * ((i + k) / Math.max(n, 1)), `isolating ligand ${i + k + 1} of ${n}: ${job.name}`);
         try {
-          const single = await call<PrepResult>('prepare', { ...rest, receptor: { text: '', format: 'pdbqt' }, ligands: [job] }, undefined, 1);
-          out.ligands.push(...single.ligands);
+          const single = await callPool<LigandPrep[] | PrepResult>(
+            obabelPool, 'prepareLigands', { ...rest, receptor: { text: '', format: 'pdbqt' }, ligands: [job] }, undefined, 1,
+          );
+          allLigands.push(...unpackLigands(single));
         } catch (e) {
-          out.ligands.push({ name: job.name, smiles: job.smiles, atoms: 0, hydrogens: 0, charge: 0, gen3d: false, ok: false, error: e instanceof Error ? e.message : String(e) });
+          allLigands.push({ name: job.name, smiles: job.smiles, atoms: 0, hydrogens: 0, charge: 0, gen3d: false, ok: false, error: e instanceof Error ? e.message : String(e) });
         }
       }
     }
   }
-  return out!;
+
+  return {
+    receptor: receptor ?? { text: req.receptor.text, format: req.receptor.format, hydrogens: 0, added: 0 },
+    ligands: allLigands,
+  };
 }

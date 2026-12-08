@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { prepareAll, RECYCLE_AFTER, setWorkerFactory } from './api';
 import type { LigandJob, LigandPrep, PrepRequest } from './types';
@@ -44,5 +45,41 @@ describe('tools worker recycling', () => {
     const [ra, rb, rc] = await Promise.all([a, b, c]);
     expect([ra.ligands.length, rb.ligands.length, rc.ligands.length]).toEqual([RECYCLE_AFTER, 1, 1]);
     expect(FakeWorker.made[0].terminated).toBe(true);
+  });
+  it('isolates GPL-2.0 Open Babel ligand jobs in obabel.worker.ts separate from Apache-2.0 receptor worker', async () => {
+    const recKinds: string[] = [], ligKinds: string[] = [];
+    class RecWorker {
+      private ls = new Set<Listener>();
+      addEventListener(t: string, l: Listener) { if (t === 'message') this.ls.add(l); }
+      removeEventListener(_t: string, l: Listener) { this.ls.delete(l); }
+      terminate() {}
+      postMessage(m: { id: number; kind: string; payload: { receptor: { text: string; format: string } } }) {
+        recKinds.push(m.kind);
+        setTimeout(() => this.ls.forEach((l) => l({ data: { id: m.id, ok: true, payload: { text: m.payload.receptor.text + '+H', format: 'pdb', hydrogens: 10, added: 10 } } })), 0);
+      }
+    }
+    class LigWorker {
+      private ls = new Set<Listener>();
+      addEventListener(t: string, l: Listener) { if (t === 'message') this.ls.add(l); }
+      removeEventListener(_t: string, l: Listener) { this.ls.delete(l); }
+      terminate() {}
+      postMessage(m: { id: number; kind: string; payload: { ligands: LigandJob[] } }) {
+        ligKinds.push(m.kind);
+        const ligands: LigandPrep[] = m.payload.ligands.map((j) => ({ name: j.name, smiles: j.smiles, ok: true, atoms: 5, hydrogens: 4, charge: 0, gen3d: true }));
+        setTimeout(() => this.ls.forEach((l) => l({ data: { id: m.id, ok: true, payload: ligands } })), 0);
+      }
+    }
+    setWorkerFactory(() => new LigWorker() as unknown as Worker, () => new RecWorker() as unknown as Worker);
+    const out = await prepareAll(req(3));
+    expect(recKinds).toEqual(['prepareReceptor']);
+    expect(ligKinds).toEqual(['prepareLigands']);
+    expect(out.receptor.text).toBe('R+H');
+    expect(out.ligands).toHaveLength(3);
+
+    // Static source-level guard: Apache-2.0 receptor worker must never import obabel, and GPL-2.0 obabel worker must never import reduce/fpocket/wd.
+    const recSrc = readFileSync(new URL('./receptor.ts', import.meta.url), 'utf8') + readFileSync(new URL('../workers/tools.worker.ts', import.meta.url), 'utf8');
+    const obSrc = readFileSync(new URL('./obabel.ts', import.meta.url), 'utf8') + readFileSync(new URL('../workers/obabel.worker.ts', import.meta.url), 'utf8');
+    expect(recSrc).not.toMatch(/obabel\.js|createObabel/);
+    expect(obSrc).not.toMatch(/reduce\.js|fpocket\.js|wd-st|wd-mt/);
   });
 });
