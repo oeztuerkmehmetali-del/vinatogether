@@ -109,9 +109,9 @@ const html = `
 <details class="legal"><summary>Software &amp; Open-Source Licenses</summary>
 <div class="legal-card">
 <ul class="legal-list">
-  <li><b>Your results are 100% yours:</b> Docked poses, scores, and exported files carry zero license restrictions for academic or commercial research.</li>
-  <li><b>VinaTogether is free &amp; open-source:</b> Released under <b>MIT</b> (web app &amp; GPU engines) and <b>Apache-2.0</b> (docking core), © 2026 M. A. Öztürk &amp; S. J. Elsässer.</li>
-  <li><b>Scientific tools inside your browser:</b> <code>fpocket</code> (pockets) · <code>PROPKA 3</code> rules + <code>reduce</code> (receptor pH 7.4) · <code>Open Babel</code> (ligand 3D &amp; pH 7.4) · <code>AutoDock Vina / QuickVina</code> (docking) · <code>3Dmol.js</code> (3D viewer).</li>
+  <li><b>Core licenses:</b> VinaTogether web/GPU code is <b>MIT</b> and its docking core (derived from <i>AutoDock Vina</i>, <i>QuickVina 2/W</i>, and <i>scip-qvina</i>; zero AutoDock 4 or MGLTools code) is <b>Apache-2.0</b>, © 2026 M. A. Öztürk &amp; S. J. Elsässer.</li>
+  <li><b>Bundled prep &amp; demo terms:</b> <code>Open Babel</code> (<code>obabel.wasm</code>) is <b>GPL-2.0-only</b> (copyleft applies if redistributing or embedding the bundle), <code>reduce</code> is <b>Apache-2.0 / UC Regents</b>, <code>fpocket</code> is <b>MIT / Qhull / UIUC VMD plugin headers</b>, and the built-in ChEMBL 300 demo set is <b>CC BY-SA 3.0</b>.</li>
+  <li><b>Research tool, no warranty:</b> Provided "AS IS" without warranty; commercial or redistributing users must verify upstream copyleft/data terms and third-party chemical or patent rights independently.</li>
 </ul>
 <div class="legal-more"><a href="./licenses.html" target="_blank" rel="noopener noreferrer">License guide, source download &amp; legal notices &rarr;</a></div>
 </div>

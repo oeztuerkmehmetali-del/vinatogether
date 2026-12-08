@@ -8,7 +8,7 @@ Institute for Biology & Center for Integrative Biological Signalling Studies (CI
 [![Live Web App](https://img.shields.io/badge/Live%20Web%20App-Open%20VinaTogether-004a99?style=for-the-badge)](https://vinatogether.192-52-42-129.sslip.io/vinatogether/)
 [![Paper PDF](https://img.shields.io/badge/Manuscript-Download%20PDF-1a7f4b?style=for-the-badge)](paper/VinaTogether_paper.pdf)
 [![Security Brief](https://img.shields.io/badge/Security%20%26%20GDPR-IT%20%2F%20CISO%20Brief-00346d?style=for-the-badge)](SECURITY.md)
-[![License](https://img.shields.io/badge/License-Apache--2.0%20%2F%20MIT-555555?style=for-the-badge)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT%20%2F%20Apache--2.0%20%28%2B%20Third--Party%29-555555?style=for-the-badge)](LICENSE)
 
 ---
 
@@ -175,9 +175,9 @@ All structure preparation and molecular docking run inside the browser's hardwar
 
 ## License
 
-- **Native C++ engine (`engine/`):** Apache-2.0 ([`engine/LICENSE`](engine/LICENSE))
-- **Browser app (`web/src/`), benchmarks, and paper scripts:** MIT ([`LICENSE`](LICENSE))
-- **Standalone third-party Wasm modules & datasets** (including Open Babel under GPL-2.0-only, `reduce` under Apache-2.0, and `fpocket` under MIT): see [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) for full notices, modifications, and source links.
+- **Native C++ & Wasm docking engine (`engine/`, `wd-*.wasm`):** Apache-2.0 ([`engine/LICENSE`](engine/LICENSE)), derived from AutoDock Vina, QuickVina 2, QuickVina-W, and `scip-qvina` (contains zero AutoDock 4 or Scripps MGLTools / AutoDockTools code).
+- **First-party browser app (`web/src/`), WebGPU/WebGL2 engines, clean-room TypeScript receptor pKa module, benchmarks, and paper scripts:** MIT ([`LICENSE`](LICENSE)).
+- **Bundled third-party standalone Wasm modules & datasets carry distinct upstream terms:** `Open Babel` (`obabel.wasm`) is **GPL-2.0-only** (strong copyleft applies if redistributing or embedding a bundle containing `obabel.wasm`), `reduce` is **Apache-2.0 + UC Regents notice**, `fpocket` is **MIT + Qhull + UIUC VMD plugin headers**, `3Dmol.js` is **BSD-3-Clause** (bundling MIT/Zlib sub-packages), and the built-in 300-compound ChEMBL demo set (`example-session.json`, `zinc300`) is **CC BY-SA 3.0** (ShareAlike). See [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) for complete notices, commercial/redistribution boundaries, and corresponding GPL-2.0 source downloads.
 
 ## Funding & Acknowledgements
 

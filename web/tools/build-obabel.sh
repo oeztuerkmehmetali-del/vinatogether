@@ -24,9 +24,9 @@ for f in $DATA; do test -f $R/data/$f || { echo "missing data file $f"; exit 1; 
 CORE="src/*.cpp src/math/spacegroup.cpp src/math/transform3d.cpp src/math/vector3.cpp src/math/matrix3x3.cpp src/stereo/*.cpp \
   src/ops/*.cpp src/forcefields/forcefieldmmff94.cpp src/forcefields/forcefielduff.cpp \
   src/formats/smilesformat.cpp src/formats/mdlformat.cpp src/formats/mol2format.cpp src/formats/pdbformat.cpp tools/obabel.cpp"
-# excluded: Eigen-only (conformersearch confsearch distgeom opalign math/align), RDKitConv, dlhandler_win32,
+# excluded: Eigen-only (conformersearch confsearch distgeom opalign math/align), RDKitConv, spectrophore, dlhandler_win32,
 # forcefieldmm2 (std::bond clash), other formats, descriptors, fingerprints, charge models
-SRC=$(cd $R && ls $CORE | grep -v 'conformer\|confsearch\|confab\|distgeom\|opalign\|RDKitConv\|dlhandler_win32\|op2d\|unique.cpp')
+SRC=$(cd $R && ls $CORE | grep -v 'conformer\|confsearch\|confab\|distgeom\|opalign\|RDKitConv\|spectrophore\|dlhandler_win32\|op2d\|unique.cpp')
 FLAGS="-O2 -w -std=c++11 -fexceptions -D'dbinary_function(a,b,c)='"
 # shellcheck disable=SC2086
 echo "$SRC" | xargs -P "$(nproc)" -I{} sh -c "emcc $FLAGS $INC -c $R/{} -o $B/\$(echo {} | md5sum | cut -c1-12).o || exit 255"

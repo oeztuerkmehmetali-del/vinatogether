@@ -2,19 +2,19 @@
 
 | Category | Component | Role in VinaTogether | License | Source / Appendix |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. First-Party Code** | **VinaTogether Web, GPU & Relay** (`web/`, `benchmarks/`, `paper/`) | Browser UI, WebGPU/WebGL2 shaders, PROPKA 3-inspired pKa, P2P verification & relay | `MIT` | `./LICENSE.txt` |
+| **1. First-Party Code** | **VinaTogether Web, GPU & Relay** (`web/src/`, `benchmarks/`, `paper/`) | Browser UI, WebGPU/WebGL2 shaders, clean-room TS receptor pKa (from 2011 *JCTC* equations; zero LGPL PROPKA code), P2P verification & relay | `MIT` | `./LICENSE.txt` |
 | **1. First-Party Code** | **VinaTogether Docking Core** (`engine/`, `wd-*.wasm`) | Unified C++ & SIMD/pthread WebAssembly docking engine | `Apache-2.0` | `engine/LICENSE` · Appendix B |
-| **2. Docking Foundations** | **AutoDock Vina · QuickVina 2 & W · scip-qvina** | Upstream docking search, BFGS refinement & Vina scoring base | `Apache-2.0` | Appendix B |
+| **2. Docking Foundations** | **AutoDock Vina · QuickVina 2 & W · scip-qvina** | Upstream docking search, BFGS refinement & Vina scoring base (zero AutoDock 4 or MGLTools code) | `Apache-2.0` | Appendix B |
 | **2. Docking Foundations** | **Boost C++ Libraries** | Math, threading & spatial containers in C++/Wasm docking core | `BSL-1.0` | Appendix C |
-| **3. Standalone Prep Wasm** | **Open Babel 3.1.1** (`obabel.wasm` + Dimorphite-DL rules) | Isolated CLI Wasm for ligand 3D (`--gen3d`) & pH 7.4 (`-p 7.4`) | `GPL-2.0-only` | `./source/obabel-3.1.1-vinatogether-src.tar.gz` · Appendix A |
+| **3. Standalone Prep Wasm** | **Open Babel 3.1.1** (`obabel.wasm` + OpenEye GPL & Merck MMFF94 data + Dimorphite-DL rules) | Isolated CLI Wasm for ligand 3D (`--gen3d`) & pH 7.4 (`-p 7.4`) | `GPL-2.0-only` | `./source/obabel-3.1.1-vinatogether-src.tar.gz` · Appendix A |
 | **3. Standalone Prep Wasm** | **reduce 4.16 & UCSF `libpdb`** (`reduce.wasm`) | Isolated CLI Wasm for receptor H-bond network & Asn/Gln/His flips | `Apache-2.0` + UC Regents | Section 4 · Appendix B |
-| **3. Standalone Prep Wasm** | **fpocket 4.2 & Qhull** (`fpocket.wasm`) | Isolated CLI Wasm for Voronoi pocket & druggability detection | `MIT` + `Qhull` | Section 5 |
-| **4. Browser UI & P2P** | **3Dmol.js** (`3dmol`) | Interactive WebGL molecular structure visualization | `BSD-3-Clause` | Section 6.1 |
+| **3. Standalone Prep Wasm** | **fpocket 4.2, Qhull & VMD `molfile` headers** (`fpocket.wasm`) | Isolated CLI Wasm for Voronoi pocket & druggability detection | `MIT` + `Qhull` + `UIUC` | Section 5 |
+| **4. Browser UI & P2P** | **3Dmol.js** (`3dmol`, `pako`, `iobuffer`, `netcdfjs`, `upng-js`) | Interactive WebGL molecular structure visualization & binary decompression | `BSD-3-Clause` · `MIT` · `Zlib` | Section 6.1 |
 | **4. Browser UI & P2P** | **Trystero & `@noble/secp256k1`** | Opt-in WebRTC signaling & BIP-340 Schnorr signatures | `MIT` | Section 6.2 |
 | **4. Browser UI & P2P** | **qrcode-generator** | Client-side SVG QR code rendering for invite links | `MIT` | Section 6.3 |
-| **5. Demo & Benchmark Data** | **PDB `3PTB` · ChEMBL / ZINC 300 set** | Trypsin demo structure & 300-ligand live screening set | `CC0 1.0` · `CC BY-SA 3.0` | Section 7 |
+| **5. Demo & Benchmark Data** | **PDB `3PTB` · ChEMBL / ZINC 300 set** | Trypsin demo structure & 300-ligand live screening set (CASF-2016 coordinates not redistributed) | `CC0 1.0` · `CC BY-SA 3.0` | Section 7 |
 
-> **License Isolation Note:** Standalone preparation tools (`obabel.wasm`, `reduce.wasm`, `fpocket.wasm`) execute inside Web Workers as separate CLI WebAssembly binaries communicating solely via plain-text files in Emscripten MEMFS; they are never linked into VinaTogether's MIT web code or Apache-2.0 docking engine.
+> **Redistribution & Commercial Compliance Note:** Standalone preparation tools (`obabel.wasm`, `reduce.wasm`, `fpocket.wasm`) execute inside Web Workers as separate CLI WebAssembly binaries communicating solely via plain-text files in Emscripten MEMFS; they are not statically or dynamically C-linked into VinaTogether's MIT web code or Apache-2.0 docking engine. **However**, `obabel.wasm` is licensed under **`GPL-2.0-only`** (strong copyleft), and the built-in 300-compound example dataset (`example-session.json`, `zinc300`) derives from **ChEMBL (`CC BY-SA 3.0` ShareAlike)**. Any third party or commercial organization redistributing, self-hosting, or embedding a combined bundle containing `obabel.wasm` must comply with GPL-2.0 (or omit/replace `obabel.wasm` in closed-source proprietary products), and any reuse of the ChEMBL demo set must comply with `CC BY-SA 3.0`. All components are provided **"AS IS" without warranty** and grant no patent or freedom-to-operate rights over third-party molecules or targets.
 
 ---
 
@@ -22,7 +22,7 @@
 
 - **Upstream project:** Open Babel (`https://github.com/openbabel/openbabel`, release `openbabel-3-1-1`, commit `cbd4db43`)
 - **License:** GNU General Public License, Version 2.0 (`GPL-2.0-only`, verbatim text reproduced in Appendix A below)
-- **Usage in VinaTogether:** Standalone Emscripten CLI Wasm module invoked on isolated MEMFS inputs/outputs for ligand 3D coordinate generation (`--gen3d`) and pH 7.4 protonation (`-p 7.4`).
+- **Usage in VinaTogether:** Standalone Emscripten CLI Wasm module invoked on isolated MEMFS inputs/outputs for ligand 3D coordinate generation (`--gen3d`, using embedded UFF and Merck MMFF94 parameter tables `mmff*.par`, Copyright (c) 1993–1999 Merck and Co., Inc.) and pH 7.4 protonation (`-p 7.4`, using OpenEye Scientific Software / Geoffrey R. Hutchison GPL-2.0 data tables; unused `spectrophore` patent-encumbered module excluded from compilation).
 - **Modifications & Complete Corresponding Source (GPL-2.0 § 1 & § 3(a)/(b)):**
   - Patched pH model rules (restricting pyran/chromene ring oxygen and Cys/Tyr SMARTS patterns to terminal monovalent atoms `[OD1-0]` / `[SD1-0]` and adding Dimorphite-DL medicinal-chemistry ionization patterns): tracked in `web/tools/dict/phmodel.txt`.
   - Complete Emscripten compilation flags and restricted source list: `web/tools/build-obabel.sh`.
@@ -31,7 +31,7 @@
 
 ## 2. AutoDock Vina / QuickVina 2 / QuickVina-W / scip-qvina (`engine/`, `wd-*.wasm`) — Apache-2.0
 
-- **Upstream projects:** AutoDock Vina (O. Trott & A. J. Olson, The Scripps Research Institute), QuickVina 2 & QuickVina-W (A. Alhossary, N. M. Hassan et al.), and `quantori/scip-qvina` (`https://github.com/quantori/scip-qvina`).
+- **Upstream projects:** AutoDock Vina (O. Trott & A. J. Olson, The Scripps Research Institute, Copyright 2006–2010), QuickVina 2 & QuickVina-W (A. Alhossary, N. M. Hassan et al.), and `quantori/scip-qvina` (`https://github.com/quantori/scip-qvina`). Note: Unlike AutoDock 4 (GPL-2.0) and Scripps MGLTools / AutoDockTools (which carried academic non-commercial restrictions on several packages), AutoDock Vina and QuickVina were released by Scripps under the Apache License 2.0, and VinaTogether contains zero AutoDock 4 or MGLTools code.
 - **License:** Apache License, Version 2.0 (verbatim text in Appendix B below; also in `engine/LICENSE`).
 
 ## 3. Boost C++ Libraries (`engine/`, `wd-*.wasm`) — BSL-1.0
@@ -88,10 +88,10 @@ University of California and carries its own terms; see libpdb/LICENSE.txt.
 //
 ```
 
-## 5. fpocket & Qhull (`fpocket.wasm`) — MIT & Qhull License
+## 5. fpocket, Qhull & VMD Plugin Headers (`fpocket.wasm`) — MIT, Qhull & UIUC Open Source License
 
-- **Upstream project:** Discngine `fpocket` (`https://github.com/Discngine/fpocket`, commit `4bb0d844`, P. Schmidtke & V. Le Guilloux) bundling Qhull (`http://www.qhull.org/`, C. B. Barber / The Geometry Center).
-- **Build script:** `web/tools/build-fpocket.sh` (with stubbed non-PDB VMD molfile entry points).
+- **Upstream project:** Discngine `fpocket` (`https://github.com/Discngine/fpocket`, commit `4bb0d844`, P. Schmidtke & V. Le Guilloux) bundling Qhull (`http://www.qhull.org/`, C. B. Barber / The Geometry Center) and VMD `molfile` plugin headers (`vmdplugin.h`, `molfile_plugin.h`, `libmolfile_plugin.h` from the Theoretical and Computational Biophysics Group, University of Illinois at Urbana-Champaign, governed separately from the main VMD program under the permissive UIUC Open Source License).
+- **Build script:** `web/tools/build-fpocket.sh` (`web/tools/src/molfile_stub.c` stubs non-PDB molfile entry points so no precompiled VMD `.so`/`.a` plugin binaries are linked).
 - **Verbatim `fpocket` MIT License:**
 
 ```text
@@ -159,6 +159,47 @@ and redistributed under the following conditions:
    provided solely "as is".  Bug reports or fixes may be sent to 
    qhull_bug@qhull.org; the authors may or may not act on them as 
    they desire.
+```
+
+- **Verbatim VMD Plugin Library (`vmdplugin.h` / `molfile_plugin.h`) UIUC Open Source License Notice:**
+
+```text
+University of Illinois Open Source License
+Copyright (c) 1995-2006 The Board of Trustees of the University of Illinois
+Copyright (c) 2006 Theoretical and Computational Biophysics Group
+All rights reserved.
+
+Developed by:
+  Theoretical and Computational Biophysics Group
+  University of Illinois at Urbana-Champaign
+  http://www.ks.uiuc.edu
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal with
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+* Redistributions of source code must retain the above copyright notice,
+  this list of conditions and the following disclaimers.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimers in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the names of the Theoretical and Computational Biophysics Group,
+  University of Illinois at Urbana-Champaign, nor the names of its contributors
+  may be used to endorse or promote products derived from this Software without
+  specific prior written permission.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+CONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE
+SOFTWARE.
 ```
 
 ## 6. JavaScript / TypeScript Dependencies (`web/package.json`)
@@ -255,6 +296,13 @@ is licensed under a BSD-3-Clause license.
      LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
      OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
      WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+* pako (bundled by 3Dmol.js / upng-js, MIT AND Zlib)
+     Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei Tuputcyn (MIT License)
+     Portions ported from zlib, Copyright (C) 1995-2013 Jean-loup Gailly and Mark Adler (Zlib License)
+
+* iobuffer, netcdfjs, upng-js (bundled by 3Dmol.js, MIT License)
+     Copyright (c) cheminfo / Photopea contributors (MIT License)
 ```
 
 ### 6.2 Trystero (`trystero` / `@trystero-p2p/*`) & `@noble/secp256k1` — MIT

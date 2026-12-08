@@ -19,16 +19,17 @@
     </nav>
 
     <header class="hero">
-      <h1>Using VinaTogether: Your Rights &amp; Scientific Credits</h1>
-      <p>Plain-language summary of how you can use VinaTogether, your docking results, and the scientific tools running inside your browser.</p>
+      <h1>VinaTogether: Software Licenses, Third-Party Bundles &amp; Scientific Credits</h1>
+      <p>Factual overview of open-source licenses, copyleft and dataset boundaries, and third-party scientific tools bundled in VinaTogether.</p>
     </header>
 
     <section class="card">
-      <h2>1. What You Can Do</h2>
+      <h2>1. Key Licensing Facts &amp; Commercial / Redistribution Boundaries</h2>
       <ul>
-        <li><strong>Your molecules &amp; results belong 100% to you:</strong> Everything runs locally in your browser. All docked 3D poses, binding scores, CSV tables, and session files you export carry <strong>zero license restrictions</strong> and may be used freely in publications, patents, teaching, or commercial R&amp;D.</li>
-        <li><strong>Free to run, modify &amp; self-host:</strong> VinaTogether is free open-source software (&copy; 2026 Mehmet Ali &Ouml;zt&uuml;rk &amp; Simon J. Els&auml;sser, University of Freiburg), released under the permissive <span class="badge">MIT</span> (web platform &amp; GPU engines) and <span class="badge">Apache-2.0</span> (docking core) licenses.</li>
-        <li><strong>How to cite in publications:</strong> Please cite the <a href="./VinaTogether_paper.pdf">VinaTogether paper</a> along with AutoDock Vina / QuickVina (Trott &amp; Olson 2010; Alhossary et al. 2015; Hassan et al. 2017) — and if you use in-browser structure preparation, fpocket (Le Guilloux et al. 2009), reduce (Word et al. 1999), and Open Babel (O'Boyle et al. 2011).</li>
+        <li><strong>AutoDock Vina core (Apache-2.0) — zero AutoDock 4 or MGLTools code:</strong> Unlike legacy AutoDock 4 (GPL-2.0) and Scripps MGLTools / AutoDockTools (which carried non-commercial academic clauses on several packages), <strong>AutoDock Vina</strong>, <strong>QuickVina 2</strong>, <strong>QuickVina-W</strong>, and <strong>scip-qvina</strong> were released under the permissive <span class="badge">Apache-2.0</span> license. VinaTogether's docking core (<span class="badge">Apache-2.0</span>) and first-party web/GPU platform (<span class="badge">MIT</span>, including our clean-room TypeScript implementation of the published 2011 PROPKA 3 equations) contain <strong>zero</strong> AutoDock 4, MGLTools, or LGPL PROPKA code.</li>
+        <li><strong>Strong copyleft in bundled ligand preparation (Open Babel — <span class="badge">GPL-2.0-only</span>):</strong> Running VinaTogether in your browser does not transfer software copyright onto molecules you upload. <strong>However</strong>, the bundled standalone ligand-preparation binary <code>obabel.wasm</code> (Open Babel 3.1.1, including OpenEye GPL-2.0 data and Merck MMFF94 parameter tables) is licensed under <strong>GPL-2.0-only</strong>. Any party or commercial organization that <strong>redistributes, self-hosts, or embeds</strong> a combined bundle containing <code>obabel.wasm</code> must comply with GPL-2.0 (provide complete corresponding source and never embed <code>obabel.wasm</code> inside closed-source proprietary distributions; commercial products needing non-copyleft embedding must omit or replace <code>obabel.wasm</code>).</li>
+        <li><strong>Demo data (<span class="badge">CC BY-SA 3.0</span>) &amp; "AS IS" no-warranty notice:</strong> The built-in 300-compound example session derives from <strong>ChEMBL</strong> under <span class="badge">CC BY-SA 3.0</span> (Attribution-ShareAlike), and CASF-2016 / PDBbind raw coordinates are not redistributed here. VinaTogether is provided by an academic research group <strong>"AS IS" without warranty of any kind</strong>; it does not provide legal advice or grant patent or freedom-to-operate rights over third-party chemical structures, targets, or methods.</li>
+        <li><strong>How to cite in publications:</strong> Please cite the <a href="./VinaTogether_paper.pdf">VinaTogether paper</a> along with AutoDock Vina / QuickVina (Trott &amp; Olson 2010; Alhossary et al. 2015; Hassan et al. 2017) — and when using in-browser preparation, fpocket (Le Guilloux et al. 2009), PROPKA 3 equations (Olsson et al. 2011; S&oslash;ndergaard et al. 2011), reduce (Word et al. 1999), and Open Babel (O'Boyle et al. 2011).</li>
       </ul>
     </section>
 
@@ -64,27 +65,27 @@
     </section>
 
     <section class="card">
-      <h2>3. Technical Compliance &amp; Legal Notices (for IT &amp; Software Redistribution)</h2>
-      <p>If you only <em>use</em> VinaTogether to dock molecules, you do not need anything below. If you redistribute or self-host VinaTogether binaries on your own server, expand the drawers below for the complete dependency inventory, corresponding source download, and verbatim licenses.</p>
+      <h2>3. Technical Compliance &amp; Legal Notices (for IT, Commercial Review &amp; Redistribution)</h2>
+      <p>Expand the drawers below for the complete dependency and dataset license inventory, GPL-2.0 corresponding source download for <code>obabel.wasm</code>, and verbatim upstream license texts and copyright notices.</p>
 
       <details class="lic-drawer">
         <summary>Complete Dependency &amp; License Inventory (All Bundled Libraries &amp; Demo Data)</summary>
         <div class="callout">
-          <strong>License Isolation:</strong> Standalone preparation tools (<code>obabel.wasm</code>, <code>reduce.wasm</code>, <code>fpocket.wasm</code>) run in Web Workers as separate CLI WebAssembly binaries over plain-text virtual files and are never linked into the MIT web code or Apache-2.0 docking engine. University of Freiburg logos denote institutional affiliation and are not licensed as trademarks.
+          <strong>Process Isolation &amp; Copyleft Scope:</strong> Standalone preparation tools (<code>obabel.wasm</code>, <code>reduce.wasm</code>, <code>fpocket.wasm</code>) run in Web Workers as separate CLI WebAssembly binaries over plain-text virtual files and are not C-linked into the MIT web code or Apache-2.0 docking engine. However, redistributing or embedding a bundle that includes <code>obabel.wasm</code> remains subject to <strong>GPL-2.0-only</strong>, and reusing the ChEMBL 300 demo dataset remains subject to <strong>CC BY-SA 3.0</strong>. University of Freiburg logos denote institutional affiliation and are not licensed as trademarks.
         </div>
         <table>
           <thead>
             <tr><th>Component</th><th>Category</th><th>License</th><th>Source / Download</th></tr>
           </thead>
           <tbody>
-            <tr><td><strong>VinaTogether Web, GPU &amp; Relays</strong></td><td>First-party platform</td><td><span class="badge">MIT</span></td><td><a href="./LICENSE.txt"><code>LICENSE.txt</code></a></td></tr>
-            <tr><td><strong>VinaTogether C++ / Wasm Core</strong></td><td>First-party docking core</td><td><span class="badge">Apache-2.0</span></td><td>Based on AutoDock Vina / QuickVina / scip-qvina</td></tr>
+            <tr><td><strong>VinaTogether Web, GPU, Clean-Room TS pKa &amp; Relays</strong></td><td>First-party platform</td><td><span class="badge">MIT</span></td><td><a href="./LICENSE.txt"><code>LICENSE.txt</code></a></td></tr>
+            <tr><td><strong>VinaTogether C++ / Wasm Core</strong></td><td>First-party docking core</td><td><span class="badge">Apache-2.0</span></td><td>AutoDock Vina / QuickVina / scip-qvina (no AutoDock 4 / MGLTools)</td></tr>
             <tr><td><strong>Boost C++ Libraries</strong></td><td>Docking core math/threads</td><td><span class="badge">BSL-1.0</span></td><td><a href="https://www.boost.org/" target="_blank" rel="noopener noreferrer">boost.org</a></td></tr>
-            <tr><td><strong>Open Babel 3.1.1</strong> (<code>obabel.wasm</code>)</td><td>Standalone CLI prep Wasm</td><td><span class="badge">GPL-2.0-only</span></td><td><a href="./source/obabel-3.1.1-vinatogether-src.tar.gz"><strong>Download Corresponding Source (.tar.gz)</strong></a></td></tr>
+            <tr><td><strong>Open Babel 3.1.1</strong> (<code>obabel.wasm</code>, OpenEye &amp; Merck MMFF94 data)</td><td>Standalone CLI prep Wasm</td><td><span class="badge">GPL-2.0-only</span></td><td><a href="./source/obabel-3.1.1-vinatogether-src.tar.gz"><strong>Download Corresponding Source (.tar.gz)</strong></a></td></tr>
             <tr><td><strong>reduce 4.16 &amp; UCSF libpdb</strong> (<code>reduce.wasm</code>)</td><td>Standalone CLI prep Wasm</td><td><span class="badge">Apache-2.0</span> · <span class="badge">UC Regents</span></td><td><a href="https://github.com/rlabduke/reduce" target="_blank" rel="noopener noreferrer">rlabduke/reduce</a></td></tr>
-            <tr><td><strong>fpocket 4.2 &amp; Qhull</strong> (<code>fpocket.wasm</code>)</td><td>Standalone CLI prep Wasm</td><td><span class="badge">MIT</span> · <span class="badge">Qhull</span></td><td><a href="https://github.com/Discngine/fpocket" target="_blank" rel="noopener noreferrer">Discngine/fpocket</a></td></tr>
-            <tr><td><strong>3Dmol.js · Trystero · @noble · qrcode</strong></td><td>Browser UI &amp; WebRTC libs</td><td><span class="badge">BSD-3-Clause</span> · <span class="badge">MIT</span></td><td><a href="./THIRD_PARTY_LICENSES.txt"><code>THIRD_PARTY_LICENSES.txt</code></a></td></tr>
-            <tr><td><strong>PDB 3PTB · ChEMBL/ZINC 300 Demo</strong></td><td>Built-in example data</td><td><span class="badge">CC0 1.0</span> · <span class="badge">CC BY-SA 3.0</span></td><td>RCSB PDB &amp; ChEMBL</td></tr>
+            <tr><td><strong>fpocket 4.2, Qhull &amp; VMD molfile headers</strong> (<code>fpocket.wasm</code>)</td><td>Standalone CLI prep Wasm</td><td><span class="badge">MIT</span> · <span class="badge">Qhull</span> · <span class="badge">UIUC</span></td><td><a href="https://github.com/Discngine/fpocket" target="_blank" rel="noopener noreferrer">Discngine/fpocket</a></td></tr>
+            <tr><td><strong>3Dmol.js (+ pako/sub-libs) · Trystero · @noble · qrcode</strong></td><td>Browser UI &amp; WebRTC libs</td><td><span class="badge">BSD-3-Clause</span> · <span class="badge">MIT</span> · <span class="badge">Zlib</span></td><td><a href="./THIRD_PARTY_LICENSES.txt"><code>THIRD_PARTY_LICENSES.txt</code></a></td></tr>
+            <tr><td><strong>PDB 3PTB · ChEMBL/ZINC 300 Demo</strong></td><td>Built-in example data</td><td><span class="badge">CC0 1.0</span> · <span class="badge">CC BY-SA 3.0</span></td><td>RCSB PDB &amp; ChEMBL (ShareAlike)</td></tr>
           </tbody>
         </table>
       </details>
@@ -98,17 +99,26 @@ VinaTogether is composed of modular components distributed under the following o
 
 1. Native C++ Docking Engine (`engine/` and compiled `wd-st.wasm` / `wd-mt.wasm`)
    Licensed under the Apache License, Version 2.0 (see `engine/LICENSE`),
-   derived from AutoDock Vina, QuickVina 2, QuickVina-W, and scip-qvina.
+   derived from AutoDock Vina, QuickVina 2, QuickVina-W, and scip-qvina
+   (contains zero code from AutoDock 4 or Scripps MGLTools / AutoDockTools).
 
-2. Browser Application, WebGPU/WebGL2 Backends, and Benchmark/Paper Scripts (`web/src/`, `benchmarks/`, `paper/`)
-   Licensed under the MIT License (full text below).
+2. First-Party Browser Application, WebGPU/WebGL2 Backends, and Scripts (`web/src/`, `benchmarks/`, `paper/`)
+   Licensed under the MIT License (full text below). Includes our clean-room
+   TypeScript empirical receptor pKa module (`web/src/prep/propka.ts`) implementing
+   the published 2011 JCTC equations (contains zero LGPL-2.1 PROPKA code).
 
-3. Standalone Third-Party WebAssembly Modules &amp; External Datasets
-   Third-party tools invoked as separate standalone WebAssembly CLI modules
-   (including Open Babel under GPL-2.0-only, reduce under Apache-2.0, and
-   fpocket/Qhull under MIT/Qhull) and benchmark datasets retain their respective
-   upstream licenses. See `THIRD_PARTY_LICENSES.md` for complete notices,
-   modifications, and corresponding source links.
+3. Bundled Third-Party WebAssembly Modules &amp; External Datasets
+   Third-party tools shipped as separate standalone WebAssembly CLI binaries
+   and bundled demo datasets retain their respective upstream licenses and
+   redistribution obligations:
+   - Open Babel 3.1.1 (`obabel.wasm`, incl. OpenEye GPL-2.0 &amp; Merck MMFF94 data): `GPL-2.0-only`
+     (strong copyleft governs any redistribution or embedding of a bundle containing `obabel.wasm`)
+   - reduce 4.16 &amp; UCSF `libpdb` (`reduce.wasm`): `Apache-2.0` + UC Regents BSD notice
+   - fpocket 4.2, Qhull &amp; VMD molfile headers (`fpocket.wasm`): `MIT` + `Qhull` + `UIUC Open Source License`
+   - 3Dmol.js &amp; browser sub-packages: `BSD-3-Clause`, `MIT`, and `Zlib` (`pako`)
+   - Built-in demo data: PDB `3PTB` (`CC0 1.0`) and ChEMBL 300 set (`CC BY-SA 3.0` ShareAlike)
+   See `THIRD_PARTY_LICENSES.md` for complete notices, commercial/redistribution
+   boundaries, modifications, and corresponding GPL-2.0 source downloads.
 
 4. Institutional Trademarks &amp; Branding
    The open-source licenses above apply to software source code and do not grant
@@ -767,6 +777,45 @@ and redistributed under the following conditions:
 
 ----------------------------------------------------------------------
 
+University of Illinois Open Source License (VMD Plugin Library headers: vmdplugin.h, molfile_plugin.h)
+Copyright (c) 1995-2006 The Board of Trustees of the University of Illinois
+Copyright (c) 2006 Theoretical and Computational Biophysics Group
+All rights reserved.
+
+Developed by:
+  Theoretical and Computational Biophysics Group
+  University of Illinois at Urbana-Champaign
+  http://www.ks.uiuc.edu
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the &quot;Software&quot;), to deal with
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+* Redistributions of source code must retain the above copyright notice,
+  this list of conditions and the following disclaimers.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimers in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the names of the Theoretical and Computational Biophysics Group,
+  University of Illinois at Urbana-Champaign, nor the names of its contributors
+  may be used to endorse or promote products derived from this Software without
+  specific prior written permission.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+CONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE
+SOFTWARE.
+
+----------------------------------------------------------------------
+
 3Dmol.js incorporates code from GLmol, Three.js, and jQuery and
 is licensed under a BSD-3-Clause license.
 
@@ -923,7 +972,21 @@ THE SOFTWARE.
 // DENSO WAVE INCORPORATED
 //  http://www.denso-wave.com/qrcode/faqpatent-e.html
 //
-//---------------------------------------------------------------------</code></pre>
+//---------------------------------------------------------------------
+
+----------------------------------------------------------------------
+
+pako (bundled by 3Dmol.js / upng-js, MIT AND Zlib):
+Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei Tuputcyn (MIT License)
+Portions ported from zlib, Copyright (C) 1995-2013 Jean-loup Gailly and Mark Adler (Zlib License)
+
+iobuffer, netcdfjs, upng-js (bundled by 3Dmol.js, MIT License):
+Copyright (c) cheminfo / Photopea contributors (MIT License)
+
+Open Babel embedded force-field &amp; pH tables (inside obabel.wasm, GPL-2.0-only):
+phmodel.txt, torlib.txt, types.txt, atomtyp.txt: Copyright (c) 1998-2001 OpenEye Scientific Software, Inc.;
+Some portions Copyright (c) 2001-2007 Geoffrey R. Hutchison (GNU GPL v2).
+mmff*.par (MMFF94 parameters): Copyright (c) 1993-1999 Merck and Co., Inc.</code></pre>
       </details>
     </section>
   </main>

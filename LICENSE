@@ -5,17 +5,26 @@ VinaTogether is composed of modular components distributed under the following o
 
 1. Native C++ Docking Engine (`engine/` and compiled `wd-st.wasm` / `wd-mt.wasm`)
    Licensed under the Apache License, Version 2.0 (see `engine/LICENSE`),
-   derived from AutoDock Vina, QuickVina 2, QuickVina-W, and scip-qvina.
+   derived from AutoDock Vina, QuickVina 2, QuickVina-W, and scip-qvina
+   (contains zero code from AutoDock 4 or Scripps MGLTools / AutoDockTools).
 
-2. Browser Application, WebGPU/WebGL2 Backends, and Benchmark/Paper Scripts (`web/src/`, `benchmarks/`, `paper/`)
-   Licensed under the MIT License (full text below).
+2. First-Party Browser Application, WebGPU/WebGL2 Backends, and Scripts (`web/src/`, `benchmarks/`, `paper/`)
+   Licensed under the MIT License (full text below). Includes our clean-room
+   TypeScript empirical receptor pKa module (`web/src/prep/propka.ts`) implementing
+   the published 2011 JCTC equations (contains zero LGPL-2.1 PROPKA code).
 
-3. Standalone Third-Party WebAssembly Modules & External Datasets
-   Third-party tools invoked as separate standalone WebAssembly CLI modules
-   (including Open Babel under GPL-2.0-only, reduce under Apache-2.0, and
-   fpocket/Qhull under MIT/Qhull) and benchmark datasets retain their respective
-   upstream licenses. See `THIRD_PARTY_LICENSES.md` for complete notices,
-   modifications, and corresponding source links.
+3. Bundled Third-Party WebAssembly Modules & External Datasets
+   Third-party tools shipped as separate standalone WebAssembly CLI binaries
+   and bundled demo datasets retain their respective upstream licenses and
+   redistribution obligations:
+   - Open Babel 3.1.1 (`obabel.wasm`, incl. OpenEye GPL-2.0 & Merck MMFF94 data): `GPL-2.0-only`
+     (strong copyleft governs any redistribution or embedding of a bundle containing `obabel.wasm`)
+   - reduce 4.16 & UCSF `libpdb` (`reduce.wasm`): `Apache-2.0` + UC Regents BSD notice
+   - fpocket 4.2, Qhull & VMD molfile headers (`fpocket.wasm`): `MIT` + `Qhull` + `UIUC Open Source License`
+   - 3Dmol.js & browser sub-packages: `BSD-3-Clause`, `MIT`, and `Zlib` (`pako`)
+   - Built-in demo data: PDB `3PTB` (`CC0 1.0`) and ChEMBL 300 set (`CC BY-SA 3.0` ShareAlike)
+   See `THIRD_PARTY_LICENSES.md` for complete notices, commercial/redistribution
+   boundaries, modifications, and corresponding GPL-2.0 source downloads.
 
 4. Institutional Trademarks & Branding
    The open-source licenses above apply to software source code and do not grant

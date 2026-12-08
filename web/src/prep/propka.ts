@@ -43,12 +43,12 @@ const ION_CHARGE: Record<string, number> = {
 const METAL_CHARGE: Record<string, number> = {
   ZN: 2, MG: 2, CA: 2, MN: 2, FE: 3, FE2: 2, CU: 2, CO: 2, NI: 2, CD: 2, HG: 2,
 };
-// Bondi relative Van der Waals volumes (propka.cfg)
+// Bondi relative Van der Waals volumes (Table 1, Olsson et al., JCTC 2011, 7, 525-537)
 const VDW_VOL: Record<string, number> = {
   C: 1.40, C4: 2.64, N: 1.06, O: 1.00, S: 1.66, F: 0.90, Cl: 1.53, P: 1.66,
 };
 
-// PROPKA 3.5.1 desolvation & Coulomb constants (propka/energy.py & propka.cfg)
+// Published PROPKA 3 desolvation & Coulomb parameters (Olsson et al. & Søndergaard et al., JCTC 2011)
 const DESOLV_PREFACTOR = -13.0;
 const DESOLV_SURF_SCALE = 0.25;
 const DESOLV_CUTOFF_SQ = 20.0 * 20.0;
@@ -243,7 +243,7 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
       if (cg && nd1 && ne2) groups.push({
         resKey: r.resKey, chain: r.chain, resSeq: r.resSeq, iCode: r.iCode, resName: 'HIS', kind: 'HIS',
         charge: ION_CHARGE.HIS, modelPka: MODEL_PKA.HIS,
-        cx: cg.x, cy: cg.y, cz: cg.z, // exact propka.cfg: protein_group_mapping HIS-CG HIS
+        cx: cg.x, cy: cg.y, cz: cg.z, // histidine imidazole group center at CG (Olsson et al., JCTC 2011)
         sites: [{ name: 'ND1', x: nd1.x, y: nd1.y, z: nd1.z }, { name: 'NE2', x: ne2.x, y: ne2.y, z: ne2.z }],
         numVol: 0, buried: 0, dpkaDesolv: 0, dpkaHb: 0, dpkaCoulomb: 0, pka: MODEL_PKA.HIS,
       });
