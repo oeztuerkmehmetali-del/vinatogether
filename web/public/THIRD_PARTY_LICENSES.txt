@@ -1,24 +1,20 @@
-# VinaTogether & Third-Party Open-Source Licenses
+# VinaTogether — Categorized Software & Open-Source License Directory
 
-## VinaTogether First-Party License (`MIT` & `Apache-2.0`)
+| Category | Component | Role in VinaTogether | License | Source / Appendix |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. First-Party Code** | **VinaTogether Web, GPU & Relay** (`web/`, `benchmarks/`, `paper/`) | Browser UI, WebGPU/WebGL2 shaders, PROPKA 3-inspired pKa, P2P verification & relay | `MIT` | `./LICENSE.txt` |
+| **1. First-Party Code** | **VinaTogether Docking Core** (`engine/`, `wd-*.wasm`) | Unified C++ & SIMD/pthread WebAssembly docking engine | `Apache-2.0` | `engine/LICENSE` · Appendix B |
+| **2. Docking Foundations** | **AutoDock Vina · QuickVina 2 & W · scip-qvina** | Upstream docking search, BFGS refinement & Vina scoring base | `Apache-2.0` | Appendix B |
+| **2. Docking Foundations** | **Boost C++ Libraries** | Math, threading & spatial containers in C++/Wasm docking core | `BSL-1.0` | Appendix C |
+| **3. Standalone Prep Wasm** | **Open Babel 3.1.1** (`obabel.wasm` + Dimorphite-DL rules) | Isolated CLI Wasm for ligand 3D (`--gen3d`) & pH 7.4 (`-p 7.4`) | `GPL-2.0-only` | `./source/obabel-3.1.1-vinatogether-src.tar.gz` · Appendix A |
+| **3. Standalone Prep Wasm** | **reduce 4.16 & UCSF `libpdb`** (`reduce.wasm`) | Isolated CLI Wasm for receptor H-bond network & Asn/Gln/His flips | `Apache-2.0` + UC Regents | Section 4 · Appendix B |
+| **3. Standalone Prep Wasm** | **fpocket 4.2 & Qhull** (`fpocket.wasm`) | Isolated CLI Wasm for Voronoi pocket & druggability detection | `MIT` + `Qhull` | Section 5 |
+| **4. Browser UI & P2P** | **3Dmol.js** (`3dmol`) | Interactive WebGL molecular structure visualization | `BSD-3-Clause` | Section 6.1 |
+| **4. Browser UI & P2P** | **Trystero & `@noble/secp256k1`** | Opt-in WebRTC signaling & BIP-340 Schnorr signatures | `MIT` | Section 6.2 |
+| **4. Browser UI & P2P** | **qrcode-generator** | Client-side SVG QR code rendering for invite links | `MIT` | Section 6.3 |
+| **5. Demo & Benchmark Data** | **PDB `3PTB` · ChEMBL / ZINC 300 set** | Trypsin demo structure & 300-ligand live screening set | `CC0 1.0` · `CC BY-SA 3.0` | Section 7 |
 
-- **Browser Application, WebGPU/WebGL2 Backends, Zero-Trust P2P Verification, Signaling Relay & Benchmark/Paper Scripts (`web/src/`, `web/deploy/`, `benchmarks/`, `paper/`):** **MIT License** — `Copyright (c) 2026 Mehmet Ali Öztürk and Simon J. Elsässer` (see root `LICENSE` / `./LICENSE.txt`).
-- **Unified C++ & WebAssembly Docking Engine (`engine/`, `wd-st.wasm`, `wd-mt.wasm`):** **Apache License, Version 2.0** (see `engine/LICENSE` and Appendix B below).
-- **Standalone Third-Party Preparation Modules:** VinaTogether executes third-party scientific preparation tools inside the browser as **separate, standalone WebAssembly CLI modules** communicating exclusively via text files in Emscripten MEMFS (never linked into the Apache-2.0 docking engine binary or MIT web application).
-
-## Third-Party Component Summary
-
-| Component | Role in VinaTogether | License | Source / Appendix |
-| :--- | :--- | :--- | :--- |
-| **Open Babel 3.1.1** (`obabel.wasm`) | Standalone ligand 3D builder & pH 7.4 protonation (+ Dimorphite-DL rules) | `GPL-2.0-only` | `./source/obabel-3.1.1-vinatogether-src.tar.gz` · Appendix A |
-| **AutoDock Vina / QuickVina 2 & W / scip-qvina** (`wd-*.wasm`, `engine/`) | Core molecular docking & scoring engine | `Apache-2.0` | Appendix B |
-| **Boost C++ Libraries** (`wd-*.wasm`, `engine/`) | Math, threading & data structures in docking core | `BSL-1.0` | Appendix C |
-| **reduce 4.16 & UCSF `libpdb`** (`reduce.wasm`) | Standalone receptor H-bond network & side-chain flip optimizer | `Apache-2.0` + UC Regents | Section 4 & Appendix B |
-| **fpocket 4.2 & Qhull** (`fpocket.wasm`) | Standalone binding-pocket detection | `MIT` + `Qhull` | Section 5 |
-| **3Dmol.js** (`3dmol`) | WebGL molecular structure visualization | `BSD-3-Clause` | Section 6.1 |
-| **Trystero & `@noble/secp256k1`** | Ephemeral WebRTC signaling & BIP-340 Schnorr signatures | `MIT` | Section 6.2 |
-| **qrcode-generator** | Client-side invite QR code rendering | `MIT` | Section 6.3 |
-| **PDB 3PTB & ChEMBL / ZINC example set** | Sample trypsin structure & 300-ligand screening demo | `CC0 1.0` / `CC BY-SA 3.0` | Section 7 |
+> **License Isolation Note:** Standalone preparation tools (`obabel.wasm`, `reduce.wasm`, `fpocket.wasm`) execute inside Web Workers as separate CLI WebAssembly binaries communicating solely via plain-text files in Emscripten MEMFS; they are never linked into VinaTogether's MIT web code or Apache-2.0 docking engine.
 
 ---
 
