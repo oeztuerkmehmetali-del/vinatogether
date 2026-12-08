@@ -122,7 +122,8 @@ tr.more-row td { text-align: center; }
 .foot-authors { color: var(--ink); }
 .foot-authors b { font-weight: 600; }
 .foot-affil { margin-top: 1px; color: var(--mute); }
-.foot-links { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 7px 0 6px; padding-top: 7px; border-top: 1px solid var(--line); font-weight: 550; }
+.foot-authors { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--ink); }
+.legal-more { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); font-weight: 550; }
 .foot details { margin-top: 5px; }
 .foot summary { cursor: pointer; color: var(--accent); font-weight: 550; user-select: none; }
 .foot p { margin: 4px 0; }

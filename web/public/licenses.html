@@ -6,56 +6,168 @@
   <meta name="referrer" content="no-referrer" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="stylesheet" href="./security.css" />
-  <title>VinaTogether — Project &amp; Third-Party Open-Source Licenses</title>
+  <title>VinaTogether — Categorized Software &amp; Open-Source Licenses</title>
 </head>
 <body>
   <main>
     <nav class="topbar" aria-label="Document navigation">
       <a href="./">&larr; Back to VinaTogether</a>
       <div class="toplinks">
-        <a href="./LICENSE.txt">VinaTogether LICENSE (.txt)</a>
-        <a href="./THIRD_PARTY_LICENSES.txt">Third-Party Notices (.txt)</a>
+        <a href="./LICENSE.txt">First-Party LICENSE (.txt)</a>
+        <a href="./THIRD_PARTY_LICENSES.txt">All Notices (.txt)</a>
         <a href="./source/obabel-3.1.1-vinatogether-src.tar.gz">Open Babel GPL-2.0 Source (.tar.gz)</a>
         <a href="./security.html">Security &amp; IT Brief</a>
       </div>
     </nav>
 
     <header class="hero">
-      <h1>VinaTogether &amp; Third-Party Open-Source Licenses</h1>
-      <p>First-party open-source license terms for VinaTogether alongside attribution, corresponding source downloads, and verbatim notices for every bundled scientific tool.</p>
-      <dl class="meta-grid">
-        <dt>Copyright Holders</dt>
-        <dd>&copy; 2026 Mehmet Ali &Ouml;zt&uuml;rk &amp; Simon J. Els&auml;sser (Institute for Biology II &amp; CIBSS, University of Freiburg)</dd>
-        <dt>Web App, GPU &amp; Relay</dt>
-        <dd><span class="badge">MIT License</span> (<code>web/src/</code>, WebGPU/WebGL2 shaders, P2P verification, signaling relay, <code>benchmarks/</code>, <code>paper/</code>)</dd>
-        <dt>C++ / Wasm Docking Core</dt>
-        <dd><span class="badge">Apache-2.0</span> (<code>engine/</code>, <code>wd-st.wasm</code>, <code>wd-mt.wasm</code>)</dd>
-      </dl>
+      <h1>Software Architecture &amp; Open-Source Licenses</h1>
+      <p>Categorized directory of VinaTogether's first-party code, upstream docking foundations, standalone WebAssembly preparation tools, browser libraries, and datasets—each listed once with complete verbatim license texts below.</p>
     </header>
 
     <section class="card">
-      <h2>1. VinaTogether First-Party License</h2>
+      <h2>1. VinaTogether First-Party Code (&copy; 2026 M. A. &Ouml;zt&uuml;rk &amp; S. J. Els&auml;sser)</h2>
       <table>
         <thead>
-          <tr><th>VinaTogether Module</th><th>Scope</th><th>License</th><th>License Text</th></tr>
+          <tr><th>Module</th><th>Components Covered</th><th>License</th><th>Reference</th></tr>
         </thead>
         <tbody>
           <tr>
-            <td><strong>Browser Platform, GPU Backends, Relay &amp; Benchmarks</strong></td>
-            <td>TypeScript web UI, WebGPU &amp; WebGL2 docking shaders, PROPKA 3-inspired empirical pKa estimator, WebRTC P2P room verification, zero-retention signaling relay, CASF-2016 &amp; figure scripts (<code>web/</code>, <code>benchmarks/</code>, <code>paper/</code>)</td>
+            <td><strong>Browser Platform, GPU &amp; Relays</strong></td>
+            <td>TypeScript web UI, WebGPU &amp; WebGL2 docking shaders, PROPKA 3-inspired empirical pKa estimator, zero-trust P2P pose verifier, signaling/TURN token service, benchmark &amp; figure scripts (<code>web/</code>, <code>benchmarks/</code>, <code>paper/</code>)</td>
             <td><span class="badge">MIT</span></td>
             <td><a href="./LICENSE.txt"><code>LICENSE.txt</code></a></td>
           </tr>
           <tr>
-            <td><strong>Unified Native C++ &amp; WebAssembly Docking Core</strong></td>
-            <td>Accelerated pocket &amp; QuickVina-W blind docking engine compiled to native CLI and SIMD128/pthread WebAssembly (<code>engine/</code>, <code>wd-st.wasm</code>, <code>wd-mt.wasm</code>)</td>
+            <td><strong>Unified C++ / Wasm Docking Core</strong></td>
+            <td>Accelerated QuickVina 2 pocket &amp; QuickVina-W blind docking engine compiled to native CLI and SIMD128/pthread WebAssembly (<code>engine/</code>, <code>wd-st.wasm</code>, <code>wd-mt.wasm</code>)</td>
             <td><span class="badge">Apache-2.0</span></td>
-            <td>Appendix B below</td>
+            <td><a href="#verbatim">Verbatim Texts</a></td>
           </tr>
         </tbody>
       </table>
-      <details class="lic-drawer" open>
-        <summary>VinaTogether Project License (MIT &amp; Apache-2.0 Overview — Copyright &copy; 2026 M. A. &Ouml;zt&uuml;rk &amp; S. J. Els&auml;sser)</summary>
+      <div class="callout">
+        <strong>Institutional Branding Note:</strong> Source-code licenses do not grant trademark rights to the University of Freiburg name, coat of arms, or logo, which denote the authors' institutional hosting affiliation.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Core Docking Engine Foundations</h2>
+      <table>
+        <thead>
+          <tr><th>Project</th><th>Role in Docking Core</th><th>License</th><th>Upstream</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>AutoDock Vina · QuickVina 2 &amp; W · scip-qvina</strong></td>
+            <td>Empirical Vina scoring function, BFGS local optimization &amp; spatial octree search foundation</td>
+            <td><span class="badge">Apache-2.0</span></td>
+            <td><a href="https://github.com/quantori/scip-qvina" target="_blank" rel="noopener noreferrer">quantori/scip-qvina</a></td>
+          </tr>
+          <tr>
+            <td><strong>Boost C++ Libraries</strong></td>
+            <td>Linear algebra, multithreading &amp; spatial containers inside C++/Wasm docking core</td>
+            <td><span class="badge">BSL-1.0</span></td>
+            <td><a href="https://www.boost.org/" target="_blank" rel="noopener noreferrer">boost.org</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>3. Standalone Structure-Preparation WebAssembly Modules</h2>
+      <p>Executed inside isolated Web Workers as <strong>separate standalone CLI WebAssembly binaries</strong> exchanging only plain-text molecular files in Emscripten MEMFS (never linked into VinaTogether's MIT web code or Apache-2.0 docking engine).</p>
+      <table>
+        <thead>
+          <tr><th>Tool</th><th>Preparation Role</th><th>License</th><th>Corresponding Source / Upstream</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Open Babel 3.1.1</strong><br><code>obabel.wasm</code> (+ Dimorphite-DL rules)</td>
+            <td>Ligand 3D conformer generation (<code>--gen3d</code>) &amp; physiological pH 7.4 protonation (<code>-p 7.4</code>, incorporating Apache-2.0 Dimorphite-DL SMARTS rules)</td>
+            <td><span class="badge">GPL-2.0-only</span></td>
+            <td><a href="./source/obabel-3.1.1-vinatogether-src.tar.gz"><strong>Download GPL-2.0 Source (.tar.gz)</strong></a></td>
+          </tr>
+          <tr>
+            <td><strong>reduce 4.16 &amp; UCSF libpdb</strong><br><code>reduce.wasm</code> (+ 59-entry het dict)</td>
+            <td>Receptor hydrogen placement &amp; Asn/Gln/His H-bond network flip optimization</td>
+            <td><span class="badge">Apache-2.0</span><br><span class="badge">UC Regents</span></td>
+            <td><a href="https://github.com/rlabduke/reduce" target="_blank" rel="noopener noreferrer">rlabduke/reduce</a></td>
+          </tr>
+          <tr>
+            <td><strong>fpocket 4.2 &amp; Qhull</strong><br><code>fpocket.wasm</code></td>
+            <td>Voronoi alpha-sphere receptor cavity &amp; druggability detection</td>
+            <td><span class="badge">MIT</span><br><span class="badge">Qhull</span></td>
+            <td><a href="https://github.com/Discngine/fpocket" target="_blank" rel="noopener noreferrer">Discngine/fpocket</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>4. Browser Visualization &amp; Peer-to-Peer Networking Libraries</h2>
+      <table>
+        <thead>
+          <tr><th>Library</th><th>Browser Role</th><th>License</th><th>Upstream</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>3Dmol.js</strong> (<code>3dmol</code>)</td>
+            <td>WebGL 3D protein, pocket &amp; docked-pose viewer</td>
+            <td><span class="badge">BSD-3-Clause</span></td>
+            <td><a href="https://3dmol.org" target="_blank" rel="noopener noreferrer">3dmol.org</a></td>
+          </tr>
+          <tr>
+            <td><strong>Trystero</strong> &amp; <strong>@noble/secp256k1</strong></td>
+            <td>Opt-in WebRTC room discovery &amp; BIP-340 Schnorr event signing</td>
+            <td><span class="badge">MIT</span></td>
+            <td><a href="https://github.com/dmotz/trystero" target="_blank" rel="noopener noreferrer">dmotz/trystero</a></td>
+          </tr>
+          <tr>
+            <td><strong>qrcode-generator</strong></td>
+            <td>Client-side SVG QR code generation for shared session links</td>
+            <td><span class="badge">MIT</span></td>
+            <td><a href="https://github.com/kazuhikoarase/qrcode-generator" target="_blank" rel="noopener noreferrer">kazuhikoarase</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>5. Example &amp; Benchmark Structural Datasets</h2>
+      <table>
+        <thead>
+          <tr><th>Dataset</th><th>Usage</th><th>License / Terms</th><th>Source</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>PDB 3PTB</strong> (Bovine Trypsin)</td>
+            <td>Bundled receptor example structure</td>
+            <td><span class="badge">CC0 1.0</span></td>
+            <td><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">RCSB PDB (CC0)</a></td>
+          </tr>
+          <tr>
+            <td><strong>ChEMBL / ZINC 300-Ligand Set</strong></td>
+            <td>Built-in 300-molecule screening example session</td>
+            <td><span class="badge">CC BY-SA 3.0</span></td>
+            <td><a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">ChEMBL (CC BY-SA 3.0)</a></td>
+          </tr>
+          <tr>
+            <td><strong>CASF-2016 Core Set</strong> (285 complexes)</td>
+            <td>External evaluation benchmark (not redistributed)</td>
+            <td><span class="badge">PDBbind Terms</span></td>
+            <td>Su et al., <em>JCIM</em> 2019</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card" id="verbatim">
+      <h2>6. Verbatim License &amp; Copyright Texts</h2>
+      <p>Expand any item below to read its complete verbatim license text, or download the combined plain-text bundle (<a href="./THIRD_PARTY_LICENSES.txt"><code>THIRD_PARTY_LICENSES.txt</code></a>).</p>
+
+      <details class="lic-drawer">
+        <summary>VinaTogether First-Party License (MIT &amp; Apache-2.0 Overview)</summary>
         <pre><code>VinaTogether Licensing Overview
 ===============================
 
@@ -108,88 +220,211 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 </code></pre>
       </details>
-      <div class="callout">
-        <strong>Standalone Process / MEMFS Isolation:</strong> Third-party structure-preparation utilities (<code>obabel.wasm</code>, <code>reduce.wasm</code>, <code>fpocket.wasm</code>) run inside Web Workers as <strong>separate standalone CLI WebAssembly binaries</strong> exchanging only plain-text molecular files over Emscripten MEMFS. They are never statically or dynamically linked into VinaTogether's MIT web code or Apache-2.0 docking engine.
-      </div>
-    </section>
 
-    <section class="card">
-      <h2>2. Third-Party Components at a Glance</h2>
-      <table>
-        <thead>
-          <tr><th>Component</th><th>Role in VinaTogether</th><th>License</th><th>Source / Reference</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>AutoDock Vina / QuickVina 2 &amp; W / scip-qvina</strong><br><code>wd-st.wasm</code>, <code>wd-mt.wasm</code>, <code>engine/</code></td>
-            <td>Upstream molecular docking, BFGS refinement &amp; Vina scoring foundation</td>
-            <td><span class="badge">Apache-2.0</span></td>
-            <td><a href="https://github.com/quantori/scip-qvina" target="_blank" rel="noopener noreferrer">quantori/scip-qvina</a></td>
-          </tr>
-          <tr>
-            <td><strong>Boost C++ Libraries</strong><br><code>wd-*.wasm</code>, <code>engine/</code></td>
-            <td>Math, threading &amp; spatial containers in docking core</td>
-            <td><span class="badge">BSL-1.0</span></td>
-            <td><a href="https://www.boost.org/" target="_blank" rel="noopener noreferrer">boost.org</a></td>
-          </tr>
-          <tr>
-            <td><strong>Open Babel 3.1.1</strong><br><code>obabel.wasm</code> (+ Dimorphite-DL pH rules)</td>
-            <td>Standalone ligand 3D builder (<code>--gen3d</code>) &amp; pH 7.4 protonation (<code>-p 7.4</code>)</td>
-            <td><span class="badge">GPL-2.0-only</span></td>
-            <td><a href="./source/obabel-3.1.1-vinatogether-src.tar.gz">Same-server source (.tar.gz)</a></td>
-          </tr>
-          <tr>
-            <td><strong>reduce 4.16 &amp; UCSF libpdb</strong><br><code>reduce.wasm</code> (+ 59-entry het dictionary)</td>
-            <td>Standalone receptor hydrogen placement &amp; Asn/Gln/His H-bond flips</td>
-            <td><span class="badge">Apache-2.0</span><br><span class="badge">UC Regents</span></td>
-            <td><a href="https://github.com/rlabduke/reduce" target="_blank" rel="noopener noreferrer">rlabduke/reduce</a></td>
-          </tr>
-          <tr>
-            <td><strong>fpocket 4.2 &amp; Qhull</strong><br><code>fpocket.wasm</code></td>
-            <td>Standalone Voronoi receptor cavity &amp; druggability detection</td>
-            <td><span class="badge">MIT</span> + <span class="badge">Qhull</span></td>
-            <td><a href="https://github.com/Discngine/fpocket" target="_blank" rel="noopener noreferrer">Discngine/fpocket</a></td>
-          </tr>
-          <tr>
-            <td><strong>3Dmol.js</strong> (<code>3dmol</code>)</td>
-            <td>Interactive WebGL protein, pocket &amp; ligand visualization</td>
-            <td><span class="badge">BSD-3-Clause</span></td>
-            <td><a href="https://3dmol.org" target="_blank" rel="noopener noreferrer">3dmol.org</a></td>
-          </tr>
-          <tr>
-            <td><strong>Trystero &amp; @noble/secp256k1</strong></td>
-            <td>Opt-in WebRTC peer discovery &amp; BIP-340 Schnorr signatures</td>
-            <td><span class="badge">MIT</span></td>
-            <td><a href="https://github.com/dmotz/trystero" target="_blank" rel="noopener noreferrer">dmotz/trystero</a></td>
-          </tr>
-          <tr>
-            <td><strong>qrcode-generator</strong></td>
-            <td>Client-side SVG QR code generation for invite links</td>
-            <td><span class="badge">MIT</span></td>
-            <td><a href="https://github.com/kazuhikoarase/qrcode-generator" target="_blank" rel="noopener noreferrer">kazuhikoarase</a></td>
-          </tr>
-          <tr>
-            <td><strong>Example &amp; Benchmark Structures</strong><br>PDB <code>3PTB</code> · ChEMBL / ZINC 300 set</td>
-            <td>Built-in bovine trypsin demo &amp; 300-compound live screening example</td>
-            <td><span class="badge">CC0 1.0</span><br><span class="badge">CC BY-SA 3.0</span></td>
-            <td><a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a></td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
+      <details class="lic-drawer">
+        <summary>Apache License, Version 2.0</summary>
+        <pre><code>Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
 
-    <section class="card">
-      <h2>3. GPL-2.0 Corresponding Source for Standalone <code>obabel.wasm</code></h2>
-      <p>In accordance with <strong>GPL-2.0 &sect; 1 and &sect; 3(a)</strong>, the Complete Corresponding Source for <code>obabel.wasm</code>—comprising pinned Open Babel <code>3.1.1</code> (commit <code>cbd4db43</code>), VinaTogether's patched medicinal-chemistry protonation rules (<code>dict/phmodel.txt</code>, incorporating Apache-2.0 Dimorphite-DL SMARTS patterns after Ropp et al., <em>J. Cheminform.</em> 11:14, 2019), and the self-contained Emscripten build script (<code>build-obabel.sh</code>)—is hosted directly on this server:</p>
-      <ul>
-        <li><strong>Direct Same-Server Download:</strong> <a href="./source/obabel-3.1.1-vinatogether-src.tar.gz"><code>obabel-3.1.1-vinatogether-src.tar.gz</code></a></li>
-        <li><strong>Written Offer (&sect; 3(b)):</strong> Also available upon e-mail request to <a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de">mehmet.oeztuerk@biologie.uni-freiburg.de</a> for at least three years from distribution.</li>
-      </ul>
-    </section>
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 
-    <section class="card">
-      <h2>4. Verbatim Third-Party Copyright Notices &amp; Full License Texts</h2>
-      <p>Click any third-party component below to expand its complete verbatim license and copyright notice (or download all notices in a single file at <a href="./THIRD_PARTY_LICENSES.txt"><code>THIRD_PARTY_LICENSES.txt</code></a>).</p>
+   1. Definitions.
+
+      &quot;License&quot; shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      &quot;Licensor&quot; shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      &quot;Legal Entity&quot; shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      &quot;control&quot; means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      &quot;You&quot; (or &quot;Your&quot;) shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      &quot;Source&quot; form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      &quot;Object&quot; form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      &quot;Work&quot; shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      &quot;Derivative Works&quot; shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      &quot;Contribution&quot; shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, &quot;submitted&quot;
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as &quot;Not a Contribution.&quot;
+
+      &quot;Contributor&quot; shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a &quot;NOTICE&quot; text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an &quot;AS IS&quot; BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets &quot;[]&quot;
+      replaced with your own identifying information. (Don&#x27;t include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same &quot;printed page&quot; as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.</code></pre>
+      </details>
 
       <details class="lic-drawer">
         <summary>GNU General Public License, Version 2.0 (Open Babel — obabel.wasm)</summary>
@@ -476,212 +711,7 @@ POSSIBILITY OF SUCH DAMAGES.
       </details>
 
       <details class="lic-drawer">
-        <summary>Apache License, Version 2.0 (VinaTogether Docking Core, AutoDock Vina / QuickVina / scip-qvina, reduce &amp; Dimorphite-DL)</summary>
-        <pre><code>Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
-
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-   1. Definitions.
-
-      &quot;License&quot; shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
-
-      &quot;Licensor&quot; shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
-
-      &quot;Legal Entity&quot; shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      &quot;control&quot; means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
-
-      &quot;You&quot; (or &quot;Your&quot;) shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
-
-      &quot;Source&quot; form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
-
-      &quot;Object&quot; form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
-
-      &quot;Work&quot; shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
-
-      &quot;Derivative Works&quot; shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
-
-      &quot;Contribution&quot; shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, &quot;submitted&quot;
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as &quot;Not a Contribution.&quot;
-
-      &quot;Contributor&quot; shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
-
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
-
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
-
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
-
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
-
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
-
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
-
-      (d) If the Work includes a &quot;NOTICE&quot; text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
-
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
-
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
-
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
-
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an &quot;AS IS&quot; BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
-
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
-
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
-
-   END OF TERMS AND CONDITIONS
-
-   APPENDIX: How to apply the Apache License to your work.
-
-      To apply the Apache License to your work, attach the following
-      boilerplate notice, with the fields enclosed by brackets &quot;[]&quot;
-      replaced with your own identifying information. (Don&#x27;t include
-      the brackets!)  The text should be enclosed in the appropriate
-      comment syntax for the file format. We also recommend that a
-      file or class name and description of purpose be included on the
-      same &quot;printed page&quot; as the copyright notice for easier
-      identification within third-party archives.
-
-   Copyright [yyyy] [name of copyright owner]
-
-   Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-       http://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.</code></pre>
-      </details>
-
-      <details class="lic-drawer">
-        <summary>Boost Software License, Version 1.0 (Boost C++ Libraries)</summary>
+        <summary>Boost Software License, Version 1.0</summary>
         <pre><code>Boost Software License - Version 1.0 - August 17th, 2003
 
 Permission is hereby granted, free of charge, to any person or organization
@@ -708,7 +738,7 @@ DEALINGS IN THE SOFTWARE.</code></pre>
       </details>
 
       <details class="lic-drawer">
-        <summary>Richardson Lab reduce NOTICE &amp; UCSF libpdb Copyright Notice (reduce.wasm)</summary>
+        <summary>Richardson Lab reduce NOTICE &amp; UCSF libpdb Copyright Notice</summary>
         <pre><code>Reduce
 Copyright (c) 1997-2016 J. Michael Word
 Copyright (c) 1997-2026 David C. Richardson, Jane S. Richardson, and contributors
@@ -750,7 +780,7 @@ University of California and carries its own terms; see libpdb/LICENSE.txt.
       </details>
 
       <details class="lic-drawer">
-        <summary>fpocket MIT License &amp; Qhull License Notice (fpocket.wasm)</summary>
+        <summary>fpocket MIT License &amp; Qhull License Notice</summary>
         <pre><code>MIT License
 
 Copyright (c) 2020 Peter Schmidtke &amp; Vincent Le Guilloux

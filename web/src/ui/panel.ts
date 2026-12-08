@@ -105,17 +105,28 @@ const html = `
 <div class="hint vinanote">AutoDock Vina scores (kcal/mol) are empirical ranking estimates for non-covalent binding, not calibrated thermodynamic ΔG.</div>
 <div class="tw"><table id="results"><thead><tr><th>#</th><th data-k="ligand" title="Sort">ligand</th><th id="besth" data-k="best" title="Sort">best kcal/mol</th><th data-k="device" title="Sort">device</th><th data-k="time" title="Sort">time s</th><th data-k="source" title="Sort">source</th><th data-k="status" title="Sort">status</th><th data-k="smiles" title="Sort">SMILES</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="8" id="runtime" role="status"></td></tr></tfoot></table></div>
 <footer class="foot">
-<div class="foot-authors"><b>Mehmet Ali Öztürk</b> (<a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de">E-mail</a> · <a href="https://orcid.org/0000-0002-0840-1402" target="_blank" rel="noopener noreferrer">ORCID</a>) &amp; <b>Simon J. Elsässer</b> (<a href="https://orcid.org/0000-0001-8724-4849" target="_blank" rel="noopener noreferrer">ORCID</a>)<div class="foot-affil">Institute for Biology II &amp; CIBSS · University of Freiburg</div><div class="foot-affil">VinaTogether open-source license: <a href="./licenses.html" target="_blank" rel="noopener noreferrer">MIT (web &amp; GPU) · Apache-2.0 (docking core)</a></div></div>
-<div class="foot-links"><a href="./licenses.html" target="_blank" rel="noopener noreferrer">Licenses &amp; Software Credits</a><span>·</span><a href="./security.html" target="_blank" rel="noopener noreferrer">Security &amp; IT Brief</a></div>
-<details class="legal"><summary>Software Licenses &amp; Preparation Stack</summary>
+<div class="foot-authors"><b>Mehmet Ali Öztürk</b> (<a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de">E-mail</a> · <a href="https://orcid.org/0000-0002-0840-1402" target="_blank" rel="noopener noreferrer">ORCID</a>) &amp; <b>Simon J. Elsässer</b> (<a href="https://orcid.org/0000-0001-8724-4849" target="_blank" rel="noopener noreferrer">ORCID</a>)<div class="foot-affil">Institute for Biology II &amp; CIBSS · University of Freiburg</div></div>
+<details class="legal"><summary>Software &amp; Open-Source Licenses</summary>
 <div class="legal-card">
+<div class="legal-h">VinaTogether First-Party Code (© 2026)</div>
 <dl class="legal-dl">
-  <dt>VinaTogether</dt><dd><b>MIT</b> (web app, WebGPU/WebGL2 shaders, P2P verification &amp; relay) · <b>Apache-2.0</b> (C++/Wasm docking core) — © 2026 M. A. Öztürk &amp; S. J. Elsässer</dd>
-  <dt>Upstream core</dt><dd>AutoDock Vina / QuickVina 2 &amp; W / scip-qvina (Apache-2.0 + Boost BSL-1.0)</dd>
-  <dt>Ligand prep</dt><dd>Open Babel 3.1.1 with extended medicinal-chemistry pKa rules (standalone Wasm, GPL-2.0)</dd>
-  <dt>Receptor prep</dt><dd>PROPKA 3-inspired empirical residue pKa estimation + Richardson Lab <code>reduce</code> H-bond flips (Apache-2.0)</dd>
-  <dt>Pockets &amp; 3D</dt><dd><code>fpocket</code> 4.2 + Qhull (MIT) · <code>3Dmol.js</code> viewer (BSD-3-Clause) — <a href="./licenses.html" target="_blank" rel="noopener noreferrer">full notices &amp; source archive</a></dd>
+  <dt>Web &amp; GPU</dt><dd>Browser UI, WebGPU/WebGL2 shaders, PROPKA 3-inspired pKa, P2P verification &amp; relay — <b>MIT</b></dd>
+  <dt>Docking core</dt><dd>Unified C++ &amp; SIMD/pthread WebAssembly engine — <b>Apache-2.0</b></dd>
 </dl>
+<div class="legal-h">Docking &amp; Standalone Preparation Modules</div>
+<dl class="legal-dl">
+  <dt>Engine base</dt><dd>AutoDock Vina · QuickVina 2 &amp; W · scip-qvina (Apache-2.0) · Boost (BSL-1.0)</dd>
+  <dt>Receptor H</dt><dd>Richardson Lab <code>reduce</code> 4.16 + UCSF <code>libpdb</code> (standalone Wasm, Apache-2.0)</dd>
+  <dt>Pockets</dt><dd><code>fpocket</code> 4.2 + Qhull cavity detection (standalone Wasm, MIT / Qhull)</dd>
+  <dt>Ligand 3D</dt><dd>Open Babel 3.1.1 + Dimorphite-DL pH 7.4 rules (standalone Wasm, GPL-2.0)</dd>
+</dl>
+<div class="legal-h">Browser UI, Networking &amp; Demo Data</div>
+<dl class="legal-dl">
+  <dt>3D &amp; QR UI</dt><dd><code>3Dmol.js</code> viewer (BSD-3-Clause) · <code>qrcode-generator</code> (MIT)</dd>
+  <dt>WebRTC P2P</dt><dd><code>Trystero</code> &amp; <code>@noble/secp256k1</code> signaling (MIT)</dd>
+  <dt>Demo set</dt><dd>PDB <code>3PTB</code> (CC0) · ChEMBL / ZINC 300-ligand set (CC BY-SA 3.0)</dd>
+</dl>
+<div class="legal-more"><a href="./licenses.html" target="_blank" rel="noopener noreferrer">Full verbatim licenses &amp; GPL-2.0 source archive &rarr;</a></div>
 </div>
 </details>
 <details class="legal"><summary>Imprint &amp; Privacy (Impressum &amp; Datenschutz)</summary>
@@ -134,6 +145,7 @@ const html = `
   <li><b>Opt-in multi-device sharing:</b> Only after you click <i>Add compute &amp; share</i> or <i>Join shared session</i> (Art. 6(1)(a) GDPR, § 25(1) TDDDG; revocable anytime under Art. 7(3) GDPR via <i>Leave shared run</i>) does your browser contact our zero-disk-log bwCloud signaling and TLS-443 TURN relays and <b>Cloudflare, Inc. (USA)</b> STUN (<code>stun:stun.cloudflare.com:3478</code>, EU-US Data Privacy Framework, Art. 45 GDPR) to open DTLS-encrypted WebRTC channels, which shares participating client IP addresses with STUN/TURN and connected session peers.</li>
   <li><b>Your rights:</b> Access, rectification, erasure, restriction, and objection (Arts. 15–18, 21 GDPR) via the contacts above, and complaint right with <i>Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg (LfDI BW)</i>, Lautenschlagerstr. 20, 70173 Stuttgart.</li>
 </ul>
+<div class="legal-more"><a href="./security.html" target="_blank" rel="noopener noreferrer">Full Security, CISO &amp; GDPR Architecture Brief &rarr;</a></div>
 </div>
 </details>
 </footer>
