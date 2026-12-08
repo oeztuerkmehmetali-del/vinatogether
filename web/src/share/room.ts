@@ -52,6 +52,21 @@ export const relaysFromEnv = (
   return [FALLBACK_INSTITUTIONAL_RELAY];
 };
 
+/** Resolves dynamic short-lived TURN credentials endpoint: explicit VITE_TURN_ENDPOINT ('none' disables), else same-origin `./turn` on HTTPS. */
+export const turnEndpointFromEnv = (
+  env: Record<string, string | undefined>,
+  loc?: { protocol?: string; host?: string; pathname?: string },
+): string | undefined => {
+  const configured = (env.VITE_TURN_ENDPOINT ?? '').trim();
+  if (configured.toLowerCase() === 'none') return undefined;
+  if (configured) return SAFE_ENDPOINT_RE.test(configured) ? configured : undefined;
+  if (loc?.protocol === 'https:' && loc.host) {
+    const dir = (loc.pathname ?? '/').replace(/\/[^/]*$/, '/');
+    return `https://${loc.host}${dir}turn`;
+  }
+  return undefined;
+};
+
 // TURN relay for peers behind strict NAT / mobile carriers; baked in at build time by the deployer, phone users set nothing
 export const turnFromEnv = (env: Record<string, string | undefined>) => {
   const urls = (env.VITE_TURN_URLS ?? '').split(',').map((u) => u.trim()).filter((u) => ICE_URL_RE.test(u));
@@ -162,8 +177,9 @@ export const openRoom: OpenRoom = async (id, secret, on, opts) => {
   if (typeof indexedDB !== 'undefined') {
     try { indexedDB.deleteDatabase('trystero_identity_v1'); } catch { /* ignore restricted storage */ }
   }
-  const turnConfig = (await fetchTurn(import.meta.env.VITE_TURN_ENDPOINT)) ?? TURN;
-  const relays = relaysFromEnv(import.meta.env, typeof location !== 'undefined' ? location : undefined);
+  const loc = typeof location !== 'undefined' ? location : undefined;
+  const turnConfig = (await fetchTurn(turnEndpointFromEnv(import.meta.env, loc))) ?? TURN;
+  const relays = relaysFromEnv(import.meta.env, loc);
   const room = joinRoom({
     appId: 'webdock-shared-campaign',
     identity: 'none',

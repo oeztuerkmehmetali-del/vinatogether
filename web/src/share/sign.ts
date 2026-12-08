@@ -4,8 +4,8 @@
 // blocks self-impersonation (`m.peer === selfPeerId`), and fails closed on bounded room quotas.
 import { isPeerId } from './campaign';
 
-export const MAX_ROOM_AUTHORS = 64;
-export const MAX_FORWARDED_AUTHORS_PER_PEER = 4;
+export const MAX_ROOM_AUTHORS = 256;
+export const MAX_FORWARDED_AUTHORS_PER_PEER = 256;
 
 export interface DoneAuth {
   author: string;

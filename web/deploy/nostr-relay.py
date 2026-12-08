@@ -11,7 +11,9 @@ Cryptographically hardened zero-retention NIP-01 ephemeral WebSocket signaling r
 from __future__ import annotations
 
 import asyncio
+import base64
 import collections
+import ctypes
 import hashlib
 import hmac
 import ipaddress
@@ -35,23 +37,28 @@ ALLOWED_ORIGINS = frozenset(
     if o.strip()
 )
 ALLOW_EMPTY_ORIGIN = os.environ.get("RELAY_ALLOW_EMPTY_ORIGIN", "0") == "1"
+TURN_HTTP_PORT = int(os.environ.get("TURN_HTTP_PORT", "7778"))
+TURN_SHARED_SECRET = os.environ.get("TURN_SHARED_SECRET", "").strip()
+TURN_URLS = [u.strip() for u in os.environ.get("TURN_URLS", "").split(",") if u.strip()]
+TURN_TTL_S = int(os.environ.get("TURN_TTL_S", "900"))
 
 MAX_FRAME_BYTES = 65_536
 MAX_CONTENT_CHARS = 32_768
 MAX_JSON_DEPTH = 16
-MAX_CLIENTS = 256
-MAX_PER_IP = 16
+MAX_CLIENTS = 512
+MAX_PER_IP = 64
 MAX_SUBS_PER_CLIENT = 8
 MAX_TOPICS_PER_FILTER = 250
 MIN_TOPIC_LEN = 16
 MAX_FILTERS_PER_REQ = 4
 RATE_WINDOW_S = 10.0
-RATE_MAX_MSGS = 60
-IP_RATE_MAX_MSGS = 120
-IP_RATE_MAX_EVENTS = 40
+RATE_MAX_MSGS = 240
+IP_RATE_MAX_MSGS = 1200
+IP_RATE_MAX_EVENTS = 400
+IP_RATE_MAX_TURN = 64
 CACHE_TTL_S = 90
-CACHE_MAX_ITEMS = 512
-CACHE_MAX_PER_IP = 32
+CACHE_MAX_ITEMS = 1024
+CACHE_MAX_PER_IP = 128
 CLOCK_SKEW_S = 300
 UNSUBSCRIBED_TIMEOUT_S = 15.0
 IDLE_RECV_TIMEOUT_S = 180.0
@@ -61,7 +68,48 @@ BOOT_SECRET = secrets.token_bytes(32)
 HEX64_RE = re.compile(r"\A[0-9a-f]{64}\Z")
 HEX128_RE = re.compile(r"\A[0-9a-f]{128}\Z")
 
-# --- Pure-Python stdlib BIP-340 secp256k1 Schnorr verifier (~1.2 ms/event, zero native dependencies) ---
+# --- BIP-340 secp256k1 Schnorr verifier (C libsecp256k1 fast path ~0.06 ms/sig, pure-Python fallback ~1.2 ms/sig) ---
+def _init_c_schnorr():
+    for soname in ("libsecp256k1.so.2", "libsecp256k1.so.1", "libsecp256k1.so"):
+        try:
+            lib = ctypes.CDLL(soname)
+            lib.secp256k1_context_create.argtypes = [ctypes.c_uint]
+            lib.secp256k1_context_create.restype = ctypes.c_void_p
+            lib.secp256k1_xonly_pubkey_parse.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p]
+            lib.secp256k1_xonly_pubkey_parse.restype = ctypes.c_int
+            lib.secp256k1_schnorrsig_verify.argtypes = [
+                ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p
+            ]
+            lib.secp256k1_schnorrsig_verify.restype = ctypes.c_int
+            ctx = lib.secp256k1_context_create(0x0101)
+            if not ctx:
+                continue
+            # Self-test against official BIP-340 Test Vector 0 (positive + 1-bit flipped negative) before enabling
+            pk0 = bytes.fromhex("F9308A019258C31049344F85F89D5229B531C845836F99B08601F113BCE036F9")
+            m0 = b"\x00" * 32
+            s0 = bytes.fromhex(
+                "E907831F80848D1069A5371B402410364BDF1C5F8307B0084C55F1CE2DCA8215"
+                "25F66A4A85EA8B71E482A74F382D2CE5EBEEE8FDB2172F477DF4900D310536C0"
+            )
+            xpk = ctypes.create_string_buffer(64)
+            if (
+                lib.secp256k1_xonly_pubkey_parse(ctx, xpk, pk0) == 1
+                and lib.secp256k1_schnorrsig_verify(ctx, s0, m0, 32, xpk) == 1
+                and lib.secp256k1_schnorrsig_verify(ctx, s0[:-1] + bytes([s0[-1] ^ 1]), m0, 32, xpk) == 0
+            ):
+                def _verify_c(pub_b: bytes, msg_b: bytes, sig_b: bytes) -> bool:
+                    buf = ctypes.create_string_buffer(64)
+                    return (
+                        lib.secp256k1_xonly_pubkey_parse(ctx, buf, pub_b) == 1
+                        and lib.secp256k1_schnorrsig_verify(ctx, sig_b, msg_b, 32, buf) == 1
+                    )
+                return _verify_c
+        except Exception:
+            continue
+    return None
+
+
+_VERIFY_C_SCHNORR = _init_c_schnorr()
 _P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F
 _N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
 _G = (
@@ -107,6 +155,8 @@ def verify_bip340_schnorr(pubkey_hex: str, msg_id_hex: str, sig_hex: str) -> boo
         sig_b = bytes.fromhex(sig_hex)
         if len(pub_b) != 32 or len(msg_b) != 32 or len(sig_b) != 64:
             return False
+        if _VERIFY_C_SCHNORR is not None:
+            return _VERIFY_C_SCHNORR(pub_b, msg_b, sig_b)
         px = int.from_bytes(pub_b, "big")
         if px >= _P:
             return False
@@ -207,6 +257,7 @@ clients: set[ClientState] = set()
 ip_counts: collections.Counter[bytes] = collections.Counter()
 ip_msg_times: dict[bytes, collections.deque[float]] = collections.defaultdict(collections.deque)
 ip_event_times: dict[bytes, collections.deque[float]] = collections.defaultdict(collections.deque)
+ip_turn_times: dict[bytes, collections.deque[float]] = collections.defaultdict(collections.deque)
 
 
 def allow_ip_window(store: dict[bytes, collections.deque[float]], bucket: bytes, now: float, cap: int) -> bool:
@@ -264,7 +315,7 @@ def parse_filters(raw_filters: list[Any]) -> list[SubFilter] | None:
         if not isinstance(rf, dict):
             return None
         kinds_raw = rf.get("kinds")
-        if not isinstance(kinds_raw, list) or not (1 <= len(kinds_raw) <= 32):
+        if not isinstance(kinds_raw, list) or not (1 <= len(kinds_raw) <= MAX_TOPICS_PER_FILTER):
             return None
         if not all(isinstance(k, int) and not isinstance(k, bool) and 20000 <= k < 30000 for k in kinds_raw):
             return None
@@ -454,6 +505,72 @@ async def handle_client(ws: Any) -> None:
             ip_event_times.pop(bucket, None)
 
 
+async def handle_turn_http(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    """Issues short-lived (15 min) RFC-draft HMAC-SHA1 TURN credentials strictly to same-origin requests."""
+    try:
+        raw = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), timeout=2.0)
+        if len(raw) > 8192:
+            return
+        lines = raw.decode("latin-1", "replace").split("\r\n")
+        req_line = lines[0].split()
+        if len(req_line) < 2 or req_line[0] != "GET":
+            writer.write(b"HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            await writer.drain()
+            return
+        hdrs: dict[str, str] = {}
+        for ln in lines[1:]:
+            if ":" in ln:
+                k, v = ln.split(":", 1)
+                hdrs[k.strip().lower()] = v.strip()
+        origin = hdrs.get("origin", "").rstrip("/").lower()
+        sfs = hdrs.get("sec-fetch-site", "").lower()
+        host = hdrs.get("host", "").lower()
+        host_origin = f"https://{host}" if host else ""
+        if not (
+            (origin and origin in ALLOWED_ORIGINS)
+            or (not origin and sfs == "same-origin" and host_origin in ALLOWED_ORIGINS)
+            or (not origin and ALLOW_EMPTY_ORIGIN)
+        ):
+            writer.write(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            await writer.drain()
+            return
+        raw_ip = hdrs.get("x-real-ip", "127.0.0.1")
+        bucket = ip_rate_bucket(raw_ip)
+        del raw_ip
+        now = time.time()
+        if not allow_ip_window(ip_turn_times, bucket, now, IP_RATE_MAX_TURN):
+            writer.write(b"HTTP/1.1 429 Too Many Requests\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            await writer.drain()
+            return
+        expiry = int(now) + TURN_TTL_S
+        username = f"{expiry}:{secrets.token_hex(4)}"
+        cred = base64.b64encode(
+            hmac.new(TURN_SHARED_SECRET.encode("utf-8"), username.encode("utf-8"), hashlib.sha1).digest()
+        ).decode("ascii")
+        body = json.dumps(
+            {"iceServers": [{"urls": TURN_URLS, "username": username, "credential": cred}]},
+            separators=(",", ":"),
+        ).encode("utf-8")
+        resp = (
+            b"HTTP/1.1 200 OK\r\n"
+            b"Content-Type: application/json; charset=utf-8\r\n"
+            b"Cache-Control: no-store\r\n"
+            + f"Content-Length: {len(body)}\r\n".encode("ascii")
+            + b"Connection: close\r\n\r\n"
+            + body
+        )
+        writer.write(resp)
+        await writer.drain()
+    except Exception:
+        pass
+    finally:
+        try:
+            writer.close()
+            await writer.wait_closed()
+        except Exception:
+            pass
+
+
 async def main() -> None:
     stop = asyncio.get_running_loop().create_future()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -461,18 +578,26 @@ async def main() -> None:
             asyncio.get_running_loop().add_signal_handler(sig, lambda: None if stop.done() else stop.set_result(None))
         except NotImplementedError:
             pass
-    async with websockets.serve(
-        handle_client,
-        HOST,
-        PORT,
-        max_size=MAX_FRAME_BYTES,
-        max_queue=32,
-        ping_interval=30,
-        ping_timeout=20,
-        compression=None,
-        server_header=None,
-    ):
-        await stop
+    turn_srv = None
+    if TURN_SHARED_SECRET and TURN_URLS:
+        turn_srv = await asyncio.start_server(handle_turn_http, HOST, TURN_HTTP_PORT, limit=8192)
+    try:
+        async with websockets.serve(
+            handle_client,
+            HOST,
+            PORT,
+            max_size=MAX_FRAME_BYTES,
+            max_queue=64,
+            ping_interval=30,
+            ping_timeout=20,
+            compression=None,
+            server_header=None,
+        ):
+            await stop
+    finally:
+        if turn_srv is not None:
+            turn_srv.close()
+            await turn_srv.wait_closed()
 
 
 if __name__ == "__main__":

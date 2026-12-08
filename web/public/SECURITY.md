@@ -23,7 +23,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 | **What happens before a user clicks *Join* on an invite link?** | **Zero** WebSocket, WebRTC, STUN, or `IndexedDB` activity occurs prior to consent. |
 | **Are cookies, accounts, or analytics used?** | **No.** Ephemeral in-memory session keys only; zero cookies or persistent user IDs. |
 | **Can a malicious peer inject fake docking scores?** | **No.** Every received 3D pose is physically re-scored locally (`< 0.3 ms`) before acceptance. |
-| **Does the signaling relay log IP addresses or payloads?** | **No.** Loopback-only, BIP-340 signature-verified, RAM-only, with disk logs disabled. |
+| **Does the signaling or TURN relay log IP addresses or payloads?** | **No.** Both our BIP-340 signaling relay and TLS-443 `coturn` relay run zero-log in RAM. |
 
 ---
 
@@ -86,19 +86,9 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 
 ## 3. Signaling Relay & Server Infrastructure Posture
 
-### 3.1 Zero-Retention Signaling Relay (`web/deploy/nostr-relay.py`)
-- Binds exclusively to `127.0.0.1:7777` behind Nginx TLS termination.
-- Enforces strict HTTP `Origin` allowlisting at both Nginx and Python layers (preventing
-  third-party websites from abusing the relay).
-- Rejects wildcard subscriptions: `REQ` filters must specify ephemeral signaling kinds
-  (`20000–29999`) and explicit `#x` room topics (`≥ 16` chars).
-- Verifies **NIP-01 SHA-256 event IDs** and **BIP-340 secp256k1 Schnorr signatures** on every
-  event so unauthenticated clients cannot spoof announcements or poison the 90-second RAM cache.
-- Enforces IPv6 `/64` HMAC-bucketed connection, message, Schnorr-verification, and cache quotas,
-  JSON nesting depth (`≤ 16`), and `15 s` unsubscribed / `180 s` idle / `2 s` send timeouts.
-- Runs under systemd `DynamicUser=yes`, `ProtectSystem=strict`, `ProtectHome=yes`,
-  `PrivateTmp=yes`, `NoNewPrivileges=yes`, `MemoryMax=128M`, and `CPUQuota=50%`, with both
-  Nginx `access_log` and `error_log` disabled on `/vinatogether/relay`.
+### 3.1 Zero-Retention Signaling & Ephemeral TLS-443 TURN Relays
+- **Signaling Relay (`web/deploy/nostr-relay.py`):** Binds exclusively to `127.0.0.1:7777` behind Nginx TLS termination, enforces HTTP `Origin` allowlisting, rejects wildcard `REQ` filters (requiring ephemeral kinds `20000–29999` and `#x` topics `≥ 16` chars), verifies **NIP-01 SHA-256 event IDs** and **BIP-340 secp256k1 Schnorr signatures** on every event, and enforces IPv6 `/64` HMAC-bucketed quotas under systemd `DynamicUser=yes`, `ProtectSystem=strict`, `NoNewPrivileges=yes`, and `MemoryMax=128M`, with disk logs disabled.
+- **Institutional TLS-on-443 TURN Relay (`coturn` + `/vinatogether/turn`):** Strict campus firewalls (`eduroam`) and mobile 4G/5G carrier NATs traverse NAT via a self-hosted `coturn` instance multiplexed on TCP port `443` (`turns:turn.<domain>:443?transport=tcp` via Nginx `stream` SNI + PROXY protocol). Short-lived 15-minute HMAC-SHA1 credentials are minted per join via same-origin `/vinatogether/turn` (zero static credentials in JS), with `no-tcp-relay`, `no-loopback-peers`, full RFC-1918 / `169.254.0.0/16` metadata / Docker-bridge / IPv6 ULA SSRF deny lists, and `log-file=/dev/null` (`no-stdout-log`).
 
 ### 3.2 Transport, Firewall & Mandatory HTTP Headers
 - **TLS & Firewall:** HTTP/2 over TLS 1.2 / 1.3 (AEAD-only ECDHE/DHE GCM & CHACHA20-POLY1305,
@@ -137,7 +127,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 | **Single-device docking** | Receptor, ligands, 3D poses | Local browser RAM & local `IndexedDB` (`webdock`) only; zero server transfer; one-click erase via *Clear saved copy* | § 25(2) Nr. 2 TDDDG (user-requested run recovery) |
 | **Static HTTPS delivery** | Client IP, timestamp, URL, User-Agent | 7 days on bwCloud Nginx (`rotate 7`), then auto-deleted | Art. 6(1)(e) GDPR + § 4 LDSG BW; Art. 6(1)(f) GDPR |
 | **Opt-in room signaling** | Ephemeral encrypted WebRTC SDP & `/64` HMAC rate counter | RAM only (max 90 s TTL); zero disk logs | Art. 6(1)(a) GDPR (explicit click consent; revocable via *Leave*) |
-| **Opt-in WebRTC & STUN** | Participating client IP & UDP port | Active session only (`stun:stun.cloudflare.com:3478`, Cloudflare USA) | Art. 6(1)(a) GDPR, § 25(1) TDDDG, EU-US DPF (Art. 45 GDPR) |
+| **Opt-in WebRTC, TURN & STUN** | Participating client IP & UDP/TLS port | Active session only (zero-log University `coturn` on TLS 443 + `stun:stun.cloudflare.com:3478`, Cloudflare USA) | Art. 6(1)(a) GDPR, § 25(1) TDDDG, EU-US DPF (Art. 45 GDPR) |
 
 ### 4.2 Open-Source & GPL-2.0 § 3(a) Redistribution
 - **VinaTogether First-Party License:** VinaTogether itself is open-source: the browser

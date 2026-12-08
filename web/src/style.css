@@ -67,7 +67,8 @@ label:has(#stk:focus-visible) { outline: auto 1px -webkit-focus-ring-color; outl
 }
 #fpocket { font-size: 15px; padding: 11px 18px; }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
-.exportrow { margin-top: 6px; }
+.exportrow { margin-top: 6px; gap: 5px; flex-wrap: nowrap; }
+.exportrow > button, .exportrow > button:not(:disabled) { flex: 1 1 0; min-width: 0; padding: 5px 8px; font-size: 12px; border-radius: 6px; white-space: nowrap; }
 .storerow { justify-content: space-between; margin: 4px 0 8px; }
 .storerow > .hint { margin: 0; }
 button.mini, button.mini:not(:disabled) { padding: 3px 9px; font-size: 11.5px; border-radius: 6px; border-color: #cdd5df; color: var(--mute); }

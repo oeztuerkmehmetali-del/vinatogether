@@ -1,7 +1,7 @@
 #cloud-config
 # bwCloud VM (University of Freiburg): dedicated Browser-Origin virtual host for VinaTogether + zero-retention BIP-340 signaling relay.
 package_update: true
-packages: [nginx, certbot, python3-certbot-nginx, python3-websockets, fail2ban, ufw, rsync, unattended-upgrades]
+packages: [nginx, libnginx-mod-stream, coturn, libsecp256k1-1, certbot, python3-certbot-nginx, python3-websockets, fail2ban, ufw, rsync, unattended-upgrades]
 write_files:
   - path: /etc/nginx/conf.d/server_names.conf
     content: |
@@ -96,9 +96,24 @@ write_files:
         location = / { return 301 /vinatogether/; }
         location = /vinatogether { return 301 /vinatogether/; }
 
+        location = /vinatogether/turn {
+          limit_except GET { deny all; }
+          limit_req zone=vt_req burst=80 nodelay;
+          proxy_pass http://127.0.0.1:7778;
+          proxy_http_version 1.1;
+          proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header Origin $http_origin;
+          proxy_set_header Sec-Fetch-Site $http_sec_fetch_site;
+          add_header Cache-Control "no-store" always;
+          include /etc/nginx/snippets/vinatogether-security-headers.conf;
+          access_log off;
+          error_log /dev/null crit;
+        }
+
         location = /vinatogether/relay {
           if ($http_origin != "https://vinatogether.192-52-42-129.sslip.io") { return 403; }
-          limit_req zone=vt_req burst=20 nodelay;
+          limit_req zone=vt_req burst=80 nodelay;
           proxy_pass http://127.0.0.1:7777;
           proxy_http_version 1.1;
           proxy_set_header Upgrade $http_upgrade;
@@ -136,7 +151,7 @@ write_files:
 
         location /vinatogether/ {
           limit_except GET HEAD { deny all; }
-          limit_req zone=vt_req burst=60 nodelay;
+          limit_req zone=vt_req burst=120 nodelay;
           alias /srv/vinatogether/dist/;
           index index.html;
           try_files $uri $uri/ =404;
