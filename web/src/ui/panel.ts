@@ -108,25 +108,12 @@ const html = `
 <div class="foot-authors"><b>Mehmet Ali Öztürk</b> (<a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de">E-mail</a> · <a href="https://orcid.org/0000-0002-0840-1402" target="_blank" rel="noopener noreferrer">ORCID</a>) &amp; <b>Simon J. Elsässer</b> (<a href="https://orcid.org/0000-0001-8724-4849" target="_blank" rel="noopener noreferrer">ORCID</a>)<div class="foot-affil">Institute for Biology II &amp; CIBSS · University of Freiburg</div></div>
 <details class="legal"><summary>Software &amp; Open-Source Licenses</summary>
 <div class="legal-card">
-<div class="legal-h">VinaTogether First-Party Code (© 2026)</div>
-<dl class="legal-dl">
-  <dt>Web &amp; GPU</dt><dd>Browser UI, WebGPU/WebGL2 shaders, PROPKA 3-inspired pKa, P2P verification &amp; relay — <b>MIT</b></dd>
-  <dt>Docking core</dt><dd>Unified C++ &amp; SIMD/pthread WebAssembly engine — <b>Apache-2.0</b></dd>
-</dl>
-<div class="legal-h">Docking &amp; Standalone Preparation Modules</div>
-<dl class="legal-dl">
-  <dt>Engine base</dt><dd>AutoDock Vina · QuickVina 2 &amp; W · scip-qvina (Apache-2.0) · Boost (BSL-1.0)</dd>
-  <dt>Receptor H</dt><dd>Richardson Lab <code>reduce</code> 4.16 + UCSF <code>libpdb</code> (standalone Wasm, Apache-2.0)</dd>
-  <dt>Pockets</dt><dd><code>fpocket</code> 4.2 + Qhull cavity detection (standalone Wasm, MIT / Qhull)</dd>
-  <dt>Ligand 3D</dt><dd>Open Babel 3.1.1 + Dimorphite-DL pH 7.4 rules (standalone Wasm, GPL-2.0)</dd>
-</dl>
-<div class="legal-h">Browser UI, Networking &amp; Demo Data</div>
-<dl class="legal-dl">
-  <dt>3D &amp; QR UI</dt><dd><code>3Dmol.js</code> viewer (BSD-3-Clause) · <code>qrcode-generator</code> (MIT)</dd>
-  <dt>WebRTC P2P</dt><dd><code>Trystero</code> &amp; <code>@noble/secp256k1</code> signaling (MIT)</dd>
-  <dt>Demo set</dt><dd>PDB <code>3PTB</code> (CC0) · ChEMBL / ZINC 300-ligand set (CC BY-SA 3.0)</dd>
-</dl>
-<div class="legal-more"><a href="./licenses.html" target="_blank" rel="noopener noreferrer">Full verbatim licenses &amp; GPL-2.0 source archive &rarr;</a></div>
+<ul class="legal-list">
+  <li><b>Your results are 100% yours:</b> Docked poses, scores, and exported files carry zero license restrictions for academic or commercial research.</li>
+  <li><b>VinaTogether is free &amp; open-source:</b> Released under <b>MIT</b> (web app &amp; GPU engines) and <b>Apache-2.0</b> (docking core), © 2026 M. A. Öztürk &amp; S. J. Elsässer.</li>
+  <li><b>Scientific tools inside your browser:</b> <code>fpocket</code> (pockets) · <code>PROPKA 3</code> rules + <code>reduce</code> (receptor pH 7.4) · <code>Open Babel</code> (ligand 3D &amp; pH 7.4) · <code>AutoDock Vina / QuickVina</code> (docking) · <code>3Dmol.js</code> (3D viewer).</li>
+</ul>
+<div class="legal-more"><a href="./licenses.html" target="_blank" rel="noopener noreferrer">License guide, source download &amp; legal notices &rarr;</a></div>
 </div>
 </details>
 <details class="legal"><summary>Imprint &amp; Privacy (Impressum &amp; Datenschutz)</summary>
