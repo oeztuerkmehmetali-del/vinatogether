@@ -91,6 +91,7 @@ write_files:
 
         root /srv/vinatogether/dist;
         index index.html;
+        port_in_redirect off;
 
         # Block dotfiles and internal headers manifest everywhere on this origin (no ^~ prefix bypass)
         location ~ /\. { return 404; }
