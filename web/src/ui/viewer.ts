@@ -116,27 +116,36 @@ export class Viewer {
   }
 
   /** Prepared protein as cartoon (hydrogens kept for the pocket sticks) + every prepared ligand as thick sticks.
-   *  `box`: a ligand whose centre lies outside it (a generated 3D structure sits at the origin) is drawn at the box centre in this preview only. */
-  showPrepared(protein: MolInput, ligands: MolInput[], selected = 0, box?: Box) {
+   *  `box`: a ligand whose centre lies outside it (a generated 3D structure sits at the origin) is drawn at the box centre in this preview only.
+   *  Returns true if the receptor model was rebuilt (so callers know whether pocket sticks need re-applying); camera stays untouched if a receptor was already shown. */
+  showPrepared(protein: MolInput, ligands: MolInput[], selected = 0, box?: Box): boolean {
     const cleanProt = sanitizeMolText(protein.text, protein.format);
-    this.v.removeAllModels();
-    this.resLabels.forEach((l) => this.v.removeLabel(l));
-    this.resLabels = []; this.hover = null;
-    if (this.shownText !== cleanProt) { this.pocketKeys.clear(); this.clicked.clear(); this.shownText = cleanProt; } // same receptor (row switch): keep the explored residues
-    this.ligandModel = null; this.poseModels = [];
-    this.recModel = this.v.addModel(cleanProt, protein.format, { keepH: true });
-    this.recModel.setStyle({}, { cartoon: { color: CARTOON_BLUE } });
-    this.bindReceptorClicks();
-    if (this.pocketKeys.size + this.clicked.size) this.restyle();
+    const hadRec = !!this.recModel;
+    const rebuilt = !this.recModel || this.shownText !== cleanProt;
+    if (rebuilt) {
+      this.v.removeAllModels();
+      this.resLabels.forEach((l) => this.v.removeLabel(l));
+      this.resLabels = []; this.hover = null;
+      this.pocketKeys.clear(); this.clicked.clear(); this.shownText = cleanProt;
+      this.ligandModel = null; this.poseModels = [];
+      this.recModel = this.v.addModel(cleanProt, protein.format, { keepH: true });
+      this.recModel.setStyle({}, { cartoon: { color: CARTOON_BLUE } });
+      this.bindReceptorClicks();
+    } else {
+      if (this.ligandModel) { this.v.removeModel(this.ligandModel); this.ligandModel = null; }
+      for (const m of this.poseModels) this.v.removeModel(m);
+      this.poseModels = [];
+    }
     const l = ligands[selected]; // one ligand at a time: a whole library drawn together hides the pocket
     if (l) {
       const m = this.v.addModel(sanitizeMolText(l.text, l.format), l.format, { keepH: true });
       if (box) this.centreInBox(m, box);
       m.setStyle({}, { stick: { radius: 0.3, colorscheme: LIG_COLORS[selected % LIG_COLORS.length] } });
       this.poseModels.push(m);
-      this.v.zoomTo({ within: { distance: 5, sel: { model: m } } });
-    } else this.v.zoomTo();
+    }
+    if (!hadRec) this.v.zoomTo();
     this.v.render();
+    return rebuilt;
   }
 
   private centreInBox(m: Model, box: Box) {
@@ -270,8 +279,8 @@ export class Viewer {
     return (Object.hasOwn(e, t) ? e[t] : t[0]) || 'C';
   }
 
-  /** Best pose of every docked ligand, each in its own colour; the selected one is thick. Receptor: cartoon, pocket sticks kept.
-   *  Returns true if the receptor model was rebuilt (so callers know whether pocket sticks/camera need re-applying). */
+  /** Best pose of every docked ligand, each in its own colour; the selected one is thick. Receptor: cartoon, pocket sticks kept; camera untouched.
+   *  Returns true if the receptor model was rebuilt (so callers know whether pocket sticks need re-applying). */
   showPoses(entries: { ligand: Ligand; pose: Pose }[], selected: number, protein?: MolInput): boolean {
     const cleanProt = protein ? sanitizeMolText(protein.text, protein.format) : '';
     const rebuilt = !!protein && (!this.recModel || this.shownText !== cleanProt);
@@ -288,8 +297,6 @@ export class Viewer {
       m.setStyle({}, { stick: { radius: i === selected ? 0.3 : 0.15, colorscheme: LIG_COLORS[i % LIG_COLORS.length] } });
       this.poseModels.push(m);
     });
-    const sel = this.poseModels[selected];
-    if (sel) this.v.zoomTo({ within: { distance: 12, sel: { model: sel } } });
     this.v.render();
     return rebuilt;
   }

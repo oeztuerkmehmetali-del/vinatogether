@@ -78,32 +78,38 @@ for ek, lbl, col in zip(eng_keys, labels, colors):
     r = cog_pocket[ek]
     rt = r["mean_wall_s"]
     t1 = r["top1_pct"]
-    rdf = pd.read_csv(BENCH_DIR / "runs" / "cognate_pocket_e8_t1" / ek / "rmsds.tsv", sep="\t")
-    cl_rates = rdf.groupby("target")["rmsd_top1"].apply(lambda s: 100.0 * (s <= 2.0).mean()).to_numpy()
+    run_dir = BENCH_DIR / "runs" / "cognate_pocket_e8_t1" / ek
+    rdf = pd.read_csv(run_dir / "rmsds.tsv", sep="\t")
+    sdf = pd.read_csv(run_dir / "scores.tsv", sep="\t")
+    cl_t1 = rdf.groupby("target")["rmsd_top1"].apply(lambda s: 100.0 * (s <= 2.0).mean())
+    cl_rt = sdf.groupby("target")["wall_s"].mean().reindex(cl_t1.index)
     rng_a = np.random.default_rng(20260101)
-    boot_t1 = cl_rates[rng_a.integers(0, len(cl_rates), size=(5000, len(cl_rates)))].mean(axis=1)
-    ci_lo, ci_hi = np.percentile(boot_t1, [2.5, 97.5])
+    idx = rng_a.integers(0, len(cl_t1), size=(5000, len(cl_t1)))
+    ci_lo, ci_hi = np.percentile(cl_t1.to_numpy()[idx].mean(axis=1), [2.5, 97.5])
+    rt_lo, rt_hi = np.percentile(cl_rt.to_numpy()[idx].mean(axis=1), [2.5, 97.5])
     axA.errorbar(
-        rt, t1, yerr=[[t1 - ci_lo], [ci_hi - t1]],
-        fmt="o", markersize=5.6, color=col, markeredgecolor="white", markeredgewidth=0.65,
-        ecolor=col, elinewidth=0.85, capsize=2.0, alpha=0.92, zorder=3,
+        rt, t1,
+        xerr=[[rt - rt_lo], [rt_hi - rt]],
+        yerr=[[t1 - ci_lo], [ci_hi - t1]],
+        fmt="o", markersize=5.4, color=col, markeredgecolor="white", markeredgewidth=0.65,
+        ecolor=col, elinewidth=0.8, capsize=1.8, alpha=0.92, zorder=3,
     )
     halo = {"boxstyle": "round,pad=0.12", "facecolor": "white", "edgecolor": "none", "alpha": 0.86}
     if ek == "qv21":
-        axA.annotate(lbl, (rt, t1), xytext=(4, 7), textcoords="offset points", fontsize=6.0, ha="left", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate(lbl, (rt, t1), xytext=(5, 8), textcoords="offset points", fontsize=6.0, ha="left", color=col, fontweight="bold", bbox=halo, zorder=4)
     elif ek == "qvw":
-        axA.annotate(lbl, (rt, t1), xytext=(0, -13), textcoords="offset points", fontsize=6.0, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate(lbl, (rt, t1), xytext=(0, -16), textcoords="offset points", fontsize=6.0, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
     elif ek == "vt_std":
-        axA.annotate(lbl, (rt, t1), xytext=(-3, 14), textcoords="offset points", fontsize=6.0, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate("VT Standard\n(1.7×)", (rt, t1), xytext=(-6, 12), textcoords="offset points", fontsize=5.8, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
     elif ek == "vt_w":
-        axA.annotate(lbl, (rt, t1), xytext=(3, -15), textcoords="offset points", fontsize=6.0, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate("VT Wide\n(1.3×)", (rt, t1), xytext=(0, -21), textcoords="offset points", fontsize=5.8, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
     elif ek == "vt_std_quick":
-        axA.annotate(lbl, (rt, t1), xytext=(4, -11), textcoords="offset points", fontsize=6.0, ha="left", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate(lbl, (rt, t1), xytext=(4, -15), textcoords="offset points", fontsize=5.9, ha="left", color=col, fontweight="bold", bbox=halo, zorder=4)
     else:
-        axA.annotate("VT W-Quick\n(3.6×)", (rt, t1), xytext=(-2, 9), textcoords="offset points", fontsize=5.9, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate("VT W-Quick\n(3.6×)", (rt, t1), xytext=(-2, 10), textcoords="offset points", fontsize=5.8, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
 
 axA.set_xscale("log")
-axA.set_xlim(2.5, 34)
+axA.set_xlim(2.4, 37)
 axA.set_xticks([3, 5, 10, 25])
 axA.set_xticklabels(["3", "5", "10", "25"])
 axA.minorticks_off()

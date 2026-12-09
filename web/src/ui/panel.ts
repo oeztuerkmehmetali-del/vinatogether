@@ -163,6 +163,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
   let sortBy: { k: string; dir: number } | null = null; // a clicked column header; null = best score first
   let room: Room | null = null, sh: Share<unknown> | null = null, signer: RoomSigner | null = null, verifier: ResultVerifier | null = null, sharedKey = '', linkId = '', left = false, deadN = 0, beatTimer = 0; // shared run (see below)
   let openPick: Row | null = null; // the ligand whose mode list is open
+  let poseFocus = false; // ArrowDown/ArrowUp step poses only after clicking the pose section (.pp)
   const peerNo = new Map<string, number>(); // other computers of a shared run, numbered from 2 in the order their results arrive
   /** A row's status as the table shows it: [device, source, status]. Rows keep "engine, n modes[, origin]" (session files, shared runs); only a docked row has a device and a source. */
   const parts = (s: string): [string, string, string] => {
@@ -186,8 +187,8 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
   }
 
   let stickAt: { center: [number, number, number]; radius: number } | null = null; // picked pocket: its residues stay as sticks after a redraw
-  /** After any redraw: pocket sticks back, camera framing the whole search box (all poses sit inside it). */
-  const reStick = () => { if (stickAt) viewer.pocketSticks(stickAt.center, stickAt.radius); const b = boxCtl.get(); viewer.focus(b.center, Math.max(...b.size) * 0.75); };
+  /** After a receptor redraw: restore pocket sticks without altering the user's camera view. */
+  const reStick = () => { if (stickAt) viewer.pocketSticks(stickAt.center, stickAt.radius); };
 
   const isBlind = () => wholeProt;
   /** The run settings as set in the panel right now. */
@@ -309,7 +310,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
 
   /** Puts a saved run (browser autosave or session file) back: inputs, settings, box, finished poses. */
   function restore(s: RunState, from: string) {
-    raw = s.raw as RecInput; receptor = s.receptor as RecInput; prepared = s.prepared; pocketsDone = true; pockets = s.pockets ?? []; pocketRank = null; stickAt = null; openPick = null; selected = null; showAllRows = false;
+    raw = s.raw as RecInput; receptor = s.receptor as RecInput; prepared = s.prepared; pocketsDone = true; pockets = s.pockets ?? []; pocketRank = null; stickAt = null; openPick = null; poseFocus = false; selected = null; showAllRows = false;
     $<HTMLTextAreaElement>('smiles').value = s.smilesText; $<HTMLInputElement>('preset').value = s.preset === 'blind' ? 'normal' : s.preset;
     wideMode = Boolean(s.wideMode || s.preset === 'blind');
     wholeProt = wideMode && s.pocket == null;
@@ -504,10 +505,12 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     const by = sortBy;
     root.querySelectorAll<HTMLElement>('#results th[data-k]').forEach((th) => th.setAttribute('aria-sort', by && by.k === th.dataset.k ? (by.dir > 0 ? 'ascending' : 'descending') : 'none'));
     const visible = showAllRows || sorted.length <= MAX_DOM_ROWS ? sorted : sorted.slice(0, MAX_DOM_ROWS);
+    let selTr: HTMLTableRowElement | null = null;
     visible.forEach((r, i) => {
       const tr = document.createElement('tr');
       const lit = follow ? r === selected && !!r.poses.length : chosen.has(r);
       if (lit) tr.classList.add('sel');
+      if (r === selected) selTr = tr;
       const [device, source, status] = parts(r.mol && !r.poses.length && dead.has(r.mol) ? `failed on every connected computer: ${r.status.replace(/^failed on this computer: /, '')}` : r.status);
       tr.innerHTML = `<td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.poses.length ? '' : '—'}</td><td>${esc(device)}</td><td>${r.secs === null ? '' : r.secs.toFixed(1)}</td><td>${esc(source)}</td><td>${esc(status)}</td><td>${esc(r.smiles)}</td>`;
       if (r.poses.length) { // every mode of this ligand: the top one is shown first; the open list follows the arrow keys live
@@ -515,7 +518,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
         const btn = document.createElement('button');
         btn.type = 'button'; btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', String(openPick === r));
         btn.textContent = `mode ${r.shown + 1}: ${shown(r, r.shown)}`;
-        btn.onclick = (e) => { e.stopPropagation(); openPick = openPick === r ? null : r; pickMode(r); renderRows(); show(); };
+        btn.onclick = (e) => { e.stopPropagation(); poseFocus = true; openPick = openPick === r ? null : r; pickMode(r); show(); };
         wrap.append(btn);
         if (openPick === r) {
           const ul = document.createElement('ul'); ul.setAttribute('role', 'listbox');
@@ -524,7 +527,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
             li.textContent = `mode ${k + 1}: ${shown(r, k)}`;
             if (k === r.shown) li.className = 'cur';
             li.setAttribute('role', 'option'); li.setAttribute('aria-selected', String(k === r.shown)); keyClick(li);
-            li.onclick = (e) => { e.stopPropagation(); r.shown = k; openPick = null; pickMode(r); renderRows(); show(); };
+            li.onclick = (e) => { e.stopPropagation(); poseFocus = true; r.shown = k; openPick = null; pickMode(r); show(); };
             ul.append(li);
           });
           wrap.append(ul);
@@ -534,10 +537,11 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
       tr.tabIndex = 0; tr.setAttribute('aria-selected', String(tr.classList.contains('sel')));
       tr.onkeydown = (e) => { if (e.target === tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tr.click(); } };
       tr.onclick = () => {
-        if (openPick && openPick !== r) openPick = null; // another row: its list closes
+        poseFocus = false;
+        if (openPick) openPick = null; // clicking a ligand row exits pose selection
         if (follow) { follow = false; chosen.clear(); syncPill(); } // the first manual pick leaves "Show last"
         if (!chosen.delete(r)) { chosen.add(r); selected = r; } else selected = [...chosen].pop() ?? r;
-        renderRows(); show(); refresh();
+        show(); refresh();
       };
       tb.appendChild(tr);
     });
@@ -555,7 +559,8 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
       more.appendChild(td);
       tb.appendChild(more);
     }
-    if (refocus) (tb.querySelector<HTMLElement>('tr.sel .pp button') ?? tb.querySelector<HTMLElement>('tr.sel'))?.focus();
+    const targetTr = selTr ?? tb.querySelector<HTMLTableRowElement>('tr.sel');
+    if (refocus && targetTr) (poseFocus ? targetTr.querySelector<HTMLElement>('.pp button') ?? targetTr : targetTr).focus();
     lastSorted = sorted;
     return sorted;
   }
@@ -580,13 +585,13 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     if (follow && newest) selected = newest;
     const docked = set.filter((x) => x.ligand && x.poses.length).map((x) => ({ ligand: x.ligand!, pose: x.poses[x.shown], row: x }));
     if (docked.length) { const at = Math.max(0, docked.findIndex((d) => d.row === selected)); view(() => { if (viewer.showPoses(docked, at, rec)) reStick(); }); }
-    else if (set.length === 1 && set[0].mol && rec) view(() => { viewer.showPrepared(rec, ligands, ligands.indexOf(set[0].mol!), boxCtl.get()); reStick(); });
+    else if (set.length === 1 && set[0].mol && rec) view(() => { if (viewer.showPrepared(rec, ligands, ligands.indexOf(set[0].mol!), boxCtl.get())) reStick(); });
     renderRows(); // the highlight follows what is shown
   }
 
   /** Inputs changed: prepared ligands are stale (the receptor keeps its hydrogens). An uploaded file is dockable as is. */
   const resetLigands = () => {
-    ligands = [...files]; selected = null; prepared = false; showAllRows = false;
+    ligands = [...files]; selected = null; openPick = null; poseFocus = false; prepared = false; showAllRows = false;
     rows = ligands.map((mol) => ({ name: mol.name.replace(/\.\w+$/, ''), smiles: '', mol, ligand: null, poses: [], shown: 0, input: mol.text, inputFormat: mol.format, secs: null, status: 'not prepared (pH 7.4)' }));
     renderRows();
   };
@@ -756,7 +761,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
         ? `empirical pKa shifted ${res.receptor.pkaShifted.length} residue(s): ${res.receptor.pkaShifted.slice(0, 6).map((s) => `${s.residue}→${s.state}(${s.pka})`).join(', ')}`
         : 'empirical pKa pH 7.4 (no shifted residues)';
       prepLog(`${$('prepout').textContent}\nreceptor ${src.name}: ${res.receptor.added} H added (reduce + ${shiftNote}); ${ligands.length} of ${list.length} ligand(s) ready`);
-      view(() => { viewer.showPrepared(receptor!, ligands, ligands.length - 1, boxCtl.get()); reStick(); });
+      view(() => { if (viewer.showPrepared(receptor!, ligands, ligands.length - 1, boxCtl.get())) reStick(); });
     } catch (e) { prepLog(msg(e)); } finally { busy = false; renderRows(); refresh(); flushSave(); }
   });
 
@@ -1137,17 +1142,40 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     }
   }
 
-  // ArrowDown / ArrowUp step through the selected ligand's modes (a focused dropdown or text field keeps its own arrows)
+  // ArrowDown / ArrowUp move between ligands by default; they step poses only after clicking the pose section (.pp)
   const onKey = (e: KeyboardEvent) => {
     const t = e.target as HTMLElement;
-    if (e.key === 'Escape' && openPick) { openPick = null; renderRows(); return; }
-    if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || t.closest('input,textarea,select') || !selected?.poses.length) return;
+    if (e.key === 'Escape' && (openPick || poseFocus)) { openPick = null; poseFocus = false; renderRows(); return; }
+    if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || t.closest('input,textarea,select')) return;
+    const dir = e.key === 'ArrowDown' ? 1 : -1;
+    const inPose = poseFocus || openPick !== null || !!t.closest('.pp');
+    if (inPose) {
+      if (!selected?.poses.length) return;
+      e.preventDefault();
+      selected.shown = Math.min(selected.poses.length - 1, Math.max(0, selected.shown + dir));
+      show();
+      return;
+    }
+    if (!lastSorted.length) return;
     e.preventDefault();
-    selected.shown = Math.min(selected.poses.length - 1, Math.max(0, selected.shown + (e.key === 'ArrowDown' ? 1 : -1)));
-    renderRows();
+    const curIdx = selected ? lastSorted.indexOf(selected) : -1;
+    const nextIdx = curIdx < 0 ? (dir > 0 ? 0 : lastSorted.length - 1) : Math.min(lastSorted.length - 1, Math.max(0, curIdx + dir));
+    const next = lastSorted[nextIdx];
+    if (nextIdx >= MAX_DOM_ROWS && !showAllRows) showAllRows = true;
+    follow = false; chosen.clear(); chosen.add(next); selected = next;
+    syncPill();
     show();
+    refresh();
+    $('results').querySelector<HTMLElement>('tbody tr.sel')?.scrollIntoView?.({ block: 'nearest' });
   };
-  const onDocClick = (e: MouseEvent) => { if (openPick && !(e.target as HTMLElement).closest('#results')) { openPick = null; renderRows(); } };
+  const onDocClick = (e: MouseEvent) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('.pp')) return;
+    const hadOpen = !!openPick;
+    poseFocus = false;
+    if (document.activeElement instanceof HTMLElement && document.activeElement.closest('.pp')) document.activeElement.blur();
+    if (hadOpen) { openPick = null; renderRows(); }
+  };
   document.addEventListener('click', onDocClick);
   unbindKeys?.(); // a remount must not leave the old panel's handler stepping stale state
   document.addEventListener('keydown', onKey);

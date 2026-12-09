@@ -53,12 +53,38 @@ describe('result & pose exporters (.csv, .sdf, .pdbqt, .p1m)', () => {
     expect(p1m).not.toContain('os.system');
     // Named ligand_affinity + deduplicated collision + safe character sanitization
     expect(p1m).toContain('embed CMPD_1_-6.45, sdf\n');
-    expect(p1m).toContain('load_embedded CMPD_1_-6.45\n');
+    expect(p1m).toContain('load_embedded CMPD_1_-6.45, CMPD_1_-6.45, discrete=0, multiplex=0\n');
     expect(p1m).toContain('embed CMPD_1_bad_-6.45, sdf\n');
     expect(p1m).toContain('zoom (model CMPD_1_-6.45), 8');
     // Exact duplicate name+affinity appends _2
     const p1mDup = buildPymolSession(null, [SAMPLE_ROW, SAMPLE_ROW], null);
-    expect(p1mDup).toContain('load_embedded CMPD_1_-6.45\n');
-    expect(p1mDup).toContain('load_embedded CMPD_1_-6.45_2\n');
+    expect(p1mDup).toContain('load_embedded CMPD_1_-6.45, CMPD_1_-6.45, discrete=0, multiplex=0\n');
+    expect(p1mDup).toContain('load_embedded CMPD_1_-6.45_2, CMPD_1_-6.45_2, discrete=0, multiplex=0\n');
+  });
+
+  it('keeps invariant covalent bonds across multi-state poses and forbids cross-branch spurious bonds', () => {
+    const flexRow: ExportRow = {
+      ...SAMPLE_ROW,
+      name: 'FLEX',
+      ligand: {
+        name: 'FLEX',
+        atoms: [
+          { x: 0, y: 0, z: 0, type: 'C_H', ad: 'C', charge: 0 },
+          { x: 1.5, y: 0, z: 0, type: 'C_H', ad: 'C', charge: 0 },
+          { x: 3.0, y: 0, z: 0, type: 'C_H', ad: 'C', charge: 0 },
+          { x: 4.5, y: 0, z: 0, type: 'C_H', ad: 'C', charge: 0 },
+        ],
+        rotatableBonds: [{ a: 1, b: 2, moves: new Uint32Array([2, 3]) }],
+      },
+      poses: [
+        { affinity: -7.0, rmsdLower: 0, rmsdUpper: 0, coords: new Float32Array([0, 0, 0, 1.5, 0, 0, 3.0, 0, 0, 4.5, 0, 0]) },
+        // Pose 2 folds atom 3 right next to atom 0 (1.0 A): must NOT create a spurious 1-4 bond
+        { affinity: -6.5, rmsdLower: 1, rmsdUpper: 2, coords: new Float32Array([0, 0, 0, 1.5, 0, 0, 1.5, 1.5, 0, 0.5, 0.8, 0]) },
+      ],
+    };
+    const sdf = buildPosesSdf([flexRow], true);
+    const counts = sdf.match(/  4  3  0  0  0  0  0  0  0  0999 V2000/g);
+    expect(counts).toHaveLength(2);
+    expect(sdf).not.toContain('  1  4  1');
   });
 });

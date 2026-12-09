@@ -299,26 +299,50 @@ describe('mountPanel', () => {
     await vi.waitFor(() => expect(note()).toMatch(/, 2 of 2 docked$/));
   });
 
-  it('ArrowDown / ArrowUp step through the modes of the selected ligand', async () => {
+  it('ArrowDown / ArrowUp move between ligands by default and step poses only after clicking the pose section', async () => {
     const root = document.createElement('div'); document.body.appendChild(root);
-    const ligand: Ligand = { name: 'x', atoms: [{ type: 'C', charge: 0, x: 0, y: 0, z: 0 } as LigandAtom], rotatableBonds: [] };
-    const poses: Pose[] = [-8, -7, -6].map((affinity) => ({ coords: new Float32Array([0, 0, 0]), affinity, rmsdLower: 0, rmsdUpper: 0 }));
-    const client: DockingClient = { run: async () => ({ ligand, result: { backend: 'wasm-st', poses, elapsedMs: 1 } satisfies DockResult }), dispose: () => {} };
+    const ligand = (name: string): Ligand => ({ name, atoms: [{ type: 'C', charge: 0, x: 0, y: 0, z: 0 } as LigandAtom], rotatableBonds: [] });
+    const makePoses = (base: number): Pose[] => [base, base + 1, base + 2].map((affinity) => ({ coords: new Float32Array([0, 0, 0]), affinity, rmsdLower: 0, rmsdUpper: 0 }));
+    const client: DockingClient = {
+      run: async (_r, lig) => ({ ligand: ligand(lig.name), result: { backend: 'wasm-st', poses: makePoses(lig.name.startsWith('a') ? -9 : -8), elapsedMs: 1 } satisfies DockResult }),
+      dispose: () => {},
+    };
     mountPanel(root, brokenViewer([]), client);
     upload(root, 'rec', new File([PDB], 'rec.pdb'));
-    upload(root, 'lig', new File([LIG], 'lig.pdbqt'));
+    upload(root, 'lig', [new File([LIG], 'a.pdbqt'), new File([LIG], 'b.pdbqt')]);
     await readyToRun(root);
     root.querySelector<HTMLButtonElement>('#run')!.click();
-    await vi.waitFor(() => expect(root.querySelector('#results tbody .pp button')).not.toBeNull());
-    const mode = () => root.querySelector('#results tbody .pp button')!.textContent;
-    expect(mode()).toBe('mode 1: -8.00');
+    await vi.waitFor(() => expect(root.querySelectorAll('#results tbody .pp button')).toHaveLength(2));
+    const selName = () => root.querySelector('#results tbody tr.sel td:nth-child(2)')?.textContent;
+    const selMode = () => root.querySelector('#results tbody tr.sel .pp button')?.textContent;
     const press = (key: string) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-    press('ArrowDown'); expect(mode()).toBe('mode 2: -7.00');
-    press('ArrowDown'); press('ArrowDown'); expect(mode()).toBe('mode 3: -6.00'); // clamped at the last mode
-    press('ArrowUp'); expect(mode()).toBe('mode 2: -7.00');
-    root.querySelector<HTMLElement>('#results tbody .pp button')!.click(); // open the list: all modes, current one marked
-    expect([...root.querySelectorAll('#results tbody .pp li')].map((l) => l.textContent)).toEqual(['mode 1: -8.00', 'mode 2: -7.00', 'mode 3: -6.00']);
-    press('ArrowDown'); expect(root.querySelector('#results tbody .pp li.cur')!.textContent).toBe('mode 3: -6.00'); // open list follows arrows, no Enter
+    // Clicking first ligand row: ArrowDown / ArrowUp move between ligands, keeping mode 1
+    root.querySelectorAll<HTMLElement>('#results tbody tr')[0].click();
+    expect(selName()).toBe('a');
+    expect(selMode()).toBe('mode 1: -9.00');
+    press('ArrowDown');
+    expect(selName()).toBe('b');
+    expect(selMode()).toBe('mode 1: -8.00');
+    press('ArrowUp');
+    expect(selName()).toBe('a');
+    expect(selMode()).toBe('mode 1: -9.00');
+    // Clicking the pose section (.pp button): ArrowDown / ArrowUp step through modes of the selected ligand
+    root.querySelector<HTMLElement>('#results tbody tr.sel .pp button')!.click();
+    expect([...root.querySelectorAll('#results tbody .pp li')].map((l) => l.textContent)).toEqual(['mode 1: -9.00', 'mode 2: -8.00', 'mode 3: -7.00']);
+    press('ArrowDown'); expect(selMode()).toBe('mode 2: -8.00'); expect(root.querySelector('#results tbody .pp li.cur')!.textContent).toBe('mode 2: -8.00');
+    press('ArrowDown'); press('ArrowDown'); expect(selMode()).toBe('mode 3: -7.00'); // clamped at the last mode
+    press('ArrowUp'); expect(selMode()).toBe('mode 2: -8.00');
+    // Pressing Escape exits pose mode back to ligand navigation
+    press('Escape');
+    press('ArrowDown');
+    expect(selName()).toBe('b');
+    // Re-entering pose mode then clicking a ligand row also returns arrows to ligand navigation
+    root.querySelector<HTMLElement>('#results tbody tr.sel .pp button')!.click();
+    press('ArrowDown'); expect(selMode()).toBe('mode 2: -7.00');
+    root.querySelectorAll<HTMLElement>('#results tbody tr')[0].click();
+    expect(selName()).toBe('a');
+    press('ArrowDown');
+    expect(selName()).toBe('b');
   });
 
   it('steps down the engine ladder when the chosen engine fails', async () => {

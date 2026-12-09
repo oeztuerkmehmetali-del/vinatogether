@@ -141,15 +141,23 @@ export function buildPosesSdf(rows: ExportRow[], allModes = false): string {
     const ad = lig.atoms.map((a) => normAd(a.ad ?? a.type));
     const modes = allModes ? r.poses : [r.poses[0]];
     const cleanName = safeSdfText(r.name || lig.name || 'ligand', 80);
+    // Compute invariant covalent bonds once from input geometry (respecting torsion tree) so folded poses never create spurious bonds or vary topology across states
+    const hasRef = n <= 1 || lig.atoms.some((a) => a.x !== lig.atoms[0].x || a.y !== lig.atoms[0].y || a.z !== lig.atoms[0].z);
+    const refXyz = hasRef
+      ? Float64Array.from(lig.atoms.flatMap((a) => [a.x, a.y, a.z]))
+      : Float64Array.from(r.poses[0].coords);
+    const rbSets = lig.rotatableBonds.map((rb) => ({ a: rb.a, b: rb.b, moved: new Set(rb.moves) }));
+    const fixedPair = rbSets.length
+      ? (i: number, j: number) => !rbSets.some(({ a, b, moved }) => i !== a && i !== b && j !== a && j !== b && moved.has(i) !== moved.has(j))
+      : undefined;
+    const nb = bondsByDistance(ad, refXyz, fixedPair);
+    const bonds: Array<[number, number]> = [];
+    for (let i = 0; i < n; i++) for (const j of nb[i]) if (i < j) bonds.push([i + 1, j + 1]);
+    if (bonds.length > 999) continue;
     modes.forEach((p, mIdx) => {
       for (let c = 0; c < 3 * n; c++) {
         if (!(p.coords[c] >= -999.9999 && p.coords[c] <= 9999.9999)) return; // V2000 fixed 10.4f column limit
       }
-      const xyz64 = Float64Array.from(p.coords);
-      const nb = bondsByDistance(ad, xyz64);
-      const bonds: Array<[number, number]> = [];
-      for (let i = 0; i < n; i++) for (const j of nb[i]) if (i < j) bonds.push([i + 1, j + 1]);
-      if (bonds.length > 999) return;
       const lines: string[] = [
         modes.length > 1 ? `${cleanName}_mode${mIdx + 1}` : cleanName,
         '  VinaTogether 3D docked pose',
@@ -274,7 +282,7 @@ export function buildPymolSession(
     }
     if (!payload) continue;
     const safePayload = payload.split('\n').filter((l) => !EMBED_GUARD_RE.test(l)).join('\n');
-    lines.push(`embed ${obj}, ${fmt}`, safePayload, 'embed end', `load_embedded ${obj}`, '');
+    lines.push(`embed ${obj}, ${fmt}`, safePayload, 'embed end', `load_embedded ${obj}, ${obj}, discrete=0, multiplex=0`, '');
     objNames.push(obj);
   }
 

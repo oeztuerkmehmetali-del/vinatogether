@@ -69,14 +69,20 @@ describe('Viewer pockets', () => {
     const v = new Viewer(document.createElement('div'));
     expect(() => { v.setPocketsVisible(false); v.setPocketsVisible(true); }).not.toThrow();
   });
-  it('showPoses reuses an unchanged receptor model instead of rebuilding it on every ligand', () => {
+  it('showPoses and showPrepared preserve camera view when switching ligands on an already shown receptor', () => {
     const v = setup();
     const rec = { name: 'r.pdb', format: 'pdb', text: 'x' };
+    const lig = { name: 'l1.sdf', format: 'sdf', text: 'x' };
     const entry = { ligand: { name: 'l1', atoms: [{ type: 'C', ad: 'C', charge: 0, x: 0, y: 0, z: 0 }], rotatableBonds: [] }, pose: { coords: new Float32Array([0, 0, 0]), affinity: -7, rmsdLower: 0, rmsdUpper: 0 } };
-    const rmBefore = count('removeAllModels');
+    const rmBefore = count('removeAllModels'), zoomBefore = count('zoomTo');
     expect(v.showPoses([entry], 0, rec)).toBe(false);
     expect(count('removeAllModels')).toBe(rmBefore);
+    expect(count('zoomTo')).toBe(zoomBefore);
+    expect(v.showPrepared(rec, [lig], 0)).toBe(false);
+    expect(count('removeAllModels')).toBe(rmBefore);
+    expect(count('zoomTo')).toBe(zoomBefore);
     expect(v.showPoses([entry], 0, { name: 'r2.pdb', format: 'pdb', text: 'y' })).toBe(true);
     expect(count('removeAllModels')).toBe(rmBefore + 1);
+    expect(count('zoomTo')).toBe(zoomBefore); // receptor already shown: camera stays untouched
   });
 });
