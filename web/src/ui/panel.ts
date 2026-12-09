@@ -6,7 +6,7 @@ import { splitLigandFile } from '../tools/library';
 import { CORRECTIONS, correct, sizes } from './rerank';
 import { autoBox, boxHtml, gridSpacingForBox, keyClick, mountBox, MAX_SIZE, parseCoords, PHONE_AUTO_CAP, pocketBox, POCKETS_VISIBLE, type Pocket } from './box';
 import { PHONE_THREADS, type DockingClient, type DockOutcome, type MolInput } from './client';
-import { buildPosesPdbqt, buildPosesSdf, buildResultsCsv, type ExportRow } from './export';
+import { buildPymolSession, buildResultsCsv, type ExportRow } from './export';
 import { buildSession, type RunSettings } from './session';
 import { clearLast, decodeState, encodeState, loadLast, okPoses, pack, pendingRows, saveLast, settingsKey, sharedInputs, unpack, type RunState } from './resume';
 import { left as campaignLeft } from '../share/campaign';
@@ -91,7 +91,7 @@ const html = `
 <div id="prepout"></div></fieldset>
 <fieldset><legend><b>4</b> Run</legend><p class="hint">Saved in this browser after every ligand. You can close the page and continue later.</p>
 <div class="row"><button id="run" class="big primary" disabled>Run docking</button><button id="session" class="big" disabled title="Save the run to a file now, also while docking. Open it later, here or on another computer, to continue.">Save to file</button></div>
-<div class="row exportrow"><button id="expcsv" type="button" disabled title="Download ranked screening table (.csv) with box and parameter metadata">Export CSV</button><button id="expsdf" type="button" disabled title="Download top docked 3D poses (.sdf) for PyMOL, ChimeraX, RDKit, or DataWarrior">Poses (.sdf)</button><button id="exppdbqt" type="button" disabled title="Download docked 3D poses (.pdbqt) with Vina affinities">Poses (.pdbqt)</button></div>
+<div class="row exportrow"><button id="expcsv" type="button" disabled title="Download ranked screening table (.csv) with box and parameter metadata">Export CSV</button><button id="exppymol" type="button" disabled title="Download a self-contained PyMOL session (.p1m) with the receptor and every docked ligand named ligand_affinity">PyMOL session</button></div>
 <div class="row storerow"><div id="storenote" class="hint" role="status">Not saved yet</div><button id="clearsaved" type="button" class="mini" title="Erase the locally autosaved browser copy (IndexedDB webdock) from this device">Clear saved copy</button></div>
 <div id="sharebox" class="grp" hidden><div class="tiny">Several computers</div><div class="row"><button id="share" type="button" disabled title="Other computers that open the link dock ligands of this run too. The browsers talk to each other directly; inputs and results pass through no server.">Add compute &amp; share</button>
 <input id="sharelink" readonly hidden size="44" aria-label="Link that joins this shared run"> <button id="leave" type="button" hidden title="Drop out of this shared run and start your own from the plain address. Nothing of the shared run is deleted for the others.">Leave shared run</button></div>
@@ -220,7 +220,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     off('widetog', busy || !!room);
     off('gpubtn', busy || !gpuB || wideMode); // read when a run starts; disabled in Wide mode where CPU runs shared 3D octree search
     const hasDocked = rows.some((r) => r.ligand && r.poses.length);
-    for (const id of ['expcsv', 'expsdf', 'exppdbqt']) off(id, !hasDocked);
+    for (const id of ['expcsv', 'exppymol']) off(id, !hasDocked);
     $('post').hidden = busy || !hasDocked; // post-analysis: only on a finished run
     off('prep', busy || !!room || !raw || !(pocketsDone || isBlind() || boxCtl.detectFailed()) || !jobs().length); // failed pocket detection or Whole-protein blind mode: no fpocket required
     $('prep').classList.toggle('done', prepared); // grey once prepared, so the step reads as finished
@@ -254,13 +254,14 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
   let fileH: Handle | null = null, writing = false, dirty = false;
   /** Status line under the Run row: the last successful save, or the error that stopped one (an error stays until a save succeeds again). */
   const storeNote = (m: string) => { $('storenote').textContent = m || 'Not saved yet'; };
+  const sessionFilename = (s: RunSettings) => `vinatogether-session-${s.startedAt.slice(0, 19).replace(/[:T]/g, '-')}.json`;
   const sessionBlob = (state: RunState) => {
     const s = lastRun ?? settings();
     const data = { ...buildSession({ name: raw!.name, format: raw!.format, original: raw!.text, used: receptor!.text },
       rows.map((r) => ({ name: r.name, smiles: r.smiles, input: r.input, inputFormat: r.inputFormat, dockedText: r.mol?.text ?? null, status: r.status, secs: r.secs, started: r.t0 ?? null, finished: r.t1 ?? null, ligand: r.ligand, poses: r.poses })), s),
       // shortcut: the resume block repeats inputs and poses already in the readable part (about 2x file size), split it out if session files of big libraries get too large
       resume: encodeState(state) };
-    return { blob: new Blob([JSON.stringify(data)], { type: 'application/json' }), name: `vinatogether-session-${s.startedAt.slice(0, 19).replace(/[:T]/g, '-')}.json` };
+    return { blob: new Blob([JSON.stringify(data)], { type: 'application/json' }), name: sessionFilename(s) };
   };
   /** createWritable writes a swap file and replaces the real one on close: an aborted write leaves the old file whole. */
   const writeFile = async (h: Handle, blob: Blob) => { const w = await h.createWritable(); try { await w.write(blob); await w.close(); } catch (e) { await w.abort().catch(() => {}); throw e; } };
@@ -848,13 +849,18 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     show(); // newest result (follow) or the chosen rows
   });
 
-  const downloadText = (text: string, name: string, mime: string) => {
+  const downloadBlob = (blob: Blob, name: string) => {
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], { type: mime }));
+    a.href = url;
     a.download = name;
+    a.style.display = 'none';
+    document.body.appendChild(a);
     a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000); // delayed revoke prevents download cancellation in Firefox/Safari
   };
+  const downloadText = (text: string, name: string, mime: string) => downloadBlob(new Blob([text], { type: mime }), name);
   const exportRows = (): { list: ExportRow[]; corrId: string; stamp: string } => {
     const s = lastRun ?? settings();
     const corrId = busy ? 'N00' : ($<HTMLSelectElement>('corr').value || 'N00');
@@ -879,32 +885,41 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     const { list, corrId, stamp } = exportRows();
     downloadText(buildResultsCsv(list, lastRun ?? settings(), corrId), `vinatogether-results-${stamp}.csv`, 'text/csv;charset=utf-8');
   });
-  $('expsdf').addEventListener('click', () => {
+  $('exppymol').addEventListener('click', () => {
     const { list, stamp } = exportRows();
-    downloadText(buildPosesSdf(list, false), `vinatogether-poses-${stamp}.sdf`, 'chemical/x-mdl-sdfile');
-  });
-  $('exppdbqt').addEventListener('click', () => {
-    const { list, stamp } = exportRows();
-    downloadText(buildPosesPdbqt(list, true), `vinatogether-poses-${stamp}.pdbqt`, 'chemical/x-pdbqt');
+    const rec = receptor ?? raw;
+    const p1m = buildPymolSession(rec ? { name: rec.name, text: rec.text, format: rec.format } : null, list, lastRun ?? settings());
+    const name = `vinatogether-pymol-${stamp}.p1m`;
+    downloadText(p1m, name, 'text/plain;charset=utf-8');
+    storeNote(`Exported ${name}`);
+    log(`Exported PyMOL session ${name} (${list.filter((r) => r.ligand && r.poses.length).length} docked ligand(s)).`);
   });
 
   $('session').addEventListener('click', async () => {
-    if (!snapshot()) return;
+    const state = snapshot();
+    if (!state) return;
+    const suggestedName = sessionFilename(lastRun ?? settings());
     const pick = (window as unknown as { showSaveFilePicker?: (o: unknown) => Promise<Handle> });
-    if (pick.showSaveFilePicker) { // Chromium: the chosen file is then rewritten after every ligand
+    if (pick.showSaveFilePicker) { // Chromium: open picker immediately before JSON serialization so user activation never expires
       try {
-        const h = await pick.showSaveFilePicker({ suggestedName: sessionBlob(snapshot()!).name, types: [{ description: 'VinaTogether session', accept: { 'application/json': ['.json'] } }] });
-        fileH = h; fileErr = ''; await persist();
-        if (fileH === h) log(`Saved to ${h.name}; the file is updated after every ligand.`);
-      } catch (e) { if ((e as Error).name !== 'AbortError') log(`cannot write the file (${msg(e)}); the run stays saved in this browser`); }
-      return;
+        const h = await pick.showSaveFilePicker({ suggestedName, types: [{ description: 'VinaTogether session', accept: { 'application/json': ['.json'] } }] });
+        const latest = snapshot() ?? state;
+        const { blob } = sessionBlob(latest);
+        await writeFile(h, blob);
+        fileH = h; fileErr = '';
+        storeNote(`Saved to ${h.name}`);
+        log(`Saved to ${h.name}; the file is updated after every ligand.`);
+        return;
+      } catch (e) {
+        if ((e as Error).name === 'AbortError') return; // user explicitly cancelled the save dialog
+        // Fallback cleanly to standard browser download when File System Access is blocked/unavailable (SecurityError, portal failure, etc.)
+      }
     }
-    const state = snapshot(); if (!state) return;
-    const { blob, name } = sessionBlob(state);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = name; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10_000); // an immediate revoke can cancel the download in Firefox/Safari
-    log('File saved; this browser cannot update it later, so press Save to file again for a newer copy. The run is also kept in this browser.');
+    const latest = snapshot() ?? state;
+    const { blob, name } = sessionBlob(latest);
+    downloadBlob(blob, name);
+    storeNote(`Downloaded ${name}`);
+    log(`Saved session file ${name}. The run is also kept in this browser.`);
   });
 
   // --- shared run: other browsers that open the link dock ligands of the same list (src/share) ---

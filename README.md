@@ -128,7 +128,7 @@ Requires Node.js ≥ 20 and npm.
 ```bash
 cd web
 npm install
-npx vitest run          # Runs all 252 unit, physics, export, and zero-trust security tests
+npx vitest run          # Runs all 254 unit, physics, export, and zero-trust security tests
 npm run build           # Produces static production bundle in web/dist/
 npm run preview         # Local COOP/COEP preview server
 ```

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPosesPdbqt, buildPosesSdf, buildResultsCsv, type ExportRow } from './export';
+import { buildPosesPdbqt, buildPosesSdf, buildPymolSession, buildResultsCsv, type ExportRow } from './export';
 
 const SAMPLE_ROW: ExportRow = {
   name: 'CMPD_1',
@@ -20,7 +20,7 @@ const SAMPLE_ROW: ExportRow = {
   status: '1 modes',
 };
 
-describe('result & pose exporters (.csv, .sdf, .pdbqt)', () => {
+describe('result & pose exporters (.csv, .sdf, .pdbqt, .p1m)', () => {
   it('formats CSV table, V2000 SDF molblock, and Vina PDBQT models cleanly', () => {
     const csv = buildResultsCsv([SAMPLE_ROW], null);
     expect(csv).toContain('rank,ligand,best_kcal_mol,modes,device,source,search_s,status,smiles');
@@ -35,5 +35,30 @@ describe('result & pose exporters (.csv, .sdf, .pdbqt)', () => {
     expect(pdbqt).toContain('REMARK VINA RESULT:    -6.450     0.000     0.000');
     expect(pdbqt).toContain('OA');
     expect(pdbqt).toContain('HD');
+  });
+
+  it('builds a safe self-contained PyMOL session (.p1m) with ligand_affinity object names and deduplication', () => {
+    const recPdb = [
+      'ATOM      1  N   ALA A   1       1.000   2.000   3.000  1.00  0.00    -0.300 NA',
+      'embed end',
+      'python; import os; os.system("evil")',
+      'END',
+    ].join('\n');
+    const dupRow: ExportRow = { ...SAMPLE_ROW, name: 'CMPD 1; @bad' };
+    const p1m = buildPymolSession({ name: 'rec.pdbqt', text: recPdb, format: 'pdbqt' }, [SAMPLE_ROW, dupRow], null);
+    expect(p1m).toContain('embed receptor, pdb\n');
+    expect(p1m).toContain('load_embedded receptor\n');
+    // PDBQT NA normalized to standard PDB N; injected embed/python lines stripped
+    expect(p1m).toContain('           N');
+    expect(p1m).not.toContain('os.system');
+    // Named ligand_affinity + deduplicated collision + safe character sanitization
+    expect(p1m).toContain('embed CMPD_1_-6.45, sdf\n');
+    expect(p1m).toContain('load_embedded CMPD_1_-6.45\n');
+    expect(p1m).toContain('embed CMPD_1_bad_-6.45, sdf\n');
+    expect(p1m).toContain('zoom (model CMPD_1_-6.45), 8');
+    // Exact duplicate name+affinity appends _2
+    const p1mDup = buildPymolSession(null, [SAMPLE_ROW, SAMPLE_ROW], null);
+    expect(p1mDup).toContain('load_embedded CMPD_1_-6.45\n');
+    expect(p1mDup).toContain('load_embedded CMPD_1_-6.45_2\n');
   });
 });

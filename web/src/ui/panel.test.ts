@@ -1288,4 +1288,54 @@ describe('each result as it arrives', () => {
       expect(seen).toEqual(['l1@wasm-st', 'l3@wasm-st']);
     } finally { det.badLig = ''; }
   });
+
+  it('Save to file falls back to download when showSaveFilePicker rejects, and Export PyMOL session exports ligand_affinity objects', async () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const ligand: Ligand = { name: 'CHEMBL1', atoms: [{ type: 'C_H', ad: 'C', charge: 0, x: 1, y: 2, z: 3 }, { type: 'O_DA', ad: 'OA', charge: 0, x: 2.4, y: 2, z: 3 }], rotatableBonds: [] };
+    const result: DockResult = { backend: 'wasm-st', poses: [{ coords: new Float32Array([1, 2, 3, 2.4, 2, 3]), affinity: -8.75, rmsdLower: 0, rmsdUpper: 0 }], elapsedMs: 12 };
+    mountPanel(root, brokenViewer([]), { run: async () => ({ ligand, result }), dispose: () => {} });
+    const csvBtn = root.querySelector<HTMLButtonElement>('#expcsv')!;
+    const pymolBtn = root.querySelector<HTMLButtonElement>('#exppymol')!;
+    expect(root.querySelector('#expsdf')).toBeNull();
+    expect(root.querySelector('#exppdbqt')).toBeNull();
+    expect(csvBtn.disabled).toBe(true);
+    expect(pymolBtn.disabled).toBe(true);
+    upload(root, 'rec', new File([PDB], 'rec.pdb'));
+    upload(root, 'lig', new File([LIG], 'CHEMBL1.pdbqt'));
+    await readyToRun(root);
+    root.querySelector<HTMLButtonElement>('#run')!.click();
+    await vi.waitFor(() => expect(pymolBtn.disabled).toBe(false));
+    expect(csvBtn.disabled).toBe(false);
+
+    const downloads: Array<{ name: string; text: string }> = [];
+    let lastBlob: Blob | null = null;
+    const origCreate = URL.createObjectURL, origRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = (b: Blob) => { lastBlob = b; return 'blob:dl'; };
+    URL.revokeObjectURL = () => {};
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      if (lastBlob) void lastBlob.text().then((t) => downloads.push({ name: this.download, text: t }));
+    });
+    const win = window as unknown as { showSaveFilePicker?: () => Promise<never> };
+    const origPicker = win.showSaveFilePicker;
+    win.showSaveFilePicker = async () => { throw new DOMException('Must be handling a user gesture', 'SecurityError'); };
+    try {
+      root.querySelector<HTMLButtonElement>('#session')!.click();
+      await vi.waitFor(() => expect(downloads.some((d) => d.name.endsWith('.json'))).toBe(true));
+      expect(root.querySelector('#storenote')!.textContent).toContain('Downloaded vinatogether-session-');
+      const savedJson = JSON.parse(downloads.find((d) => d.name.endsWith('.json'))!.text);
+      expect(savedJson.format).toBe('webdock-session/1');
+
+      pymolBtn.click();
+      await vi.waitFor(() => expect(downloads.some((d) => d.name.endsWith('.p1m'))).toBe(true));
+      const p1m = downloads.find((d) => d.name.endsWith('.p1m'))!.text;
+      expect(p1m).toContain('load_embedded receptor');
+      expect(p1m).toContain('load_embedded CHEMBL1_-8.75');
+    } finally {
+      win.showSaveFilePicker = origPicker;
+      URL.createObjectURL = origCreate;
+      URL.revokeObjectURL = origRevoke;
+      clickSpy.mockRestore();
+    }
+  });
 });

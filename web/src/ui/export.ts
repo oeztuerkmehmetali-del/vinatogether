@@ -178,3 +178,134 @@ export function buildPosesSdf(rows: ExportRow[], allModes = false): string {
   }
   return blocks.join('\n') + (blocks.length ? '\n' : '');
 }
+
+const RESERVED_PYMOL = new Set(['receptor', 'pocket', 'all', 'enabled', 'none', 'organic', 'inorganic', 'polymer', 'solvent', 'visible']);
+const PDB_RECORD_RE = /^(?:ATOM  |HETATM|TER(?:\s|$)|CONECT|HELIX |SHEET |SSBOND|CRYST1|MODEL |ENDMDL|END(?:\s|$))/;
+const EMBED_GUARD_RE = /^\s*embed\b/i;
+
+function pymolObjectName(rawName: string, affinity: number, used: Set<string>): string {
+  let base = rawName.replace(/[^A-Za-z0-9._-]+/g, '_').replace(/_+/g, '_').replace(/^[._-]+|[._-]+$/g, '').slice(0, 48);
+  if (!base || !/^[A-Za-z0-9]/.test(base)) base = `lig_${base || 'mol'}`;
+  if (RESERVED_PYMOL.has(base.toLowerCase())) base = `lig_${base}`;
+  const aff = Number.isFinite(affinity) ? affinity.toFixed(2) : '0.00';
+  const root = `${base}_${aff}`;
+  let name = root;
+  for (let n = 2; used.has(name.toLowerCase()); n++) name = `${root}_${n}`;
+  used.add(name.toLowerCase());
+  return name;
+}
+
+function sanitizeReceptorPdb(text: string): string {
+  const out: string[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/[\x00-\x1f\x7f]+/g, '');
+    if (!PDB_RECORD_RE.test(line) || EMBED_GUARD_RE.test(line)) continue;
+    if ((line.startsWith('ATOM  ') || line.startsWith('HETATM')) && line.length >= 77) {
+      // Normalize AutoDock4 PDBQT atom types (A, NA, OA, SA, HD) in cols 77-79 into standard PDB element symbols (cols 77-78)
+      const tail = line.slice(76, 79).trim();
+      const el = tail ? elemOf(tail).toUpperCase().slice(0, 2).padStart(2) : '  ';
+      out.push(`${line.slice(0, 54).padEnd(54)}${line.slice(54, 66).padEnd(12)}          ${el}`);
+    } else {
+      out.push(line.slice(0, 80));
+    }
+  }
+  if (out.length && !/^END(?:\s|$)/.test(out[out.length - 1])) out.push('END');
+  return out.join('\n');
+}
+
+function buildLigandPdbFallback(r: ExportRow): string {
+  if (!r.ligand || !r.poses.length) return '';
+  const lig = r.ligand;
+  const out: string[] = [];
+  r.poses.forEach((p, mIdx) => {
+    for (let c = 0; c < 3 * lig.atoms.length; c++) {
+      if (!Number.isFinite(p.coords[c]) || p.coords[c] < -999.999 || p.coords[c] > 9999.999) return;
+    }
+    out.push(`MODEL ${String(mIdx + 1).padStart(8)}`);
+    for (let i = 0; i < lig.atoms.length; i++) {
+      const a = lig.atoms[i];
+      const el = elemOf(normAd(a.ad ?? a.type));
+      const serial = String((i % 99999) + 1).padStart(5);
+      const aname = `${el}${(i % 99) + 1}`.slice(0, 4).padEnd(4);
+      const x = fmtPdbqtCoord(p.coords[3 * i]);
+      const y = fmtPdbqtCoord(p.coords[3 * i + 1]);
+      const z = fmtPdbqtCoord(p.coords[3 * i + 2]);
+      out.push(`HETATM${serial} ${aname} LIG A   1    ${x}${y}${z}  1.00  0.00          ${el.toUpperCase().slice(0, 2).padStart(2)}`);
+    }
+    out.push('ENDMDL');
+  });
+  return out.join('\n');
+}
+
+/**
+ * Self-contained PyMOL safe embedded session (.p1m): loads the receptor and every docked ligand as a named
+ * multi-state object `<ligand_name>_<affinity>` using PyMOL's native non-Python `embed` / `load_embedded` syntax.
+ */
+export function buildPymolSession(
+  receptor: { name: string; text: string; format: string } | null,
+  rows: ExportRow[],
+  s: RunSettings | null = null,
+): string {
+  const lines: string[] = [
+    '# VinaTogether PyMOL session (.p1m) — open directly in PyMOL (File -> Open... or: pymol <file>.p1m)',
+  ];
+  if (s) {
+    lines.push(`# Settings: ${safeLine(s.version, 32)}, exhaustiveness=${s.exhaustiveness}, seed=${s.seed}, pH=7.4`);
+    lines.push(`# Search box center (A): ${s.box.center.map((x) => x.toFixed(2)).join(', ')} | size (A): ${s.box.size.map((x) => x.toFixed(2)).join(', ')}`);
+  }
+  lines.push('');
+
+  const recPdb = receptor?.text ? sanitizeReceptorPdb(receptor.text) : '';
+  const hasRec = recPdb.length > 0;
+  if (hasRec) {
+    lines.push('embed receptor, pdb', recPdb, 'embed end', 'load_embedded receptor', '');
+  }
+
+  const used = new Set<string>(['receptor', 'pocket']);
+  const objNames: string[] = [];
+  for (const r of rows) {
+    if (!r.ligand || !r.poses.length) continue;
+    const obj = pymolObjectName(r.name || r.ligand.name || 'ligand', r.poses[0].affinity, used);
+    let fmt: 'sdf' | 'pdb' = 'sdf';
+    let payload = buildPosesSdf([r], true).trimEnd();
+    if (!payload) {
+      fmt = 'pdb';
+      payload = buildLigandPdbFallback(r).trimEnd();
+    }
+    if (!payload) continue;
+    const safePayload = payload.split('\n').filter((l) => !EMBED_GUARD_RE.test(l)).join('\n');
+    lines.push(`embed ${obj}, ${fmt}`, safePayload, 'embed end', `load_embedded ${obj}`, '');
+    objNames.push(obj);
+  }
+
+  lines.push('bg_color white', 'set valence, on', 'set cartoon_fancy_helices, on', 'set ray_opaque_background, off');
+  if (hasRec) {
+    lines.push(
+      'hide everything, receptor',
+      'show cartoon, receptor',
+      'color gray80, receptor',
+      'show sticks, organic and receptor',
+      'show spheres, inorganic and receptor',
+      'set sphere_scale, 0.35, inorganic and receptor',
+    );
+  }
+  if (objNames.length) {
+    const first = objNames[0];
+    lines.push(
+      hasRec ? 'show sticks, not receptor' : 'show sticks, all',
+      hasRec ? 'util.cbac not receptor' : 'util.cbac all',
+    );
+    if (objNames.length > 5) {
+      lines.push('disable all');
+      if (hasRec) lines.push('enable receptor');
+      lines.push(`enable ${first}`);
+    }
+    if (hasRec) {
+      lines.push(`select pocket, byres (receptor within 5 of (model ${first}))`, 'show lines, pocket', 'deselect');
+    }
+    lines.push(`zoom (model ${first}), 8`);
+  } else if (hasRec) {
+    lines.push('zoom receptor');
+  }
+  return lines.join('\n') + '\n';
+}

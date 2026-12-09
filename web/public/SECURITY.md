@@ -78,9 +78,10 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 - **Bounded WebAssembly Sandboxes:** All five Wasm modules are compiled with
   `-sSTACK_OVERFLOW_CHECK=1`, `1–4 MB` stacks, explicit memory ceilings (`1 GB` preparation,
   `4 GB` docking, `1 GiB` grid-map cap), and a `60 s` Web Worker watchdog (`Worker.terminate()`).
-- **Safe File Exports:** CSV exports neutralize leading formula characters (`=`, `+`, `-`, `@`,
-  `|`, `%`, leading whitespace/tabs) per OWASP CWE-1236; SDF and PDBQT exports enforce fixed
-  column widths and escape record delimiters (`$$$$`, `>`).
+- **Safe File Exports:** Self-contained PyMOL `.p1m` sessions run inside PyMOL's restricted
+  non-Python safe mode (`embed` / `load_embedded` with strictly whitelisted PDB records and
+  sanitized object names); CSV/SDF/PDBQT helpers neutralize leading spreadsheet formula characters
+  per OWASP CWE-1236, enforce fixed column widths, and escape record delimiters (`$$$$`, `>`).
 
 ---
 
@@ -150,7 +151,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 ```bash
 cd web
 npm ci
-npx vitest run   # Runs 252 unit, cryptographic, parser & Wasm security tests
+npx vitest run   # Runs 254 unit, cryptographic, parser & Wasm security tests
 VITE_NOSTR_RELAYS="wss://vinatogether.uni-example.edu/relay" \
 VITE_STUN_URLS="stun:stun.uni-example.edu:3478" \
 VITE_CSP_CONNECT_SRC="wss://vinatogether.uni-example.edu" \
