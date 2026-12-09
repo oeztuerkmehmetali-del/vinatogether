@@ -231,13 +231,13 @@ describe('mountPanel', () => {
     const corr = root.querySelector<HTMLSelectElement>('#corr')!;
     const row = () => [...root.querySelectorAll('#results tbody tr td')].map((td) => td.textContent);
     expect(root.querySelector<HTMLElement>('#post')!.hidden).toBe(false);
-    corr.value = 'N01'; corr.dispatchEvent(new Event('change', { bubbles: true }));
+    corr.value = 'N1'; corr.dispatchEvent(new Event('change', { bubbles: true }));
     expect(row()).toEqual(['1', 'lig', 'mode 1: -7.250', 'this computer', '0.0', 'CPU', '1 modes', '']); // the mode shows the corrected value
-    expect(root.querySelector('#besth')!.textContent).toBe('best, N01 corrected');
-    corr.value = 'N09'; corr.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(root.querySelector('#besth')!.textContent).toBe('best, N1 corrected');
+    corr.value = 'N7'; corr.dispatchEvent(new Event('change', { bubbles: true }));
     expect(root.querySelector('#corrmsg')!.textContent).toContain('at least 3');
     expect(row()).toEqual(cells);
-    corr.value = 'N00'; corr.dispatchEvent(new Event('change', { bubbles: true }));
+    corr.value = 'N0'; corr.dispatchEvent(new Event('change', { bubbles: true }));
     expect(row()).toEqual(cells);
     expect(root.querySelector('#besth')!.textContent).toBe('best kcal/mol');
 

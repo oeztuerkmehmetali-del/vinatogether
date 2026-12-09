@@ -483,11 +483,11 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     const refocus = tb.contains(document.activeElement); // the rebuild destroys the focused control: keyboard users keep their place
     tb.innerHTML = '';
     const dead = new Set((sh?.stuck() ?? []).map((i) => ligands[i])); deadN = dead.size;
-    const idc = busy ? 'N00' : $<HTMLSelectElement>('corr').value || 'N00'; // a correction is a view of the finished run: raw while docking
+    const idc = busy ? 'N0' : $<HTMLSelectElement>('corr').value || 'N0'; // a correction is a view of the finished run: raw while docking
     const docked = rows.filter((r) => r.ligand && r.poses.length);
     const vals = new Map<Row, Array<number | null>>(); let why = '';
-    if (idc !== 'N00') {
-      try { // every pose of every docked ligand, corrected for its ligand's size; the N09 line is fitted on the best poses
+    if (idc !== 'N0') {
+      try { // every pose of every docked ligand, corrected for its ligand's size; the N7 line is fitted on the best poses
         const best = docked.map((r) => ({ affinity: r.poses[0].affinity, ...cachedSizes(r.ligand!) }));
         const all = docked.flatMap((r) => r.poses.map((p) => ({ affinity: p.affinity, ...cachedSizes(r.ligand!) })));
         const v = correct(idc, all, best); let at = 0;
@@ -496,7 +496,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     }
     const on = vals.size > 0;
     $('besth').textContent = on ? `best, ${idc} corrected` : 'best kcal/mol'; // the same column and modes, in corrected units
-    $('corrmsg').textContent = why || (on ? 'View only: every score and mode below is the corrected value; docked affinities and poses are unchanged. Choose N00 to return to the docked values.' : '');
+    $('corrmsg').textContent = why || (on ? 'View only: every score and mode below is the corrected value; docked affinities and poses are unchanged. Choose N0 to return to the docked values.' : '');
     const shown = (r: Row, k: number) => { const v = vals.get(r); return !v ? r.poses[k].affinity.toFixed(2) : v[k] === null ? '—' : v[k]!.toFixed(3); };
     const key = (r: Row) => (on ? vals.get(r)?.[0] ?? Infinity : r.poses[0]?.affinity ?? Infinity);
     const sorted = [...rows].sort((a, b) => key(a) - key(b) || (a.poses[0]?.affinity ?? Infinity) - (b.poses[0]?.affinity ?? Infinity) || a.name.localeCompare(b.name));
@@ -789,7 +789,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
   });
 
   $('run').addEventListener('click', async () => {
-    $<HTMLSelectElement>('corr').value = 'N00'; // a new run is shown as docked; the correction is chosen again after it
+    $<HTMLSelectElement>('corr').value = 'N0'; // a new run is shown as docked; the correction is chosen again after it
     if (sh) { await runShared(sh); return; }
     if (!receptor || !ligands.length) return;
     const rc = parseCoords(receptor.text), bx = boxCtl.get();
@@ -874,10 +874,10 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
   const downloadText = (text: string, name: string, mime: string) => downloadBlob(new Blob([text], { type: mime }), name);
   const exportRows = (): { list: ExportRow[]; corrId: string; stamp: string } => {
     const s = lastRun ?? settings();
-    const corrId = busy ? 'N00' : ($<HTMLSelectElement>('corr').value || 'N00');
+    const corrId = busy ? 'N0' : ($<HTMLSelectElement>('corr').value || 'N0');
     const docked = rows.filter((r) => r.ligand && r.poses.length);
     const vals = new Map<Row, Array<number | null>>();
-    if (corrId !== 'N00' && docked.length) {
+    if (corrId !== 'N0' && docked.length) {
       try {
         const best = docked.map((r) => ({ affinity: r.poses[0].affinity, ...cachedSizes(r.ligand!) }));
         const all = docked.flatMap((r) => r.poses.map((p) => ({ affinity: p.affinity, ...cachedSizes(r.ligand!) })));
