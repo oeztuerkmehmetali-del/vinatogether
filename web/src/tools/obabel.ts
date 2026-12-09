@@ -1,6 +1,7 @@
 // Standalone ligand preparation wrapper around Open Babel CLI Wasm (GPL-2.0-only).
 // Runs in its own isolated Web Worker (obabel.worker.ts) communicating strictly via plain-text postMessage IPC;
 // contains zero Apache-2.0 imports. Wrapper code is MIT (GPL-2.0-compatible) and included in the GPL source archive.
+import phmodelRaw from '../../tools/dict/phmodel.txt?raw';
 import type { LigandFormat, LigandJob, LigandPrep } from './types';
 
 export type Progress = (frac: number, stage: string) => void;
@@ -37,6 +38,7 @@ async function obabel(input: string, fmt: string, args: string[]): Promise<strin
   const { default: createObabel } = await import('../../tools/build/obabel.js');
   const err: string[] = [];
   const m = await createObabel({ print: () => {}, printErr: (l) => err.push(l) });
+  m.FS.writeFile('/babel/3.1.0/phmodel.txt', phmodelRaw);
   m.FS.writeFile('/in', input);
   let rc: number | undefined;
   try { rc = m.callMain(['-i' + fmt, '/in', '-omol', '-O', '/out.mol', ...args]); } catch (e) { rc = (e as { status?: number }).status ?? -1; }
@@ -91,6 +93,7 @@ export function checkValence(mol: string): void {
     const q = charge[i];
     let max: number;
     if (el === 'C') max = 4 - Math.abs(q);
+    else if (el === 'B' && q < 0) max = 3 - q;
     else if (el === 'N') max = q === 0 && dblO[i] >= 2 ? 5 : 3 + q;
     else if (el === 'O') max = 2 + q;
     else max = (Object.hasOwn(VALENCE, el) ? VALENCE[el] : 8) + Math.max(0, q);
@@ -98,11 +101,14 @@ export function checkValence(mol: string): void {
   });
 }
 
-/** Formal charge per atom of an MDL molfile (0 where M CHG has no entry). */
+/** Formal charge per atom of an MDL molfile (M CHG overrides V2000 atom-block charge codes in cols 36-39). */
 function formalCharges(L: string[], n: number): number[] {
-  const q = new Array<number>(n).fill(0);
+  const chgMap = [0, 3, 2, 1, 0, -1, -2, -3];
+  const q = Array.from({ length: n }, (_, i) => chgMap[parseInt(L[4 + i]?.slice(36, 39) ?? '', 10) || 0] ?? 0);
+  let sawMChg = false;
   for (let i = 4 + n; i < L.length && !L[i].startsWith('M  END'); i++) {
     if (!L[i].startsWith('M  CHG')) continue;
+    if (!sawMChg) { sawMChg = true; q.fill(0); }
     const t = L[i].trim().split(/\s+/).slice(3).map(Number);
     for (let k = 0; k + 1 < t.length; k += 2) {
       const idx = t[k] - 1, chg = t[k + 1];

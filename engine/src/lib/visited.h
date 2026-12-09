@@ -63,17 +63,9 @@ inline bool check_entry_fast(const double* ex, double ef, uint64_t ez, uint64_t 
 		}
 		return true;
 	}
-	// Fallback for n > 64 (rare: >58 rotatable bonds)
-	for (int i = 0; i < 64; ++i) {
-		const uint64_t bit = 1ULL << i;
-		if ((ez & bit) || (now_zero & bit)) continue;
-		const bool nowPos = (now_pos & bit) != 0;
-		const bool dPos = (ep & bit) != 0;
-		if (nowPos ^ dPos) continue;
-		const bool newXBigger = (now_x[i] - ex[i]) > 0.0;
-		if (nowPos ^ newXBigger ^ newYBigger) return false;
-	}
-	return true;
+	// Fallback for n > 64 (rare: >58 rotatable bonds): 64-bit gradient mask does not cover DOFs >= 64,
+	// so return false conservatively (never skip BFGS minimization when higher-index DOFs may disagree).
+	return false;
 }
 
 struct OctreeHit {

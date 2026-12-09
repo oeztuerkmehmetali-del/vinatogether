@@ -327,8 +327,9 @@ fn bfgs(vcap: f32) -> f32 {
     for (var trial = 0u; trial < 10u; trial++) {
       conf_increment(&cx, &cn, &dp, alpha);
       for (var i = 0u; i < cs; i++) { xe[i] = cn[i]; }
-      f1 = energy(vcap, true);
+      f1 = energy(vcap, trial == 0u);
       if (f1 - f0 < 0.0001 * alpha * pg || trial == 9u) {
+        if (trial > 0u) { f1 = energy(vcap, true); }
         for (var i = 0u; i < dof; i++) { gn[i] = ge[i]; }
         break;
       }
@@ -393,7 +394,7 @@ fn mc(@builtin(global_invocation_id) gid: vec3u) {
   let c = gid.x;
   if (c >= P.chains) { return; }
   let cs = 7u + P.nt;
-  let ss = 2u * cs + 3u;
+  let ss = 2u * cs + 4u;
   let base = c * ss;
   let ecur_i = base + cs;
   let best_base = base + cs + 1u;
@@ -414,7 +415,7 @@ fn mc(@builtin(global_invocation_id) gid: vec3u) {
     store_conf(best_base, cs);
     state[ebest_i] = 3.0e38;
   } else {
-    rng = bitcast<u32>(state[rng_i]);
+    rng = (u32(state[rng_i]) << 16u) | u32(state[rng_i + 1u]);
   }
   load_conf(base, cs);
   var ecur = state[ecur_i];
@@ -441,7 +442,8 @@ fn mc(@builtin(global_invocation_id) gid: vec3u) {
   }
   state[ecur_i] = ecur;
   state[ebest_i] = ebest;
-  state[rng_i] = bitcast<f32>(rng);
+  state[rng_i] = f32(rng >> 16u);
+  state[rng_i + 1u] = f32(rng & 65535u);
 }
 
 // Best conf of each chain -> coords + authentic e_total + e_intra
@@ -450,7 +452,7 @@ fn finalize(@builtin(global_invocation_id) gid: vec3u) {
   let c = gid.x;
   if (c >= P.chains) { return; }
   let cs = 7u + P.nt;
-  let ss = 2u * cs + 3u;
+  let ss = 2u * cs + 4u;
   let best_base = c * ss + cs + 1u;
   for (var i = 0u; i < cs; i++) { xe[i] = state[best_base + i]; }
   set_conf();

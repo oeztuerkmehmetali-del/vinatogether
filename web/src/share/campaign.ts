@@ -10,7 +10,7 @@
 // - a failure ("peer P could not dock ligand i") is per peer and only grows; each peer's whole list rides on its own
 //   heartbeat, so a missed message or a late joiner still learns it. A ligand is stuck when I and every connected peer failed it.
 
-export interface Done<R> { peer: string; author?: string; pub?: string; sig?: string; result: R }
+export interface Done<R> { peer: string; author?: string; pub?: string; sig?: string; tier?: number; result: R }
 export interface Campaign<R> {
   id: string;
   done: (Done<R> | null)[];
@@ -22,7 +22,7 @@ export interface Campaign<R> {
 
 export type Msg<R> =
   | { t: 'beat'; id: string; digest: string; failed?: number[] }
-  | { t: 'have'; id: string; peers: (string | null)[]; sigs?: (string | null)[] }
+  | { t: 'have'; id: string; peers: (string | null)[]; sigs?: (string | null)[]; tiers?: (number | null)[] }
   | { t: 'claim'; id: string; peer: string; n: number; i: number | null; also?: readonly number[] }
   | { t: 'failed'; id: string; peer: string; list: number[] }
   | { t: 'done'; id: string; i: number; peer: string; author?: string; pub?: string; sig?: string; result: R };
@@ -40,15 +40,29 @@ export const create = <R>(id: string, ligands: number): Campaign<R> => ({
   failed: Object.create(null) as Campaign<R>['failed'],
 });
 
-function fnv(s: string): number {
-  let h = 0x811c9dc5;
+function fnv(s: string, seed = 0x811c9dc5): number {
+  let h = seed >>> 0;
   for (let k = 0; k < s.length; k++) h = Math.imul(h ^ s.charCodeAt(k), 0x01000193);
   return h >>> 0;
 }
+
+/** Coarse 2.0 kcal/mol Vina affinity bucket (0 for untyped test payloads): prevents 0-effort solvent/clash Sybils from overwriting docked hits while keeping honest peers unbiased inside the same tier. */
+export function resultTier(r: unknown): number {
+  if (!r || typeof r !== 'object') return 0;
+  const poses = (r as { poses?: unknown }).poses;
+  if (!Array.isArray(poses) || !poses.length || !poses[0] || typeof poses[0] !== 'object') return 0;
+  const aff = (poses[0] as { affinity?: unknown }).affinity;
+  return typeof aff === 'number' && Number.isFinite(aff) ? Math.max(-5000, Math.min(5000, Math.floor(aff / 2.0))) : 0;
+}
+
 export const rankKey = <R>(d: Pick<Done<R>, 'peer' | 'author'>): string => d.author ?? d.peer;
 const winners = <R>(c: Campaign<R>) => c.done.map((d) => (d ? rankKey(d) : null));
 const winnerSigs = <R>(c: Campaign<R>) => c.done.map((d) => d?.sig ?? null);
-const digest = <R>(c: Campaign<R>) => fnv(c.done.map((d) => (d ? `${rankKey(d)}:${d.sig ?? ''}` : '')).join(',')).toString(16);
+const winnerTiers = <R>(c: Campaign<R>) => c.done.map((d) => (d ? (d.tier ?? resultTier(d.result)) : null));
+const digest = <R>(c: Campaign<R>) => {
+  const s = c.done.map((d) => (d ? `${d.tier ?? resultTier(d.result)}:${rankKey(d)}:${d.sig ?? ''}` : '')).join(',');
+  return `${fnv(s, 0x811c9dc5).toString(16)}_${fnv(s, 0x9e3779b9).toString(16)}`;
+};
 
 /** Deterministic hash tie-break per (campaign, ligand, peer/author) so no peer ID can systematically outrank others. */
 export function peerOutranks(id: string, i: number, a: string, b: string): boolean {
@@ -57,11 +71,27 @@ export function peerOutranks(id: string, i: number, a: string, b: string): boole
   return ha !== hb ? ha < hb : a < b;
 }
 
-export function entryOutranks<R>(id: string, i: number, a: Pick<Done<R>, 'peer' | 'author' | 'sig'>, b: Pick<Done<R>, 'peer' | 'author' | 'sig'>): boolean {
+export function entryOutranks<R>(id: string, i: number, a: Pick<Done<R>, 'peer' | 'author' | 'sig' | 'tier'> & { result?: unknown }, b: Pick<Done<R>, 'peer' | 'author' | 'sig' | 'tier'> & { result?: unknown }): boolean {
+  const ta = a.tier ?? resultTier(a.result), tb = b.tier ?? resultTier(b.result);
+  if (ta !== tb) return ta < tb;
   const ra = rankKey(a), rb = rankKey(b);
   if (ra !== rb) return peerOutranks(id, i, ra, rb);
   const sa = a.sig ?? '', sb = b.sig ?? '';
   return sa !== sb && sa < sb;
+}
+
+/** Purges squatted/evicted author entries from `done` so honest results converge cleanly without gossip storms. */
+export function evictAuthor<R>(c: Campaign<R>, evictedAuthor: string, peer?: string, replacementAuthor?: string): number[] {
+  const cleared: number[] = [];
+  for (let k = 0; k < c.done.length; k++) {
+    const d = c.done[k];
+    if (!d) continue;
+    if (d.author === evictedAuthor || (peer && replacementAuthor && d.peer === peer && d.author !== replacementAuthor)) {
+      c.done[k] = null;
+      cleared.push(k);
+    }
+  }
+  return cleared;
 }
 
 function put<R>(c: Campaign<R>, i: number, d: Done<R>): boolean {
@@ -86,7 +116,7 @@ export function hint<R>(c: Campaign<R>, me: string, to: string): Out<R>[] {
 }
 
 /** What to tell a peer that has just connected: my hint, and which results I hold, so it sends at once what I lack. */
-export const hello = <R>(c: Campaign<R>, me: string, to: string): Out<R>[] => [...hint(c, me, to), { to, msg: { t: 'have', id: c.id, peers: winners(c), sigs: winnerSigs(c) } }];
+export const hello = <R>(c: Campaign<R>, me: string, to: string): Out<R>[] => [...hint(c, me, to), { to, msg: { t: 'have', id: c.id, peers: winners(c), sigs: winnerSigs(c), tiers: winnerTiers(c) } }];
 
 /**
  * Applies a message from a connected peer. `ok` checks a result payload (it comes from another machine).
@@ -105,11 +135,12 @@ export function receive<R>(c: Campaign<R>, from: string, m: Msg<R>, ok: (i: numb
     case 'beat':
       if (typeof m.digest !== 'string' || m.digest.length > 32) return none;
       learn(from, m.failed);
-      return m.digest === digest(c) ? none : { changed: [], out: [{ to: from, msg: { t: 'have', id: c.id, peers: winners(c), sigs: winnerSigs(c) } }] };
+      return m.digest === digest(c) ? none : { changed: [], out: [{ to: from, msg: { t: 'have', id: c.id, peers: winners(c), sigs: winnerSigs(c), tiers: winnerTiers(c) } }] };
     case 'have': {
       // send every result the other copy lacks, or holds from a peer/signature that loses against mine
       if (!Array.isArray(m.peers) || m.peers.length > c.done.length) return none;
       if (m.sigs !== undefined && (!Array.isArray(m.sigs) || m.sigs.length > c.done.length)) return none;
+      if (m.tiers !== undefined && (!Array.isArray(m.tiers) || m.tiers.length > c.done.length)) return none;
       // at most 32 per answer, from a random start: a joiner is asked by every member at once and each result carries
       // full poses, so unlimited answers multiply with the group size; the next heartbeat fetches the rest
       const miss = c.done.flatMap((d, i) => {
@@ -117,7 +148,8 @@ export function receive<R>(c: Campaign<R>, from: string, m: Msg<R>, ok: (i: numb
         const p = m.peers[i];
         if (!isPeerId(p)) return [i];
         const s = typeof m.sigs?.[i] === 'string' ? m.sigs[i]! : '';
-        return entryOutranks(c.id, i, d, { peer: p, author: p, sig: s }) ? [i] : [];
+        const tr = typeof m.tiers?.[i] === 'number' && Number.isFinite(m.tiers[i]!) ? Math.trunc(m.tiers[i]!) : (d.tier ?? resultTier(d.result));
+        return entryOutranks(c.id, i, d, { peer: p, author: p, sig: s, tier: tr }) ? [i] : [];
       });
       const at = Math.floor(Math.random() * miss.length);
       return { changed: [], out: [...miss.slice(at), ...miss.slice(0, at)].slice(0, 32).map((i) => ({ to: from, msg: { t: 'done', id: c.id, i, ...c.done[i]! } })) };
@@ -132,15 +164,18 @@ export function receive<R>(c: Campaign<R>, from: string, m: Msg<R>, ok: (i: numb
     case 'failed':
       if (m.peer === from) learn(from, m.list); // a peer speaks only for itself
       return none;
-    case 'done':
+    case 'done': {
       if (!index(m.i) || !isPeerId(m.peer) || (m.author !== undefined && !isPeerId(m.author)) || !ok(m.i, m.result)) return none;
+      const tr = resultTier(m.result);
       return put(c, m.i, {
         peer: m.peer,
         ...(m.author !== undefined && { author: m.author }),
         ...(typeof m.pub === 'string' && m.pub.length <= 256 && { pub: m.pub }),
         ...(typeof m.sig === 'string' && m.sig.length <= 256 && { sig: m.sig }),
+        ...(tr !== 0 && { tier: tr }),
         result: m.result,
       }) ? { changed: [m.i], out: [] } : none;
+    }
     default:
       return none;
   }
@@ -170,7 +205,8 @@ export function claim<R>(c: Campaign<R>, me: string, alive: Iterable<string>, sk
 
 /** Records my finished ligand and tells everyone. */
 export function finish<R>(c: Campaign<R>, me: string, i: number, result: R, auth?: { author: string; pub: string; sig: string }): Out<R>[] {
-  const entry: Done<R> = { peer: me, ...(auth ?? {}), result };
+  const tr = resultTier(result);
+  const entry: Done<R> = { peer: me, ...(auth ?? {}), ...(tr !== 0 && { tier: tr }), result };
   put(c, i, entry);
   return [{ to: null, msg: { t: 'done', id: c.id, i, ...entry } }];
 }

@@ -127,7 +127,7 @@ export default function draw(F, L) {
   L.rect(a, 10, 30, 111, 40, { r: 3, fill: '#FFFFFF', stroke: '#CFD9E6', width: 0.6 });
   drawProteinPocket(L, a, 33, 50.5, 0.78, { cleftDot: true });
   L.text(a, 57, 40, '**Receptor**', { size: 6.0, color: INK });
-  L.text(a, 57, 49.5, 'Empirical pKa + Reduce', { size: 5.3, color: MUTED });
+  L.text(a, 57, 49.5, 'Empirical p*K*_{a} + Reduce', { size: 5.3, color: MUTED });
   L.text(a, 57, 58.5, 'fpocket cavity box', { size: 5.3, color: '#B85000' });
 
   CS.opNode(a, 128, 50, 5.0, { op: '+', fill: '#FFFFFF', stroke: '#8A99AD', width: 0.65, size: 6.8 });
@@ -163,7 +163,7 @@ export default function draw(F, L) {
   const peers = [
     { kind: 'laptop',      title: 'Host laptop',  sub: 'WebGPU + Wasm', col: BLUE,  w: 59, x: 3.5 },
     { kind: 'workstation', title: 'Workstation',  sub: '16T Wasm-SIMD', col: GREEN, w: 59, x: 67 },
-    { kind: 'desktop',     title: 'Desktop PC',   sub: 'WebGPU shader', col: AMBER, w: 59, x: 131 },
+    { kind: 'desktop',     title: 'Desktop PC',   sub: '5T + WebGPU',   col: AMBER, w: 59, x: 131 },
     { kind: 'phone',       title: 'Smartphone',   sub: '8-core ARM',    col: SKY,   w: 59, x: 194.5 },
   ];
   for (const pr of peers) {
@@ -250,7 +250,7 @@ export default function draw(F, L) {
   L.text(b, 87, 110, 'memory', { size: 5.3, color: MUTED });
 
   L.line(b, [23, 130], [123, 130], { stroke: '#E3E8EF', width: 0.55 });
-  L.text(b, 73, 139, '**1.7×** faster  ·  **61.1%** Top-1', { size: 5.5, color: INK, anchor: 'middle', valign: 'middle' });
+  L.text(b, 73, 139, '**1.7×** speed  ·  **61.1%** Top-1', { size: 5.4, color: INK, anchor: 'middle', valign: 'middle' });
 
   // --- Card 2 (Top-Right): VT Wide (x=134..244, y=69..147) ---
   headerCard(L, b, 134, 69, 110, 78, 14, '#FFFFFF', '#F4EAF7', PURPLE, 0.9);
@@ -263,7 +263,7 @@ export default function draw(F, L) {
   L.text(b, 197, 115, '(= QV-W)', { size: 5.2, color: MUTED });
 
   L.line(b, [139, 130], [239, 130], { stroke: '#EAE2EE', width: 0.55 });
-  L.text(b, 189, 139, '**2.2×** vs QV-W  ·  **+6.0 pp** blind', { size: 5.5, color: INK, anchor: 'middle', valign: 'middle' });
+  L.text(b, 189, 139, '**1.6×** vs QV-W · **+5.9 pp** blind', { size: 5.3, color: INK, anchor: 'middle', valign: 'middle' });
 
   // --- Card 3 (Bottom-Left): VT Quick (x=18..128, y=153..233) ---
   headerCard(L, b, 18, 153, 110, 80, 14, '#FFFFFF', '#E8F6F1', GREEN, 0.9);
@@ -281,7 +281,7 @@ export default function draw(F, L) {
   L.text(b, 93, 194, 'trimmed', { size: 5.2, color: '#8A94A0', anchor: 'middle', italic: true });
 
   L.line(b, [23, 215], [123, 215], { stroke: '#E0EFEA', width: 0.55 });
-  L.text(b, 73, 224.5, '**4.4–4.5×** faster  ·  **24.6%** Hit_{1%}', { size: 5.5, color: INK, anchor: 'middle', valign: 'middle' });
+  L.text(b, 73, 224.5, '**4.4×** speed  ·  **55.4%** Top-1', { size: 5.4, color: INK, anchor: 'middle', valign: 'middle' });
 
   // --- Card 4 (Bottom-Right): VT Wide-Quick (x=134..244, y=153..233) ---
   headerCard(L, b, 134, 153, 110, 80, 14, '#FFF9F4', '#FDE9D9', ORANGE, 1.05);
@@ -312,5 +312,5 @@ export default function draw(F, L) {
   L.text(b, 209, 207, 'DOF-scaled (10+ bonds)', { size: 5.2, color: '#9E3D00', anchor: 'middle' });
 
   L.line(b, [139, 215], [239, 215], { stroke: '#F3DEC9', width: 0.55 });
-  L.text(b, 189, 224.5, '**3.9×** screen  ·  **33.3%** flex Top-1', { size: 5.5, color: INK, anchor: 'middle', valign: 'middle' });
+  L.text(b, 189, 224.5, '**3.6×** speed  ·  **58.9%** Top-1', { size: 5.4, color: INK, anchor: 'middle', valign: 'middle' });
 }

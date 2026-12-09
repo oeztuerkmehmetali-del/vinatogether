@@ -1,7 +1,7 @@
 // webdock: C API around the scip-qvina (QuickVina 2 fork, Apache-2.0) search core.
-// Inputs are plain arrays (GridSet maps, ligand atoms/bonds), never files. There is no receptor: the
-// intermolecular term comes only from the interpolated maps, also in the refinement step and the final
-// re-scoring (the original uses exact receptor-atom sums there; see wasm/README).
+// Inputs are plain arrays (GridSet maps, optional receptor atoms, ligand atoms/bonds), never files.
+// Search and BFGS refinement run on the interpolated f32 grid maps (*J->ig), followed by exact direct-sum
+// receptor-atom rescoring (*J->ex, exact_igrid) when receptor coordinates are supplied via wd_set_receptor.
 #include <atomic>
 #include <cstdio>
 #include <cmath>

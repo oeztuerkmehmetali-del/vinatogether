@@ -9,6 +9,7 @@ import { XS_NAMES } from '../prep/atomTypes';
 import { buildIntraPairs, intraEnergy, type IntraPairs } from '../prep/intra';
 import { prepareMolecule, type MolFormat } from '../prep/molecule';
 import { parseLigandPdbqt } from '../prep/pdbqt';
+import { gridSpacingForBox } from '../ui/box';
 import type { Box, MolInput } from '../ui/client';
 import { okPoses } from '../ui/resume';
 
@@ -22,8 +23,10 @@ export const SCORE_TOLERANCE_KCAL = 0.5;
 export const BOND_LENGTH_TOLERANCE = 0.25;
 /** Rigid torsion-segment pairwise distance invariance tolerance (Angstrom): blocks frozen-bond rotation, ring folding & fragment collapse. */
 export const RIGID_SEGMENT_TOLERANCE = 0.15;
-/** Extra margin beyond half-box extent (Angstrom) allowed for pose centroid when flexible tails overhang the box. */
-export const BOX_CENTROID_MARGIN = 12;
+/** Per-heavy-atom tolerance beyond the snapped Vina grid boundary (Angstrom): covers f32 rounding & 0.375/0.65 A grid snapping while blocking out-of-box pocket hijacking. */
+export const BOX_ATOM_TOLERANCE = 0.25;
+/** Legacy centroid-margin alias retained for export compatibility. */
+export const BOX_CENTROID_MARGIN = BOX_ATOM_TOLERANCE;
 /** 1–3 bond-angle distance invariance tolerance (Angstrom): rigid-rotor Vina preserves all 1–3 distances up to f32 rounding. */
 export const ANGLE_DIST_TOLERANCE = 0.375;
 /** Minimum heavy-atom RMSD (Angstrom) required between distinct submitted binding modes (Vina clusters at 1.0 A). */
@@ -115,13 +118,20 @@ export function createResultVerifier(
   let recParsed: ReceptorAtoms | null | undefined; // undefined = not tried yet, null = unparseable (e.g. synthetic unit-test fixture)
   const ligCache = new Map<number, CachedLigand | null>();
 
+  const gridSp = gridSpacingForBox(box);
+  const gridHalfSpan: [number, number, number] = [
+    (gridSp * Math.ceil(box.size[0] / gridSp - 1e-9)) / 2 + BOX_ATOM_TOLERANCE,
+    (gridSp * Math.ceil(box.size[1] / gridSp - 1e-9)) / 2 + BOX_ATOM_TOLERANCE,
+    (gridSp * Math.ceil(box.size[2] / gridSp - 1e-9)) / 2 + BOX_ATOM_TOLERANCE,
+  ];
+
   const getReceptor = (): ReceptorAtoms | null => {
     if (recParsed !== undefined) return recParsed;
     if (!receptor) { recParsed = null; return null; }
     try {
       const r = parseReceptor(receptor.text, receptor.format);
-      // Match receptor atom coverage to allowed pose centroid margin (+ 8 A Vina cutoff)
-      const expanded: Box = { center: box.center, size: [box.size[0] + 2 * BOX_CENTROID_MARGIN, box.size[1] + 2 * BOX_CENTROID_MARGIN, box.size[2] + 2 * BOX_CENTROID_MARGIN] };
+      // Match receptor atom coverage to allowed per-atom grid span (+ 8 A Vina cutoff inside receptorAtomsNear)
+      const expanded: Box = { center: box.center, size: [2 * gridHalfSpan[0], 2 * gridHalfSpan[1], 2 * gridHalfSpan[2]] };
       recParsed = receptorAtomsNear(r, expanded);
     } catch {
       recParsed = null;
@@ -153,18 +163,19 @@ export function createResultVerifier(
         refCoords[3 * a + 1] = ligand.atoms[a].y;
         refCoords[3 * a + 2] = ligand.atoms[a].z;
       }
-      // Torsion-tree segment membership (mirrors buildIntraPairs): every atom pair in the same rigid segment or
-      // sharing a segment's parent axis atom has strictly invariant Euclidean distance under rigid-rotor Vina kinematics.
-      const seg = new Int32Array(n);
-      const axis = [-1];
-      ligand.rotatableBonds.forEach((rb, k) => {
-        axis.push(rb.a);
-        for (const idx of rb.moves) seg[idx] = k + 1;
+      // Order-independent torsion-tree rigidity: every pair not separated by any torsion (with both axis atoms a,b immobile
+      // relative to the parent segment) has strictly invariant Euclidean distance under rigid-rotor Vina kinematics.
+      const moveSets = ligand.rotatableBonds.map((rb) => {
+        const s = new Uint8Array(n);
+        for (const idx of rb.moves) s[idx] = 1;
+        return { a: rb.a, b: rb.b, s };
       });
+      const movesRelative = (a: number, b: number): boolean =>
+        moveSets.some(({ a: ra, b: rb, s }) => a !== ra && a !== rb && b !== ra && b !== rb && s[a] !== s[b]);
       for (let a = 0; a < n; a++) {
         const A = ligand.atoms[a];
         for (let b = a + 1; b < n; b++) {
-          if (seg[a] === seg[b] || axis[seg[b]] === a || axis[seg[a]] === b) {
+          if (!movesRelative(a, b)) {
             const B = ligand.atoms[b];
             rigidPairs.push({ a, b, r0: Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) });
           }
@@ -245,20 +256,16 @@ export function createResultVerifier(
         if (u.ligand.atoms[a].type !== expLig.ligand.atoms[a].type) return false;
       }
 
-      // Verify covalent bond lengths & box proximity on every submitted pose
+      // Verify per-heavy-atom grid-box containment (matching Vina cache::within) & covalent/chiral geometry on every pose
+      const heavy = heavyIndices(expLig.xs);
       for (const p of u.poses) {
-        let cx = 0, cy = 0, cz = 0;
-        for (let a = 0; a < n; a++) {
-          cx += p.coords[3 * a];
-          cy += p.coords[3 * a + 1];
-          cz += p.coords[3 * a + 2];
+        for (const a of (heavy.length ? heavy : Array.from({ length: n }, (_, k) => k))) {
+          if (
+            Math.abs(p.coords[3 * a] - box.center[0]) > gridHalfSpan[0] ||
+            Math.abs(p.coords[3 * a + 1] - box.center[1]) > gridHalfSpan[1] ||
+            Math.abs(p.coords[3 * a + 2] - box.center[2]) > gridHalfSpan[2]
+          ) return false;
         }
-        cx /= n; cy /= n; cz /= n;
-        if (
-          Math.abs(cx - box.center[0]) > box.size[0] / 2 + BOX_CENTROID_MARGIN ||
-          Math.abs(cy - box.center[1]) > box.size[1] / 2 + BOX_CENTROID_MARGIN ||
-          Math.abs(cz - box.center[2]) > box.size[2] / 2 + BOX_CENTROID_MARGIN
-        ) return false;
 
         for (const { a, b, r0 } of expLig.bonds) {
           const dx = p.coords[3 * a] - p.coords[3 * b];
@@ -286,7 +293,6 @@ export function createResultVerifier(
 
       // Exact physical Vina energy check across both qvina LUT (Wasm/WebGL) and analytical (WebGPU) formulas
       const poses = u.poses;
-      const heavy = heavyIndices(expLig.xs);
       for (let k = 1; k < poses.length; k++) {
         if (poses[k].affinity + 1e-3 < poses[k - 1].affinity) return false;
         for (let j = 0; j < k; j++) {

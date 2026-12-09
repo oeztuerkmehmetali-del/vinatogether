@@ -4,7 +4,7 @@ BOOST_INCLUDE = $(BASE)/include
 C_PLATFORM=-static -pthread
 GPP=g++
 #C_OPTIONS= -g
-C_OPTIONS= -O3 -DNDEBUG
+C_OPTIONS= -O3 -DNDEBUG -ffp-contract=off -flto=auto
 BOOST_LIB_VERSION=
 
 #include makefile_common
@@ -18,7 +18,7 @@ INCFLAGS = -I $(BOOST_INCLUDE)
 
 # -pedantic fails on Mac with Boost 1.41 (syntax problems in their headers)
 #CC = ${GPP} ${C_PLATFORM} -ansi -pedantic -Wno-long-long ${C_OPTIONS} $(INCFLAGS)
-CC = ${GPP} ${C_PLATFORM} -ansi -Wno-long-long ${C_OPTIONS} $(INCFLAGS)
+CC = ${GPP} ${C_PLATFORM} -std=c++14 -Wno-long-long ${C_OPTIONS} $(INCFLAGS)
 
 LDFLAGS = -L$(BASE)/lib -L.
 

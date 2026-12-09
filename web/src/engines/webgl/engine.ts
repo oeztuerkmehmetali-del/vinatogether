@@ -233,7 +233,9 @@ export class WebGLEngine implements DockingEngine {
 
   private setCommon(gl: Gl, p: Prog, req: { grids: GridSet; box?: DockRequest['box'] }, t: LigandTables, o: { seed: number; offset: number; steps: number; bfgs: number }) {
     const g = req.grids;
-    const c = req.box?.center ?? [0, 0, 0], s = req.box?.size ?? [0, 0, 0];
+    const gs: [number, number, number] = [g.spacing * (g.dims[0] - 1), g.spacing * (g.dims[1] - 1), g.spacing * (g.dims[2] - 1)];
+    const gc: [number, number, number] = [g.origin[0] + gs[0] / 2, g.origin[1] + gs[1] / 2, g.origin[2] + gs[2] / 2];
+    const c = req.box?.center ?? gc, s = req.box?.size ?? gs;
     const u = (n: string) => this.uni(gl, p, n);
     gl.uniform1ui(u('u_seed'), o.seed >>> 0); gl.uniform1ui(u('u_offset'), o.offset);
     gl.uniform1i(u('u_steps'), o.steps); gl.uniform1i(u('u_npts'), g.dims[0] * g.dims[1] * g.dims[2]); gl.uniform1i(u('u_bfgs'), o.bfgs);
@@ -395,7 +397,7 @@ export class WebGLEngine implements DockingEngine {
       (c) => res[4 * c],
       (c) => res[4 * c + 1],
       (c, out) => forwardKinematics(t, st, out, 0, c * ss + cs + 1),
-      this.receptor, this.opts.qvinaTable ?? true, 'WebGL',
+      this.receptor, this.opts.qvinaTable ?? true, 'WebGL', req.grids,
     );
     return { backend: 'webgl', poses, elapsedMs: performance.now() - t0 };
   }

@@ -6,7 +6,7 @@
 | **1. First-Party Code** | **VinaTogether Docking Core** (`engine/`, `wd-*.wasm`) | Unified C++ & SIMD/pthread WebAssembly docking engine | `Apache-2.0` | `engine/LICENSE` · Appendix B |
 | **2. Docking Foundations** | **AutoDock Vina · QuickVina 2 & W · scip-qvina** | Upstream docking search, BFGS refinement & Vina scoring base (zero AutoDock 4 or MGLTools code) | `Apache-2.0` | Appendix B |
 | **2. Docking Foundations** | **Boost C++ Libraries** | Math, threading & spatial containers in C++/Wasm docking core | `BSL-1.0` | Appendix C |
-| **3. Standalone Prep Wasm** | **Open Babel 3.1.1** (`obabel.wasm` + OpenEye GPL & Merck MMFF94 data + Dimorphite-DL rules) | Isolated CLI Wasm for ligand 3D (`--gen3d`) & pH 7.4 (`-p 7.4`) | `GPL-2.0-only` | `./source/obabel-3.1.1-vinatogether-src.tar.gz` · Appendix A |
+| **3. Standalone Prep Wasm** | **Open Babel 3.1.1** (`obabel.wasm` + OpenEye GPL & Merck MMFF94 data + clean-room pKa rules) | Isolated CLI Wasm for ligand 3D (`--gen3d`) & pH 7.4 (`-p 7.4`) | `GPL-2.0-only` | `./source/obabel-3.1.1-vinatogether-src.tar.gz` · Appendix A |
 | **3. Standalone Prep Wasm** | **reduce 4.16 & UCSF `libpdb`** (`reduce.wasm`) | Isolated CLI Wasm for receptor H-bond network & Asn/Gln/His flips | `Apache-2.0` + UC Regents | Section 4 · Appendix B |
 | **3. Standalone Prep Wasm** | **fpocket 4.2, Qhull & VMD `molfile` headers** (`fpocket.wasm`) | Isolated CLI Wasm for Voronoi pocket & druggability detection | `MIT` + `Qhull` + `UIUC` | Section 5 |
 | **4. Browser UI & P2P** | **3Dmol.js** (`3dmol`, `pako`, `iobuffer`, `netcdfjs`, `upng-js`) | Interactive WebGL molecular structure visualization & binary decompression | `BSD-3-Clause` · `MIT` · `Zlib` | Section 6.1 |
@@ -27,7 +27,7 @@
 - **License:** GNU General Public License, Version 2.0 (`GPL-2.0-only`, verbatim text reproduced in Appendix A below)
 - **Usage in VinaTogether:** Standalone Emscripten CLI Wasm module invoked on isolated MEMFS inputs/outputs for ligand 3D coordinate generation (`--gen3d`, using embedded UFF and Merck MMFF94 parameter tables `mmff*.par`, Copyright (c) 1993–1999 Merck and Co., Inc.) and pH 7.4 protonation (`-p 7.4`, using OpenEye Scientific Software / Geoffrey R. Hutchison GPL-2.0 data tables; unused `spectrophore` patent-encumbered module excluded from compilation).
 - **Modifications & Complete Corresponding Source (GPL-2.0 § 1 & § 3(a)/(b)):**
-  - Patched pH model rules (restricting pyran/chromene ring oxygen and Cys/Tyr SMARTS patterns to terminal monovalent atoms `[OD1-0]` / `[SD1-0]` and adding Dimorphite-DL medicinal-chemistry ionization patterns): tracked in `web/tools/dict/phmodel.txt`.
+  - Patched pH model rules (restricting pyran/chromene ring oxygen and Cys/Tyr SMARTS patterns to terminal monovalent atoms `[OD1-0]` / `[SD1-0]` and adding clean-room physiological medicinal-chemistry ionization patterns): tracked in `web/tools/dict/phmodel.txt`.
   - Complete Emscripten compilation flags and restricted source list: `web/tools/build-obabel.sh`.
   - **Direct Same-Server Source Download (GPL-2.0 § 3(a)):** Hosted directly alongside the web application at `./source/obabel-3.1.1-vinatogether-src.tar.gz` (`https://vinatogether.192-52-42-129.sslip.io/source/obabel-3.1.1-vinatogether-src.tar.gz`).
   - **Public Repository & Written Offer (GPL-2.0 § 3(b)):** Also available via Open Babel commit `cbd4db43` (`https://github.com/openbabel/openbabel/archive/cbd4db43f0bf42e57452f21fb9f0cd9f93e696dd.tar.gz`) combined with `web/tools/dict/phmodel.txt` and `web/tools/build-obabel.sh` in `https://github.com/oeztuerkmehmetali-del/vinatogether`, and provided on request to `mehmet.oeztuerk@biologie.uni-freiburg.de` for at least three years from distribution.
@@ -45,7 +45,7 @@
 ## 4. reduce (`reduce.wasm`) & UCSF `libpdb` — Apache-2.0 & UC Regents Notice
 
 - **Upstream project:** Richardson Lab `reduce` (`https://github.com/rlabduke/reduce`, commit `6749e64d`, J. M. Word et al., Duke University)
-- **Modifications:** Trimmed and extended wwPDB het dictionary (`web/tools/dict/reduce_het_min.txt`, 59 entries including 35 added ions, cofactors, and PTMs) and Emscripten build script (`web/tools/build-reduce.sh`).
+- **Modifications:** Trimmed and extended wwPDB het dictionary (`web/tools/dict/reduce_het_min.txt`, 60 entries including 36 added ions, cofactors, and PTMs) and Emscripten build script (`web/tools/build-reduce.sh`).
 - **Verbatim `reduce` NOTICE:**
 
 ```text
@@ -380,8 +380,8 @@ THE SOFTWARE.
 //---------------------------------------------------------------------
 ```
 
-### 6.4 Dimorphite-DL Protonation Rules — Apache-2.0
-- Implemented in `web/tools/dict/phmodel.txt` & `web/src/tools/` after Ropp et al., *J. Cheminform.* 11:14 (2019), licensed under Apache License 2.0 (Appendix B).
+### 6.4 Clean-Room Physiological Small-Molecule pKa Rules (`phmodel.txt`) — MIT / GPL-2.0
+- First-party Open Babel `TRANSFORM` SMARTS rules added to `web/tools/dict/phmodel.txt` (monovalent `[OD1-0]`/`[SD1-0]` acid guards, morpholine, halo/cyano-amines, 1,2-diamine piperazines/DABCO, tetrazoles, thiophenols, acylsulfonamides, and phosphonates) were authored clean-room from published experimental $\text{p}K_a$ tables (citing Ropp et al., *J. Cheminform.* 11:14, 2019 as scientific literature; zero Apache-2.0 Dimorphite-DL source code was copied) and are dual-licensed under MIT and GPL-2.0-only so `phmodel.txt` and `obabel.wasm` remain 100% GPL-2.0-compliant.
 
 ## 7. Benchmark & Example Datasets
 

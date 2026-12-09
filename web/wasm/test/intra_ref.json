@@ -1,15 +1,15 @@
 {
- "note": "wd_intra(): intramolecular pair energy as qvina model::eval_intramolecular (curl 1000), native build of wasm/src/webdock_api.cpp",
+ "note": "Canonical C++ AutoDock Vina / QuickVina model::intra_of_coords (parse_ligand_buffer on lig.pdbqt, 420 mobile pairs, curl 1000)",
  "intra": {
-  "golden_1": -1.2522,
-  "golden_2": -1.2447,
-  "golden_3": -1.5326,
-  "golden1_tors60": 5.0534,
-  "golden1_tors120": -1.1957,
-  "golden1_tors180": -0.9544,
-  "golden1_multitors": 13.4002,
-  "golden1_shift15": -1.2522,
-  "golden1_shift15_diag": -1.2522,
-  "golden1_clash": -1.2522
+  "golden_1": -1.163232,
+  "golden_2": -1.155766,
+  "golden_3": -1.443674,
+  "golden1_tors60": 5.142327,
+  "golden1_tors120": -1.106811,
+  "golden1_tors180": -0.865470,
+  "golden1_multitors": 13.489100,
+  "golden1_shift15": -1.163232,
+  "golden1_shift15_diag": -1.163232,
+  "golden1_clash": -1.163232
  }
 }

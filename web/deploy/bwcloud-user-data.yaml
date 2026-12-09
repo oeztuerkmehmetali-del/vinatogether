@@ -1,8 +1,59 @@
 #cloud-config
 # bwCloud VM (University of Freiburg): dedicated Browser-Origin virtual host for VinaTogether + zero-retention BIP-340 signaling relay.
 package_update: true
-packages: [nginx, libnginx-mod-stream, coturn, libsecp256k1-1, certbot, python3-certbot-nginx, python3-websockets, fail2ban, ufw, rsync, unattended-upgrades]
+packages: [nginx, libnginx-mod-stream, coturn, libsecp256k1-2, ssl-cert, certbot, python3-certbot-nginx, python3-websockets, fail2ban, ufw, rsync, unattended-upgrades]
 write_files:
+  - path: /etc/turnserver.conf
+    permissions: '0640'
+    content: |
+      # Hardened zero-log coturn relay (TLS-on-443 SNI routed from Nginx stream -> 127.0.0.1:5349)
+      tls-listening-port=5349
+      tls-listening-ip=127.0.0.1
+      fingerprint
+      use-auth-secret
+      static-auth-secret=__TURN_SHARED_SECRET__
+      realm=turn.192-52-42-129.sslip.io
+      cert=/etc/ssl/certs/ssl-cert-snakeoil.pem
+      pkey=/etc/ssl/private/ssl-cert-snakeoil.key
+      min-port=49152
+      max-port=65535
+      total-quota=200
+      user-quota=12
+      max-bps=2000000
+      no-cli
+      no-stdout-log
+      log-file=/dev/null
+      no-tcp-relay
+      no-multicast-peers
+      no-loopback-peers
+      denied-peer-ip=0.0.0.0-0.255.255.255
+      denied-peer-ip=10.0.0.0-10.255.255.255
+      denied-peer-ip=100.64.0.0-100.127.255.255
+      denied-peer-ip=127.0.0.0-127.255.255.255
+      denied-peer-ip=169.254.0.0-169.254.255.255
+      denied-peer-ip=172.16.0.0-172.31.255.255
+      denied-peer-ip=192.0.0.0-192.0.0.255
+      denied-peer-ip=192.168.0.0-192.168.255.255
+      denied-peer-ip=198.18.0.0-198.19.255.255
+      denied-peer-ip=::1
+      denied-peer-ip=64:ff9b::-64:ff9b::ffff:ffff
+      denied-peer-ip=::ffff:0.0.0.0-::ffff:255.255.255.255
+      denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+      denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+  - path: /etc/nginx/modules-available/90-vinatogether-stream.conf
+    content: |
+      stream {
+        map $ssl_preread_server_name $sni_upstream {
+          turn.192-52-42-129.sslip.io 127.0.0.1:5349;
+          default                     127.0.0.1:8443;
+        }
+        server {
+          listen 443;
+          listen [::]:443;
+          ssl_preread on;
+          proxy_pass $sni_upstream;
+        }
+      }
   - path: /etc/nginx/conf.d/server_names.conf
     content: |
       server_names_hash_bucket_size 128;
@@ -52,7 +103,10 @@ write_files:
       ExecStart=/usr/bin/python3 /srv/vinatogether/nostr-relay.py
       Environment=RELAY_HOST=127.0.0.1
       Environment=RELAY_PORT=7777
+      Environment=TURN_HTTP_PORT=7778
+      Environment=TURN_URLS=turns:turn.192-52-42-129.sslip.io:443?transport=tcp
       Environment=RELAY_ALLOWED_ORIGINS=https://vinatogether.192-52-42-129.sslip.io
+      EnvironmentFile=-/etc/vinatogether-turn.env
       Restart=always
       RestartSec=2
       NoNewPrivileges=yes
@@ -79,9 +133,10 @@ write_files:
         location / { return 301 https://$host$request_uri; }
       }
       server {
-        listen 443 ssl http2;
-        listen [::]:443 ssl http2;
+        listen 127.0.0.1:8443 ssl http2;
         server_name vinatogether.192-52-42-129.sslip.io;
+        ssl_certificate /etc/ssl/certs/ssl-cert-snakeoil.pem;
+        ssl_certificate_key /etc/ssl/private/ssl-cert-snakeoil.key;
         ssl_protocols TLSv1.2 TLSv1.3;
         ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384;
         ssl_prefer_server_ciphers off;
@@ -107,7 +162,6 @@ write_files:
           proxy_set_header X-Real-IP $remote_addr;
           proxy_set_header Origin $http_origin;
           proxy_set_header Sec-Fetch-Site $http_sec_fetch_site;
-          add_header Cache-Control "no-store" always;
           include /etc/nginx/snippets/vinatogether-security-headers.conf;
           access_log off;
           error_log /dev/null crit;
@@ -122,7 +176,6 @@ write_files:
           proxy_set_header X-Real-IP $remote_addr;
           proxy_set_header Origin $http_origin;
           proxy_set_header Sec-Fetch-Site $http_sec_fetch_site;
-          add_header Cache-Control "no-store" always;
           include /etc/nginx/snippets/vinatogether-security-headers.conf;
           access_log off;
           error_log /dev/null crit;
@@ -200,13 +253,17 @@ runcmd:
   - chmod 0755 /srv/vinatogether /srv/vinatogether/source
   - chown -R ubuntu:ubuntu /srv/vinatogether/dist
   - sed -i 's/rotate 14/rotate 7/' /etc/logrotate.d/nginx
+  - SECRET=$(openssl rand -hex 32) && printf 'TURN_SHARED_SECRET=%s\n' "$SECRET" > /etc/vinatogether-turn.env && chmod 0600 /etc/vinatogether-turn.env && sed -i "s/__TURN_SHARED_SECRET__/$SECRET/" /etc/turnserver.conf && chown root:turnserver /etc/turnserver.conf
+  - ln -sf /etc/nginx/modules-available/90-vinatogether-stream.conf /etc/nginx/modules-enabled/90-vinatogether-stream.conf
   - ufw default deny incoming
   - ufw default allow outgoing
   - ufw allow 22/tcp
   - ufw allow 80/tcp
   - ufw allow 443/tcp
+  - ufw allow 49152:65535/udp
   - ufw --force enable
   - ln -sf /etc/nginx/sites-available/vinatogether-isolated /etc/nginx/sites-enabled/vinatogether-isolated
-  - systemctl enable --now vinatogether-relay nginx fail2ban
+  - rm -f /etc/nginx/sites-enabled/default
+  - systemctl enable --now coturn vinatogether-relay nginx fail2ban
   - systemctl reload ssh
-  - systemctl reload nginx
+  - systemctl restart nginx

@@ -30,28 +30,35 @@ export interface TypedAtoms {
 }
 
 /** Bond detection + XS typing for any atom list (ligand or receptor). `type` may be AD4 or XS names. */
-export function assignTypes(atoms: { x: number; y: number; z: number; type: string }[]): TypedAtoms {
+export function assignTypes(
+  atoms: { x: number; y: number; z: number; type: string }[],
+  fixedPair: (i: number, j: number) => boolean = () => true,
+): TypedAtoms {
   const n = atoms.length;
   const el = atoms.map(a => element(a.type));
   const bonds: number[][] = Array.from({ length: n }, () => []);
   const cr = el.map(e => (Object.hasOwn(COVALENT, e) ? COVALENT[e] : 1.75));
-  // cell list: bonds are < 1.1 * (2 * 1.75) = 3.85 A
+  const d2 = (i: number, j: number) => (atoms[i].x - atoms[j].x) ** 2 + (atoms[i].y - atoms[j].y) ** 2 + (atoms[i].z - atoms[j].z) ** 2;
+  // cell list: bonds are < 1.1 * (2 * 1.75) = 3.85 A (mirrors model::assign_bonds with fixedPair & triangle screen)
   const cell = 4, cells = new Map<string, number[]>();
   const key = (x: number, y: number, z: number) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
   atoms.forEach((a, i) => { const k = key(a.x, a.y, a.z); (cells.get(k) ?? cells.set(k, []).get(k)!).push(i); });
   for (let i = 0; i < n; i++) {
     const a = atoms[i];
     const cx = Math.floor(a.x / cell), cy = Math.floor(a.y / cell), cz = Math.floor(a.z / cell);
+    const reach2 = (1.1 * (cr[i] + 1.75)) ** 2;
+    const relevant: number[] = [];
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
-      const c = cells.get(`${cx + dx},${cy + dy},${cz + dz}`);
-      if (!c) continue;
-      for (const j of c) {
-        if (j <= i) continue;
-        const b = atoms[j];
-        const r2 = (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
-        const bl = 1.1 * (cr[i] + cr[j]);
-        if (r2 < bl * bl) { bonds[i].push(j); bonds[j].push(i); }
+      for (const j of cells.get(`${cx + dx},${cy + dy},${cz + dz}`) ?? []) {
+        if (j !== i && fixedPair(i, j) && d2(i, j) < reach2) relevant.push(j);
       }
+    }
+    for (const j of relevant) {
+      if (j <= i) continue;
+      const r2 = d2(i, j);
+      if (r2 >= (1.1 * (cr[i] + cr[j])) ** 2) continue;
+      if (relevant.some((c) => c !== j && fixedPair(j, c) && d2(i, c) < r2 && d2(j, c) < r2)) continue;
+      bonds[i].push(j); bonds[j].push(i);
     }
   }
   const xs = atoms.map((a, i) => {
@@ -141,7 +148,17 @@ export function buildLigandTables(lig: Ligand, grids: GridSet): LigandTables {
       if (!Number.isInteger(idx) || idx < 0 || idx >= n) throw new Error(`webgpu: rotatable bond ${k} moves index out of bounds`);
     }
   }
-  const { xs, bonds, el } = assignTypes(lig.atoms);
+  // mobility: a pair varies iff some torsion separates it; axis atoms a,b never change distance to anything
+  const moveSets = lig.rotatableBonds.map(rb => new Set<number>(rb.moves));
+  const mobile = (i: number, j: number) => {
+    for (let k = 0; k < T; k++) {
+      const rb = lig.rotatableBonds[k];
+      if (i === rb.a || i === rb.b || j === rb.a || j === rb.b) continue;
+      if (moveSets[k].has(i) !== moveSets[k].has(j)) return true;
+    }
+    return false;
+  };
+  const { xs, bonds, el } = assignTypes(lig.atoms, (i, j) => !mobile(i, j));
   if (!el.some((e) => e !== 'H')) throw new Error('webgpu: ligand has no heavy atoms');
   const P = lig.atoms.map(a => [a.x, a.y, a.z]);
 
@@ -172,17 +189,6 @@ export function buildLigandTables(lig: Ligand, grids: GridSet): LigandTables {
     for (let d = 0; d < 3; d++) local[3 * i + d] = P[i][d] - o[d];
     for (let k = 0; k < T; k++) if (sets[order[k]].has(i)) mask[i] |= 1 << k;
   }
-
-  // mobility: a pair varies iff some torsion separates it; axis atoms a,b never change distance to anything
-  const moveSets = lig.rotatableBonds.map(rb => new Set<number>(rb.moves));
-  const mobile = (i: number, j: number) => {
-    for (let k = 0; k < T; k++) {
-      const rb = lig.rotatableBonds[k];
-      if (i === rb.a || i === rb.b || j === rb.a || j === rb.b) continue;
-      if (moveSets[k].has(i) !== moveSets[k].has(j)) return true;
-    }
-    return false;
-  };
   const near = (i: number) => { // atoms within 3 bonds (Vina bonded_to(i, 3))
     const seen = new Set([i]); let fr = [i];
     for (let d = 0; d < 3; d++) { const nx: number[] = []; for (const a of fr) for (const b of bonds[a]) if (!seen.has(b)) { seen.add(b); nx.push(b); } fr = nx; }

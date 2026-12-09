@@ -111,6 +111,15 @@ const RES_NORM: Record<string, string> = {
 };
 
 const IGNORE_HET = new Set(['HOH', 'WAT', 'SO4', 'PO4', 'PEG', 'EPE', 'TRS', 'EDO', 'GOL', 'DMS', 'MPD', 'ACT', 'FMT']);
+const AROM_RES = new Set(['PHE', 'TYR', 'TYM', 'TRP', 'HIS', 'HID', 'HIE', 'HIP', 'HSD', 'HSE', 'HSP']);
+
+function isSp2Carbon(res: string, name: string): boolean {
+  if (name === 'C') return true;
+  if (name === 'CG' && (res === 'ASP' || res === 'ASH' || res === 'ASN' || AROM_RES.has(res))) return true;
+  if (name === 'CD' && (res === 'GLU' || res === 'GLH' || res === 'GLN')) return true;
+  if (name === 'CZ' && res === 'ARG') return true;
+  return AROM_RES.has(res) && name !== 'CA' && name !== 'CB';
+}
 
 function parseElement(line: string): string {
   const c = line.slice(76, 78).trim();
@@ -170,7 +179,7 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
     if (METAL_CHARGE[rawRes] !== undefined) {
       metals.push({ resKey, resName: rawRes, charge: METAL_CHARGE[rawRes], x, y, z });
     }
-    const vol = el === 'C' && name !== 'CA' && name !== 'C' ? VDW_VOL.C4 : (VDW_VOL[el] ?? 1.0);
+    const vol = el === 'C' ? (isSp2Carbon(rawRes, name) ? VDW_VOL.C : VDW_VOL.C4) : (VDW_VOL[el] ?? 1.0);
     const ha: HeavyAtom = { chain, resSeq, iCode, resKey, resName: rawRes, name, el, x, y, z, vol };
     atoms.push(ha);
 
@@ -305,14 +314,16 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
   }
 
   // 2. Backbone & neutral-sidechain H-bond shifts (PROPKA 3.5.1 heavy-atom effective cutoffs: H-bond + 1.0 A for heavy-heavy)
-  const minSiteDist = (g: TitratableGroup, x: number, y: number, z: number) => {
+  const closestSite = (g: TitratableGroup, x: number, y: number, z: number) => {
     let m = Infinity;
+    let best = g.sites[0];
     for (const s of g.sites) {
       const d = Math.hypot(s.x - x, s.y - y, s.z - z);
-      if (d < m) m = d;
+      if (d < m) { m = d; best = s; }
     }
-    return m;
+    return { d: m, site: best };
   };
+  const minSiteDist = (g: TitratableGroup, x: number, y: number, z: number) => closestSite(g, x, y, z).d;
   const minGroupDist = (a: TitratableGroup, b: TitratableGroup) => {
     let m = Infinity;
     for (const sa of a.sites) for (const sb of b.sites) {
@@ -326,7 +337,7 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
     let hb = 0;
     for (const p of partners) {
       if (p.resKey === g.resKey) continue;
-      const d = minSiteDist(g, p.x, p.y, p.z);
+      const { d, site } = closestSite(g, p.x, p.y, p.z);
       if (d > 4.6) continue;
       if (p.kind === 'BB_NH') {
         // Effective heavy-atom N..O/S cutoff incorporating average N-H..O angular attenuation
@@ -334,7 +345,16 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
         else if (g.kind === 'CYS') hb += -0.85 * ramp(d, 3.2, 4.1);
         else if (g.kind === 'TYR') hb += -0.85 * ramp(d, 2.75, 3.65);
       } else if (p.kind === 'BB_CO') {
-        if (g.kind === 'HIS') hb += 0.85 * ramp(d, 2.55, 3.45);
+        if (g.kind === 'HIS') {
+          let ang = 1.0;
+          if (p.ax !== undefined && p.ay !== undefined && p.az !== undefined) {
+            const uCO = norm3(p.x - p.ax, p.y - p.ay, p.z - p.az);
+            const uOS = norm3(site.x - p.x, site.y - p.y, site.z - p.z);
+            const cos = uCO[0] * uOS[0] + uCO[1] * uOS[1] + uCO[2] * uOS[2];
+            ang = cos > 0 ? cos * cos : 0;
+          }
+          hb += 0.85 * ang * ramp(d, 2.55, 3.45);
+        }
       } else if (p.kind === 'ROH' || p.kind === 'AMD' || p.kind === 'TRP') {
         // Neutral polar sidechains stabilize anionic acids (negative shift) and cationic HIS (positive shift for AMD/ROH)
         if (g.kind === 'COO') {
@@ -476,19 +496,66 @@ export function applyPkaStates(pdbWithH: string, report: PkaReport): string {
   for (const r of report.shifted) shiftMap.set(`${r.chain}:${r.resSeq}${r.iCode.trim()}`, r);
 
   const lines = pdbWithH.split('\n');
-  // Collect coordinates of atoms in shifted residues
+  // Collect coordinates of shifted residues, metal ions, and polar acceptors/donors for proton placement
   const coords = new Map<string, Map<string, [number, number, number]>>();
+  const metalPts: [number, number, number][] = [];
+  const polarPts: { rk: string; x: number; y: number; z: number }[] = [];
   let maxSerial = 0;
   for (const l of lines) {
     if (!l.startsWith('ATOM') && !l.startsWith('HETATM')) continue;
     const s = parseInt(l.slice(6, 11), 10);
     if (s > maxSerial) maxSerial = s;
     const rk = `${l[21] || ' '}:${parseInt(l.slice(22, 26), 10) || 0}${(l[26] || ' ').trim()}`;
+    const rawRes = l.slice(17, 20).trim().toUpperCase();
+    const el = parseElement(l);
+    const x = Number(l.slice(30, 38)), y = Number(l.slice(38, 46)), z = Number(l.slice(46, 54));
+    if (![x, y, z].every(Number.isFinite)) continue;
+    if (METAL_CHARGE[rawRes] !== undefined) metalPts.push([x, y, z]);
+    else if ((el === 'O' || el === 'N') && !IGNORE_HET.has(rawRes)) polarPts.push({ rk, x, y, z });
     if (!shiftMap.has(rk)) continue;
     let m = coords.get(rk);
     if (!m) { m = new Map(); coords.set(rk, m); }
-    m.set(l.slice(12, 16).trim().toUpperCase(), [Number(l.slice(30, 38)), Number(l.slice(38, 46)), Number(l.slice(46, 54))]);
+    m.set(l.slice(12, 16).trim().toUpperCase(), [x, y, z]);
   }
+
+  const placeCarboxylH = (
+    rk: string, c: [number, number, number], o1: [number, number, number], o2: [number, number, number],
+    h1Name: string, h2Name: string, resName: string, r: PkaResidue,
+  ) => {
+    const nearMetal = (o: [number, number, number]) => metalPts.some((m) => sqDist(o[0], o[1], o[2], m[0], m[1], m[2]) < 2.8 * 2.8);
+    const minPolar = (o: [number, number, number]) => {
+      let best = Infinity;
+      for (const p of polarPts) {
+        if (p.rk === rk) continue;
+        const d = Math.hypot(o[0] - p.x, o[1] - p.y, o[2] - p.z);
+        if (d < best) best = d;
+      }
+      return best;
+    };
+    const m1 = nearMetal(o1), m2 = nearMetal(o2);
+    const useO1 = (m2 && !m1) || (!m1 && !m2 && minPolar(o1) + 0.15 < Math.min(3.5, minPolar(o2)));
+    const oProt = useO1 ? o1 : o2;
+    const oOther = useO1 ? o2 : o1;
+    const hName = useO1 ? h1Name : h2Name;
+    // Exact 112 deg sp2 C-O-H bond angle in the carboxylate plane (cos 68 deg = 0.37461, sin 68 deg = 0.92718)
+    const u = norm3(oProt[0] - c[0], oProt[1] - c[1], oProt[2] - c[2]);
+    const dx = oOther[0] - c[0], dy = oOther[1] - c[1], dz = oOther[2] - c[2];
+    const proj = dx * u[0] + dy * u[1] + dz * u[2];
+    const w = norm3(dx - proj * u[0], dy - proj * u[1], dz - proj * u[2]);
+    const hSyn: [number, number, number] = [
+      oProt[0] + 0.97 * (0.37461 * u[0] + 0.92718 * w[0]),
+      oProt[1] + 0.97 * (0.37461 * u[1] + 0.92718 * w[1]),
+      oProt[2] + 0.97 * (0.37461 * u[2] + 0.92718 * w[2]),
+    ];
+    const hAnti: [number, number, number] = [
+      oProt[0] + 0.97 * (0.37461 * u[0] - 0.92718 * w[0]),
+      oProt[1] + 0.97 * (0.37461 * u[1] - 0.92718 * w[1]),
+      oProt[2] + 0.97 * (0.37461 * u[2] - 0.92718 * w[2]),
+    ];
+    const useAnti = minPolar(oProt) < 3.5 && minPolar(hAnti) < minPolar(hSyn);
+    const h = useAnti ? hAnti : hSyn;
+    out.push(fmtAtom(++maxSerial, hName, resName, r.chain, r.resSeq, r.iCode, h[0], h[1], h[2], 'H'));
+  };
 
   // Filter out removed protons and rename residues
   const out: string[] = [];
@@ -498,19 +565,12 @@ export function applyPkaStates(pdbWithH: string, report: PkaReport): string {
     added.add(rk);
     const r = shiftMap.get(rk), cm = coords.get(rk);
     if (!r || !cm) return;
-    if (r.state === 'ASH' && !cm.has('HD2')) {
+    if (r.state === 'ASH' && !cm.has('HD1') && !cm.has('HD2')) {
       const cg = cm.get('CG'), od1 = cm.get('OD1'), od2 = cm.get('OD2');
-      if (cg && od1 && od2) {
-        // Place HD2 0.97 A from OD2 along anti-syn bisector away from OD1
-        const [ux, uy, uz] = norm3((od2[0] - cg[0]) + 0.5 * (od2[0] - od1[0]), (od2[1] - cg[1]) + 0.5 * (od2[1] - od1[1]), (od2[2] - cg[2]) + 0.5 * (od2[2] - od1[2]));
-        out.push(fmtAtom(++maxSerial, 'HD2', 'ASH', r.chain, r.resSeq, r.iCode, od2[0] + 0.97 * ux, od2[1] + 0.97 * uy, od2[2] + 0.97 * uz, 'H'));
-      }
-    } else if (r.state === 'GLH' && !cm.has('HE2')) {
+      if (cg && od1 && od2) placeCarboxylH(rk, cg, od1, od2, 'HD1', 'HD2', 'ASH', r);
+    } else if (r.state === 'GLH' && !cm.has('HE1') && !cm.has('HE2')) {
       const cd = cm.get('CD'), oe1 = cm.get('OE1'), oe2 = cm.get('OE2');
-      if (cd && oe1 && oe2) {
-        const [ux, uy, uz] = norm3((oe2[0] - cd[0]) + 0.5 * (oe2[0] - oe1[0]), (oe2[1] - cd[1]) + 0.5 * (oe2[1] - oe1[1]), (oe2[2] - cd[2]) + 0.5 * (oe2[2] - oe1[2]));
-        out.push(fmtAtom(++maxSerial, 'HE2', 'GLH', r.chain, r.resSeq, r.iCode, oe2[0] + 0.97 * ux, oe2[1] + 0.97 * uy, oe2[2] + 0.97 * uz, 'H'));
-      }
+      if (cd && oe1 && oe2) placeCarboxylH(rk, cd, oe1, oe2, 'HE1', 'HE2', 'GLH', r);
     } else if (r.state === 'HIP') {
       const cg = cm.get('CG'), nd1 = cm.get('ND1'), ce1 = cm.get('CE1'), ne2 = cm.get('NE2'), cd2 = cm.get('CD2');
       if (nd1 && cg && ce1 && !cm.has('HD1')) {

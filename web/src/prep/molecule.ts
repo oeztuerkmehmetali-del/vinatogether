@@ -33,7 +33,8 @@ function parseSdf(text: string): Mol {
     const x = Number(l.slice(0, 10)), y = Number(l.slice(10, 20)), z = Number(l.slice(20, 30));
     if (l.slice(0, 10).trim() === '' || l.slice(10, 20).trim() === '' || l.slice(20, 30).trim() === '') throw new Error('SDF: missing coordinates');
     checkCoord(x, y, z, 'SDF');
-    const el = cap(l.slice(31, 34).trim());
+    const el0 = cap(l.slice(31, 34).trim());
+    const el = el0 === 'D' ? 'H' : el0;
     if (!el) throw new Error('SDF: missing element');
     atoms.push({ x, y, z, el, chg: chgMap[parseInt(l.slice(36, 39), 10) || 0] ?? 0, arom: false });
   }
@@ -43,8 +44,10 @@ function parseSdf(text: string): Mol {
     if (!(a >= 0 && a < na && b >= 0 && b < na && a !== b && o >= 1 && o <= 4)) throw new Error('SDF: bad bond record');
     bonds.push({ a, b, order: o === 4 ? 1.5 : o });
   }
+  let sawMChg = false;
   for (let i = 4 + na + nb; i < L.length && !L[i].startsWith('$$$$'); i++) {
-    if (L[i].startsWith('M  CHG')) { // overrides atom-block charge codes
+    if (L[i].startsWith('M  CHG')) { // CTfile V2000 spec: M CHG overrides all atom-block charge codes
+      if (!sawMChg) { sawMChg = true; for (const a of atoms) a.chg = 0; }
       const t = L[i].trim().split(/\s+/).slice(3).map(Number);
       for (let k = 0; k + 1 < t.length; k += 2) {
         const idx = t[k] - 1, chg = t[k + 1];
@@ -67,17 +70,21 @@ function parseMol2(text: string): Mol {
   const molSec = sec('MOLECULE');
   const name = (molSec[0] ?? '').trim() || 'ligand';
   const atoms: MAtom[] = [];
+  const sybyls: string[] = [];
   const idToIdx = new Map<number, number>();
   for (const l of sec('ATOM')) {
     if (atoms.length >= MAX_LIGAND_ATOMS) throw new Error(`MOL2: ligand exceeds ${MAX_LIGAND_ATOMS} atoms`);
     const t = l.trim().split(/\s+/);
     if (t.length < 6) throw new Error('MOL2: truncated ATOM record');
     const sybyl = t[5] ?? '';
-    const el = cap((sybyl.split('.')[0] || t[1].replace(/[^A-Za-z].*$/, '')).replace(/[^A-Za-z]/g, ''));
+    const el0 = cap((sybyl.split('.')[0] || t[1].replace(/[^A-Za-z].*$/, '')).replace(/[^A-Za-z]/g, ''));
+    const rawEl = el0 === 'Du' ? cap(t[1].replace(/[^A-Za-z].*$/, '')) : el0;
+    const el = rawEl === 'D' ? 'H' : rawEl;
     const x = Number(t[2]), y = Number(t[3]), z = Number(t[4]);
     checkCoord(x, y, z, 'MOL2');
     idToIdx.set(Number(t[0]), atoms.length);
-    atoms.push({ x, y, z, el: el === 'Du' ? cap(t[1].replace(/[^A-Za-z].*$/, '')) : el, chg: 0, arom: /\.ar$/.test(sybyl) });
+    sybyls.push(sybyl);
+    atoms.push({ x, y, z, el, chg: 0, arom: /\.ar$/.test(sybyl) });
   }
   if (!atoms.length) throw new Error('MOL2: no atoms');
   const bonds: MBond[] = sec('BOND').map((l) => {
@@ -87,7 +94,24 @@ function parseMol2(text: string): Mol {
     const o = t[3];
     return { a, b, order: o === 'ar' ? 1.5 : o === '2' ? 2 : o === '3' ? 3 : 1 };
   });
-  // formal charges are not in mol2: a carboxylate/nitro written with 'ar'/'2' bonds is typed from geometry-free rules below
+  // Infer formal charges from SYBYL types and bond-order sums (MOL2 column 9 stores partial charges, not formal)
+  const deg = new Int32Array(atoms.length), boSum = new Float64Array(atoms.length);
+  for (const b of bonds) { deg[b.a]++; deg[b.b]++; boSum[b.a] += b.order; boSum[b.b] += b.order; }
+  atoms.forEach((a, i) => {
+    const sy = sybyls[i], bo = Math.round(boSum[i] * 2) / 2;
+    if (a.el === 'N') {
+      if ((sy === 'N.4' && deg[i] === 4) || (deg[i] >= 3 && bo === 4)) a.chg = 1;
+    } else if (a.el === 'C' && sy === 'C.cat') {
+      a.chg = 1;
+    } else if (a.el === 'O') {
+      if (deg[i] === 1 && bo === 1) a.chg = -1;
+      else if (sy === 'O.co2' && deg[i] === 1 && bo === 1.5) a.chg = -0.5;
+    } else if (a.el === 'S' && deg[i] === 1 && bo === 1) {
+      a.chg = -1;
+    } else if (a.el === 'B' && deg[i] === 4 && bo === 4) {
+      a.chg = -1;
+    }
+  });
   return { name, atoms, bonds, hasBondOrders: true };
 }
 
@@ -99,7 +123,8 @@ function parsePdb(text: string): Mol {
     if (l.startsWith('COMPND') && name === 'ligand') name = l.slice(10).trim() || name;
     if (l.startsWith('ATOM') || l.startsWith('HETATM')) {
       if (atoms.length >= MAX_LIGAND_ATOMS) throw new Error(`PDB: ligand exceeds ${MAX_LIGAND_ATOMS} atoms`);
-      const el = cap(l.slice(76, 78).trim() || l.slice(12, 16).replace(/[^A-Za-z]/g, '').slice(0, 1));
+      const el0 = cap(l.slice(76, 78).trim() || l.slice(12, 16).replace(/[^A-Za-z]/g, '').slice(0, 1));
+      const el = el0 === 'D' ? 'H' : el0;
       const x = Number(l.slice(30, 38)), y = Number(l.slice(38, 46)), z = Number(l.slice(46, 54));
       if (l.slice(30, 38).trim() === '' || l.slice(38, 46).trim() === '' || l.slice(46, 54).trim() === '') throw new Error('PDB: missing coordinates');
       checkCoord(x, y, z, 'PDB');
@@ -241,16 +266,16 @@ function perceive(m: Mol): Perceived {
     if (a.el === 'O') return d === 1 ? 2 : 3;
     return 3;
   });
-  const sp2like = (j: number) => hyb[j] <= 2;
+  const sp2like = (j: number) =>
+    hyb[j] <= 2 || ((m.atoms[j].el === 'S' || m.atoms[j].el === 'P') && adj[j].some((k) => m.atoms[k].el === 'O' && ord(j, k) === 2));
   if (m.hasBondOrders) m.atoms.forEach((a, i) => {
-    if ((a.el === 'N' || a.el === 'O') && hyb[i] === 3 && adj[i].some(sp2like)) hyb[i] = 2; // conjugated lone pair
+    if ((a.el === 'N' || a.el === 'O') && hyb[i] === 3 && adj[i].some(sp2like)) hyb[i] = 2; // conjugated lone pair (incl. sulfonamides/phosphoramides)
   });
 
   // aromaticity
   const arom = m.atoms.map((a) => a.arom);
   for (const r of rings) {
     if (r.length !== 5 && r.length !== 6) continue;
-    const inRing = new Set(r);
     let ok: boolean;
     if (m.hasBondOrders) {
       if (r.every((i, k) => ord(i, r[(k + 1) % r.length]) === 1.5)) ok = true;
@@ -259,7 +284,7 @@ function perceive(m: Mol): Perceived {
         ok = r.every((i) => {
           const dbl = adj[i].find((j) => ord(i, j) === 2 || ord(i, j) === 1.5);
           if (dbl !== undefined) { if (ringAtom[dbl]) { e += 1; return true; } return m.atoms[i].el === 'C'; } // exocyclic C=X adds 0 pi electrons
-          if (LONE_PAIR.has(m.atoms[i].el) && !m.atoms[i].chg) { e += 2; return true; }
+          if ((LONE_PAIR.has(m.atoms[i].el) && !m.atoms[i].chg) || (m.atoms[i].el === 'N' && m.atoms[i].chg < 0 && adj[i].length === 2)) { e += 2; return true; }
           return false;
         }) && e === 6;
       }
@@ -314,11 +339,13 @@ function adType(m: Mol, p: Perceived, i: number, warnings?: string[]): string {
     case 'N': {
       const hasH = nbs.some((j) => m.atoms[j].el === 'H');
       const nitrile = nbs.some((j) => ord(j) === 3);
-      const imineLike = nbs.length === 2 && !hasH && !a.chg && nbs.some((j) => ord(j) === 2);
-      const aromN = p.arom[i] && nbs.length === 2 && !hasH;
-      // Neutral aliphatic sp3 amines (R3N, R2NH, RNH2) retain a lone pair -> H-bond acceptor (NA); quaternary/protonated N+ (deg >= 4 or chg > 0) and conjugated amides/anilines (hyb <= 2) stay N.
+      const anionicAcceptor = a.chg < 0 && !hasH && nbs.length <= 2;
+      const imineLike = nbs.length === 2 && !hasH && a.chg <= 0 && nbs.some((j) => ord(j) === 2);
+      const aromN = p.arom[i] && nbs.length === 2 && !hasH && a.chg <= 0;
+      // Neutral aliphatic sp3 amines (R3N, R2NH, RNH2) retain an unconjugated lone pair -> H-bond acceptor (NA);
+      // quaternary/protonated N+ (deg >= 4 or chg > 0) and conjugated amides/anilines/sulfonamides (hyb <= 2) stay N.
       const neutralSp3Amine = !a.chg && p.hyb[i] === 3 && nbs.length <= 3 && !p.arom[i];
-      return nitrile || imineLike || aromN || neutralSp3Amine ? 'NA' : 'N';
+      return nitrile || anionicAcceptor || imineLike || aromN || neutralSp3Amine ? 'NA' : 'N';
     }
     case 'O': return 'OA';
     case 'S': return p.arom[i] || (nbs.length === 1 && ord(nbs[0]) === 2) ? 'SA' : 'S';

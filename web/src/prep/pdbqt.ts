@@ -12,7 +12,7 @@ export interface Receptor {
 
 export interface ParsedLigand {
   ligand: Ligand;
-  /** qvina's conf-independent num_tors (fractional); affinity = e / (1 + 0.0585 * numTors). */
+  /** qvina's conf-independent num_tors (fractional); affinity = e / (1 + 0.05846 * numTors). */
   numTors: number;
   /** Neighbor lists from the bond graph, used for numTors. */
   neighbors: number[][];
@@ -115,9 +115,10 @@ export function parseLigandPdbqt(text: string, name = 'ligand'): ParsedLigand {
   if (!ad.some((t) => !adIsHydrogen(t))) throw new Error('ligand PDBQT has no heavy atoms');
   const xyz = new Float64Array(3 * atoms.length);
   atoms.forEach((a, i) => { xyz[3 * i] = a.x; xyz[3 * i + 1] = a.y; xyz[3 * i + 2] = a.z; });
-  // atom pairs that do not move relative to each other: same segment, or axis-begin atom vs its child segment
-  const fixedPair = (i: number, j: number) =>
-    seg[i] === seg[j] || segAxis[seg[j]] === i || segAxis[seg[i]] === j;
+  // Atom pairs that do not move relative to each other: neither separated by any torsion around whose axis (a, b) neither atom sits
+  const movesRelative = (i: number, j: number) =>
+    bondsOut.some(({ a, b, start, end }) => i !== a && i !== b && j !== a && j !== b && (i >= start && i < end) !== (j >= start && j < end));
+  const fixedPair = (i: number, j: number) => !movesRelative(i, j);
   const neighbors = bondsByDistance(ad, xyz, fixedPair);
   const xs = assignXs(ad, neighbors);
 

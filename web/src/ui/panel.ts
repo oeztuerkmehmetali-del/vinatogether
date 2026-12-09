@@ -80,7 +80,7 @@ const html = `
 <fieldset><legend><b>2</b> Pocket and search box (Å)</legend><p class="hint">Detect pockets or select Whole protein (blind docking with QuickVina-W); the next step unlocks afterwards.</p><div id="boxui">${boxHtml}</div>
   <label class="stk" title="Show the picked pocket's residues as sticks (off: cartoon only)"><input type="checkbox" id="stk" checked><span>Sticks</span></label></fieldset>
 <fieldset><legend>Search settings</legend>
-  <div class="row"><span>speed</span><input type="hidden" id="preset" value="quick"><button type="button" class="tog" data-preset="quick" title="VinaTogether quick: converges faster, best for screening">Quick</button><button type="button" class="tog" data-preset="normal" title="VinaTogether standard: full search, best for pose accuracy">Standard</button></div>
+  <div class="row"><span>speed</span><input type="hidden" id="preset" value="quick"><button type="button" class="tog" data-preset="quick" title="VinaTogether quick: converges faster, best for screening">Quick</button><button type="button" class="tog" data-preset="normal" title="VinaTogether standard: full search, best for pose accuracy">Standard</button><button type="button" id="widetog" class="tog" aria-pressed="false" title="Shared 3D spatial octree across CPU threads (Wide / Wide-Quick). Available on both defined pockets and whole-protein boxes.">Wide</button></div>
   <div id="widenote" class="hint" hidden></div>
   <label>exhaustiveness <input id="exh" type="number" min="1" max="128" value="8"></label>
   <label>seed <input id="seed" type="number" min="0" max="2147483647" step="1" value="42"></label>
@@ -149,7 +149,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
   root.innerHTML = html;
   const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>('#' + id)!;
   const num = (id: string) => Number($<HTMLInputElement>(id).value);
-  let valid_ = true, busy = false, prepared = false, pocketsDone = false, wideMode = false; // steps unlock in order: pocket or whole-protein -> prepare -> run
+  let valid_ = true, busy = false, prepared = false, pocketsDone = false, wideMode = false, wholeProt = false; // steps unlock in order: pocket or whole-protein -> prepare -> run
   let raw: RecInput | null = null; // receptor as uploaded (fpocket input)
   let receptor: RecInput | null = null; // what docking uses: prepared after Prepare
   let files: LigandInput[] = []; // uploaded ligand files, one entry per molecule, dockable as is
@@ -189,7 +189,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
   /** After any redraw: pocket sticks back, camera framing the whole search box (all poses sit inside it). */
   const reStick = () => { if (stickAt) viewer.pocketSticks(stickAt.center, stickAt.radius); const b = boxCtl.get(); viewer.focus(b.center, Math.max(...b.size) * 0.75); };
 
-  const isBlind = () => wideMode;
+  const isBlind = () => wholeProt;
   /** The run settings as set in the panel right now. */
   const settings = (): RunSettings => {
     const v = VERSIONS[$<HTMLInputElement>('preset').value === 'quick' ? 'quick' : 'normal'];
@@ -204,15 +204,21 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     $('qrimg').hidden = !linked; $('qrph').style.display = linked ? 'none' : 'grid'; $<HTMLButtonElement>('sendlink').disabled = !linked;
     const preset = $<HTMLInputElement>('preset').value;
     root.querySelectorAll<HTMLElement>('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === preset)));
+    $('widetog').setAttribute('aria-pressed', String(wideMode));
     const wn = $('widenote');
     wn.hidden = !wideMode;
     wn.textContent = wideMode
-      ? (preset === 'quick'
-        ? 'Whole-protein blind mode (QuickVina-W shared 3D octree on CPU; GPU disabled): Quick is faster for triage; switch to Standard for reliable blind pose accuracy.'
-        : 'Whole-protein blind mode: using QuickVina-W shared 3D spatial octree on CPU (GPU disabled in blind mode).')
+      ? (wholeProt
+        ? (preset === 'quick'
+          ? 'Whole-protein Wide-Quick mode (shared 3D octree on CPU; GPU disabled): faster for triage; switch to Standard + Wide for blind pose accuracy.'
+          : 'Whole-protein Wide mode: using QuickVina-W shared 3D spatial octree on CPU (GPU disabled).')
+        : (preset === 'quick'
+          ? 'Pocket Wide-Quick mode (shared 3D octree + early stopping on CPU; GPU disabled): preserves flexible-ligand recovery & early enrichment.'
+          : 'Pocket Wide mode: using shared 3D spatial octree on CPU (GPU disabled).'))
       : '';
     const off = (id: string, disabled: boolean) => { $<HTMLButtonElement>(id).disabled = disabled; };
-    off('gpubtn', busy || !gpuB || wideMode); // read when a run starts; disabled in Whole-protein blind mode where CPU runs QuickVina-W octree search
+    off('widetog', busy || !!room);
+    off('gpubtn', busy || !gpuB || wideMode); // read when a run starts; disabled in Wide mode where CPU runs shared 3D octree search
     const hasDocked = rows.some((r) => r.ligand && r.poses.length);
     for (const id of ['expcsv', 'expsdf', 'exppdbqt']) off(id, !hasDocked);
     $('post').hidden = busy || !hasDocked; // post-analysis: only on a finished run
@@ -305,6 +311,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     raw = s.raw as RecInput; receptor = s.receptor as RecInput; prepared = s.prepared; pocketsDone = true; pockets = s.pockets ?? []; pocketRank = null; stickAt = null; openPick = null; selected = null; showAllRows = false;
     $<HTMLTextAreaElement>('smiles').value = s.smilesText; $<HTMLInputElement>('preset').value = s.preset === 'blind' ? 'normal' : s.preset;
     wideMode = Boolean(s.wideMode || s.preset === 'blind');
+    wholeProt = wideMode && s.pocket == null;
     $<HTMLInputElement>('exh').value = String(s.exhaustiveness); $<HTMLInputElement>('seed').value = String(s.seed); $<HTMLInputElement>('modes').value = String(s.numModes);
     rows = s.rows.map((r) => ({ ...r, shown: 0, status: r.status === 'docking' ? 'interrupted, will be docked again' : r.status }));
     ligands = rows.flatMap((r) => (r.mol ? [r.mol] : []));
@@ -318,8 +325,12 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     view(() => viewer.setReceptor(r.text, r.format));
     if (pockets.length) boxCtl.setPockets(pockets);
     view(() => viewer.setPockets(pockets, pick));
-    if (s.pocket != null) pick(s.pocket);
-    boxCtl.setWhole(wideMode);
+    if (s.pocket != null) {
+      const keepWide = wideMode;
+      pick(s.pocket);
+      wideMode = keepWide;
+    }
+    boxCtl.setWhole(wholeProt);
     boxCtl.set(s.box); // after the pocket: a box edited by hand wins over the pocket's own box
     if (s.sticks !== undefined) { $<HTMLInputElement>('stk').checked = s.sticks; mirror(); view(() => viewer.setPocketSticks(s.sticks!)); }
     if (s.gpuShare !== undefined && rawShare() !== s.gpuShare) { setOn(s.gpuShare); }
@@ -336,7 +347,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     const p = pockets.find((q) => q.rank === rank);
     if (!p) return;
     pocketRank = rank;
-    if (wideMode) { wideMode = false; boxCtl.setWhole(false); applyShare(); }
+    if (wholeProt) { wholeProt = false; wideMode = false; boxCtl.setWhole(false); applyShare(); }
     boxCtl.set(pocketBox(p));
     view(() => viewer.setPockets(pockets, pick, rank));
     view(() => viewer.focus(p.center, Math.max(...pocketBox(p).size) * 0.75));
@@ -350,6 +361,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     getReceptor: () => raw,
     onPockets: (ps) => { pockets = ps; pocketRank = null; pocketsDone = true; view(() => { viewer.setPockets(ps, pick); viewer.centre(); }); refresh(); },
     onWholeProtein: (on) => {
+      wholeProt = on;
       wideMode = on;
       if (on) {
         pocketRank = null;
@@ -363,7 +375,8 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     },
   });
   root.querySelectorAll<HTMLElement>('[data-preset]').forEach((b) => b.addEventListener('click', () => { const p = $<HTMLInputElement>('preset'); p.value = b.dataset.preset!; p.dispatchEvent(new Event('input')); }));
-  $('preset').addEventListener('input', () => { applyShare(); });
+  $('preset').addEventListener('input', () => { applyShare(); refresh(); });
+  $('widetog').addEventListener('click', () => { wideMode = !wideMode; applyShare(); refresh(); });
   { // both pocket view switches sit on the Detect pockets line
     const row = $('pockvis').parentElement!;
     $('wholeprot').after($('pockvis'), $('stk').closest('label')!);
@@ -1019,16 +1032,18 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
         return i;
       };
       // each lane claims its ligands one after the other; the two lanes work at the same time
-      await Promise.all(['gpu', ...Array<string>(cpuPlan(run.exhaustiveness).w).fill('cpu')].map(async (l, k) => { // the CPU claims as many ligands at once as this device can dock side by side
+      const cpuW = cpuPlan(run.exhaustiveness).w;
+      await Promise.all(['gpu', ...Array<string>(cpuW).fill('cpu')].map(async (l, k) => { // the CPU claims as many ligands at once as this device can dock side by side
         const lane = l as Lane;
+        const slot = lane === 'gpu' ? cpuW : k - 1; // dedicated fallback slot cpuW prevents colliding with cpu0 (k=1) if GPU steps down mid-run
         for (let i = take(lane); i !== null; i = take(lane)) {
         const m = ligands[i], row = rows.find((r) => r.mol === m);
         if (!row) { skip.add(i); busyNow.delete(i); continue; }
         row.status = 'docking'; row.t0 = new Date().toISOString(); row.t1 = null; renderRows();
         const t0 = performance.now();
-        sharedDocking.set(i, () => client.cancel?.(laneEngine[lane], Math.max(0, k - 1)));
+        sharedDocking.set(i, () => client.cancel?.(laneEngine[lane], slot));
         try {
-          const { result, ligand, backend } = await dock(m, run, lane, (f, st) => { prog.value = (c.done.length - campaignLeft(c) + f) / c.done.length; stage(`${both ? `${lane} - ` : ''}${m.name} - ${st}`); }, () => !!c.done[i], Math.max(0, k - 1)); // done meanwhile = stopped on purpose: not an engine failure, so no retry on a slower engine
+          const { result, ligand, backend } = await dock(m, run, lane, (f, st) => { prog.value = (c.done.length - campaignLeft(c) + f) / c.done.length; stage(`${both ? `${lane} - ` : ''}${m.name} - ${st}`); }, () => !!c.done[i], slot); // done meanwhile = stopped on purpose: not an engine failure, so no retry on a slower engine
           const secs = result.elapsedMs / 1000, packed = pack({ engine: backend, secs, lag: Math.max(0, (performance.now() - t0) / 1000 - secs), ligand, poses: result.poses } satisfies SharedResult); // the engine that really ran (a fallback changes it); secs = the search alone
           // a result the other computers would refuse must not enter the run: the copies could never agree on it
           if (!okShared(i, packed)) throw new Error('the engine returned an unusable result');

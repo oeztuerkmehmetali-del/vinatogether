@@ -2,11 +2,11 @@
 Unified Nature/Bioinformatics typography (Liberation Sans = Arial/Helvetica, TrueType embedded)
 and Wong color-blind-safe palette matching schematic Figures 1 & 4.
 """
-import numpy as np, matplotlib
+import json
+from pathlib import Path
+import numpy as np, pandas as pd, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import pandas as pd
-import json
 
 plt.rcParams.update({
     "font.family": "sans-serif",
@@ -14,10 +14,10 @@ plt.rcParams.update({
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
     "font.size": 8.0,
-    "axes.labelsize": 8.0,
-    "xtick.labelsize": 7.2,
-    "ytick.labelsize": 7.2,
-    "legend.fontsize": 6.5,
+    "axes.labelsize": 7.8,
+    "xtick.labelsize": 7.0,
+    "ytick.labelsize": 7.1,
+    "legend.fontsize": 6.3,
     "axes.linewidth": 0.7,
     "xtick.major.width": 0.65,
     "ytick.major.width": 0.65,
@@ -45,7 +45,6 @@ ENGINE_LABELS = {
     "vt_w_quick": "VT Wide-Quick",
 }
 
-from pathlib import Path
 PAPER_DIR = Path(__file__).resolve().parent
 REPORTS_DIR = PAPER_DIR.parent / "benchmarks" / "casf2016" / "results"
 
@@ -57,11 +56,12 @@ with open(REPORTS_DIR / "screening_pocket_e8_t1.json") as f:
 
 engines_order = ["qv21", "qvw", "vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
 
-fig = plt.figure(figsize=(6.9, 2.8))
+fig = plt.figure(figsize=(6.9, 2.85))
 
-axA = fig.add_axes([0.105, 0.28, 0.19, 0.58])
-axB = fig.add_axes([0.34, 0.28, 0.255, 0.58])
-axC = fig.add_axes([0.77, 0.28, 0.215, 0.58])
+axA = fig.add_axes([0.115, 0.27, 0.175, 0.59])
+axB = fig.add_axes([0.315, 0.27, 0.265, 0.59])
+axC1 = fig.add_axes([0.720, 0.27, 0.125, 0.59])
+axC2 = fig.add_axes([0.860, 0.27, 0.125, 0.59])
 
 # ==========================================
 # Panel A: Scoring & cluster ranking (N = 285, cognate)
@@ -80,13 +80,13 @@ axA.set_yticklabels([ENGINE_LABELS[e] for e in engines_order])
 axA.invert_yaxis()
 axA.set_xlim(0.35, 0.62)
 axA.set_xlabel("Correlation coefficient")
-axA.set_title("A   Scoring & ranking", loc="left", fontweight="bold", fontsize=8.5, pad=8)
-axA.legend(frameon=False, fontsize=6.3, loc="upper center", bbox_to_anchor=(0.5, -0.23), ncol=1, handlelength=1.0, handletextpad=0.4)
+axA.set_title("A   Scoring & ranking", loc="left", fontweight="bold", fontsize=8.4, pad=8)
+axA.legend(frameon=False, fontsize=6.2, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=1, handlelength=1.0, handletextpad=0.4)
 for sp in ("top", "right"):
     axA.spines[sp].set_visible(False)
 
 # ==========================================
-# Panel B: Forward screening (ROC-AUC & Size-corr AUC + text callouts)
+# Panel B: Forward screening (anchored at 50% random ROC-AUC baseline)
 # ==========================================
 aucs = [screening_map[e]["enrichment"]["AUC"] for e in engines_order]
 auc_sc = [screening_map[e]["enrichment"]["AUC_sizecorr"] for e in engines_order]
@@ -97,64 +97,75 @@ x = np.arange(len(engines_order))
 width_b = 0.37
 
 axB.grid(axis="x", color="#EBEEF2", linewidth=0.55, zorder=0)
+axB.axvline(50.0, color="#687382", linestyle="--", linewidth=0.75, zorder=1)
 axB.barh(x - width_b / 2, aucs, width_b, label="ROC-AUC (%)", color=GREEN, edgecolor="none", zorder=3)
 axB.barh(x + width_b / 2, auc_sc, width_b, label="Size-corr. AUC (%)", color=SKY, edgecolor="none", zorder=3)
 
 axB.set_yticks(x)
 axB.set_yticklabels([])
 axB.invert_yaxis()
-axB.set_xlim(55, 79.5)
-axB.set_xlabel("ROC-AUC (%)")
-axB.set_title("B   Forward screening (57 × 285)", loc="left", fontweight="bold", fontsize=8.5, pad=8)
+axB.set_xlim(50, 83.5)
+axB.set_xticks([50, 55, 60, 65, 70])
+axB.set_xlabel("ROC-AUC (%, 50 = random)")
+axB.set_title("B   Forward screening (57 × 285)", loc="left", fontweight="bold", fontsize=8.4, pad=8)
 
 for idx, (ef1, bed) in enumerate(zip(ef1s, bedrocs)):
-    axB.text(65.7, idx, f"EF1%: {ef1:.1f}  |  BED: {bed:.1f}", va="center", ha="left", fontsize=5.9, color="#2B313B", fontweight="bold")
+    axB.text(65.9, idx, f"EF1%: {ef1 + 1e-9:.1f} | BEDROC: {bed + 1e-9:.1f}", va="center", ha="left", fontsize=5.7, color="#2B313B", fontweight="bold")
 
-axB.legend(frameon=False, fontsize=6.3, loc="upper center", bbox_to_anchor=(0.5, -0.23), ncol=1, handlelength=1.0, handletextpad=0.4)
+axB.legend(frameon=False, fontsize=6.2, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=1, handlelength=1.0, handletextpad=0.4)
 for sp in ("top", "right"):
     axB.spines[sp].set_visible(False)
 
 # ==========================================
-# Panel C: Paired difference forest plot vs QV2.1 (AUC & EF1%)
+# Panel C: Separate-unit paired difference forest plots vs QV 2.1 (all 5 arms incl. QV-W)
 # ==========================================
 paired_df = pd.read_csv(REPORTS_DIR / "screening_pocket_e8_t1_paired.tsv", sep="\t")
 auc_paired = paired_df[(paired_df["metric"] == "AUC") & (paired_df["arm"] != "qv21")]
 ef1_paired = paired_df[(paired_df["metric"] == "EF1") & (paired_df["arm"] != "qv21")]
 
-arm_order = ["vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
+arm_order = ["qvw", "vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
+arm_labels = ["QV-W (0.6×)", "VT Standard (1.7×)", "VT Wide (1.4×)", "VT Quick (4.5×)", "VT Wide-Quick (3.9×)"]
 y_c = np.arange(len(arm_order))
 
-axC.grid(axis="x", color="#EBEEF2", linewidth=0.55, zorder=0)
-axC.axvline(0, color="#687382", linestyle="--", linewidth=0.85, zorder=1)
+for ax in (axC1, axC2):
+    ax.grid(axis="x", color="#EBEEF2", linewidth=0.55, zorder=0)
+    ax.axvline(0, color="#687382", linestyle="--", linewidth=0.85, zorder=1)
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
 
 for idx, arm in enumerate(arm_order):
-    row_auc = auc_paired[auc_paired["arm"] == arm].iloc[0]
-    row_ef1 = ef1_paired[ef1_paired["arm"] == arm].iloc[0]
-
-    axC.errorbar(
-        row_auc["mean_diff"], idx - 0.13,
-        xerr=[[row_auc["mean_diff"] - row_auc["ci_lo"]], [row_auc["ci_hi"] - row_auc["mean_diff"]]],
-        fmt="o", markersize=4.6, color=BLUE, ecolor=BLUE, elinewidth=1.2, capsize=2.8, zorder=3,
+    r_auc = auc_paired[auc_paired["arm"] == arm].iloc[0]
+    r_ef1 = ef1_paired[ef1_paired["arm"] == arm].iloc[0]
+    axC1.errorbar(
+        r_auc["mean_diff"], idx,
+        xerr=[[r_auc["mean_diff"] - r_auc["ci_lo"]], [r_auc["ci_hi"] - r_auc["mean_diff"]]],
+        fmt="o", markersize=4.5, color=BLUE, ecolor=BLUE, elinewidth=1.15, capsize=2.6, zorder=3,
     )
-    axC.errorbar(
-        row_ef1["mean_diff"], idx + 0.13,
-        xerr=[[row_ef1["mean_diff"] - row_ef1["ci_lo"]], [row_ef1["ci_hi"] - row_ef1["mean_diff"]]],
-        fmt="^", markersize=5.0, color=ORANGE, ecolor=ORANGE, elinewidth=1.2, capsize=2.8, zorder=3,
+    axC2.errorbar(
+        r_ef1["mean_diff"], idx,
+        xerr=[[r_ef1["mean_diff"] - r_ef1["ci_lo"]], [r_ef1["ci_hi"] - r_ef1["mean_diff"]]],
+        fmt="^", markersize=4.8, color=ORANGE, ecolor=ORANGE, elinewidth=1.15, capsize=2.6, zorder=3,
     )
 
-axC.set_yticks(y_c)
-axC.set_yticklabels(["VT Std (1.7×)", "VT Wide (1.4×)", "VT Quick (4.5×)", "VT W-Quick (3.9×)"])
-axC.invert_yaxis()
-axC.set_xlim(-4.5, 2.5)
-axC.set_xlabel("Δ vs QV 2.1 (AUC pp / EF1%)")
-axC.set_title("C   Paired diff. & speed-up", loc="left", fontweight="bold", fontsize=8.5, pad=8)
+axC1.set_yticks(y_c)
+axC1.set_yticklabels(arm_labels, fontsize=6.5)
+axC1.invert_yaxis()
+axC1.set_xlim(-4.3, 1.0)
+axC1.set_xticks([-4, -2, 0])
+axC1.set_xlabel("Δ ROC-AUC (pp)")
+axC1.set_title("C   Paired diff. vs QV 2.1", loc="left", fontweight="bold", fontsize=8.4, pad=8)
 
-axC.plot([], [], "o", markersize=4.6, color=BLUE, label="Δ ROC-AUC")
-axC.plot([], [], "^", markersize=5.0, color=ORANGE, label="Δ EF1%")
-axC.legend(frameon=False, fontsize=6.3, loc="upper center", bbox_to_anchor=(0.5, -0.23), ncol=1, handlelength=1.0, handletextpad=0.4)
+axC2.set_yticks(y_c)
+axC2.set_yticklabels([])
+axC2.invert_yaxis()
+axC2.set_xlim(-4.3, 2.2)
+axC2.set_xticks([-4, -2, 0, 2])
+axC2.set_xlabel("Δ EF1% (fold)")
 
-for sp in ("top", "right"):
-    axC.spines[sp].set_visible(False)
+axC1.plot([], [], "o", markersize=4.5, color=BLUE, label="Δ ROC-AUC (pp)")
+axC2.plot([], [], "^", markersize=4.8, color=ORANGE, label="Δ EF1% (fold)")
+axC1.legend(frameon=False, fontsize=6.1, loc="upper center", bbox_to_anchor=(0.55, -0.22), ncol=1, handlelength=1.0, handletextpad=0.35)
+axC2.legend(frameon=False, fontsize=6.1, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=1, handlelength=1.0, handletextpad=0.35)
 
 fig.savefig(PAPER_DIR / "fig_screening.pdf", bbox_inches="tight")
 fig.savefig(PAPER_DIR / "fig_screening.png", dpi=350, bbox_inches="tight")

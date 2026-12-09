@@ -239,7 +239,7 @@ float grid_atom(int i, float vcap, bool want) {
   if (want) {
     grad = grad * c.y;
     // inside the box: scaled trilinear gradient; outside along an axis: penalty slope only (grid.cpp)
-    vec3 inside = any(notEqual(region, vec3(0.0))) ? vec3(0.0) : vec3(u_inv) * grad;
+    vec3 inside = mix(vec3(u_inv) * grad, vec3(0.0), vec3(notEqual(region, vec3(0.0))));
     pf[i] = inside + u_slope * region;
   }
   return f + penalty;
@@ -330,8 +330,9 @@ float bfgs(float vcap) {
     for (int trial = 0; trial < 10; trial++) {
       conf_increment(alpha);
       for (int i = 0; i < cs; i++) { xe[i] = cn[i]; }
-      f1 = energy(vcap, true);
+      f1 = energy(vcap, trial == 0);
       if (f1 - f0 < 0.0001 * alpha * pg || trial == 9) {
+        if (trial > 0) { f1 = energy(vcap, true); }
         for (int i = 0; i < dof; i++) { gn[i] = ge[i]; }
         break;
       }

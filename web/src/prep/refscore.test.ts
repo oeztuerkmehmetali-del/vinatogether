@@ -45,19 +45,17 @@ it('inter terms and affinity match qvina --score_only on all reference poses; in
     const q = Object.values(p.qvina.terms) as number[];
     const dT = Math.max(...t.map((v, k) => Math.abs(v - q[k])));
     const inter = W2(t);
-    const aff = capped / (1 + 0.0585 * lig.numTors);
+    const aff = capped / (1 + 0.05846 * lig.numTors);
     const intra = intraEnergy(pairs, p.xyz.flat(), 1000, true);
     maxIntra = Math.max(maxIntra, Math.abs(intra - intraRef[p.name]));
     maxTerm = Math.max(maxTerm, dT); maxAff = Math.max(maxAff, Math.abs(aff - p.qvina.affinity));
-    maxAffExact = Math.max(maxAffExact, Math.abs(cappedExact / (1 + 0.0585 * lig.numTors) - p.qvina.affinity));
+    maxAffExact = Math.max(maxAffExact, Math.abs(cappedExact / (1 + 0.05846 * lig.numTors) - p.qvina.affinity));
     rows.push(`${p.name.padEnd(20)} qvina_aff=${p.qvina.affinity.toFixed(5)} ts_aff=${aff.toFixed(5)} inter_raw=${inter.toFixed(4)} inter_capped=${capped.toFixed(4)} intra(ts)=${intra.toFixed(4)} maxTermDiff=${dT.toExponential(2)}`);
   }
   console.log(rows.join('\n') + `\nintra pairs=${pairs.a.length}  max|term diff|=${maxTerm.toExponential(2)}  max|aff diff| qvina-table=${maxAff.toExponential(2)} exact-f64(capped)=${maxAffExact.toExponential(2)}`);
   expect(maxTerm).toBeLessThan(1e-4); // qvina prints 5 decimals
   expect(maxAff).toBeLessThan(0.02);
-  // OPEN ISSUE: constant ~0.035 offset vs native wd_intra (wasm/test/intra_ref.json) on every pose. qvina's own parser reproduces the TS value, so the native
-  // PDBQT-rebuild path (webdock_api.cpp build_pdbqt) counts one extra intra pair (429 vs 428). Not part of the printed affinity. Tighten to ~1e-3 once fixed.
-  expect(maxIntra).toBeLessThan(0.05);
+  expect(maxIntra).toBeLessThan(1e-3);
 });
 
 it('direct sum over the receptor arrays returned by buildGridsReply reproduces qvina-style energies (f32 coords)', () => {

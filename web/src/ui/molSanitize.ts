@@ -6,22 +6,31 @@
  */
 export function sanitizeMolText(text: string, format: string): string {
   const f = format.trim().toLowerCase();
-  if (f !== 'sdf' && f !== 'mol' && f !== 'sd' && !/3dmol_|>\s*</i.test(text)) return text;
+  if (f && f !== 'sdf' && f !== 'mol' && f !== 'sd') return text;
   const out: string[] = [];
   let inProps = false;
+  let recLine = 0;
   for (const line of text.split(/\r\n|\r|\n/)) {
     const trimmedStart = line.trimStart();
     const trimmed = trimmedStart.trimEnd();
     if (!inProps) {
+      // Lines 0..2 of each V2000 record are free-text header/title/comment lines; sanitize leading '>' instead of truncating
+      if (recLine < 3) {
+        out.push(trimmedStart.startsWith('>') ? line.replace(/^(\s*)>+/, '$1_') : line);
+        recLine++;
+        continue;
+      }
       if (trimmedStart.startsWith('>')) {
         inProps = true;
         continue;
       }
       out.push(line);
+      recLine++;
       if (trimmedStart.startsWith('M  END')) inProps = true;
     } else if (trimmed === '$$$$') {
       out.push('$$$$');
       inProps = false;
+      recLine = 0;
     }
   }
   return out.join('\n');

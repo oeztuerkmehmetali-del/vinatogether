@@ -2,6 +2,7 @@
 // Kept in a dedicated module/worker with zero GPL-2.0 imports so Apache-2.0 and GPL-2.0-only tools run in separate processes.
 import createFpocket from '../../tools/build/fpocket.js';
 import createReduce from '../../tools/build/reduce.js';
+import reduceHetRaw from '../../tools/dict/reduce_het_min.txt?raw';
 import { applyPkaStates, predictReceptorPka, type PkaReport } from '../prep/propka';
 import type { DetectOptions, Pocket, PrepResult, ReceptorFormat } from './types';
 
@@ -36,6 +37,7 @@ export async function addHydrogensWithPka(text: string, format: ReceptorFormat, 
   onProgress(0.15, 'loading reduce');
   const out: string[] = [], err: string[] = [];
   const m = await createReduce({ print: (l) => out.push(l), printErr: (l) => err.push(l) });
+  m.FS.writeFile('/reduce_wwPDB_het_dict.txt', reduceHetRaw);
   m.FS.writeFile('/in.pdb', cleanPdb); // -Trim and -BUILD are mutually exclusive: drop input H here
   onProgress(0.3, 'running reduce');
   let rc: number | undefined;

@@ -17,8 +17,8 @@ export function cpuWidth(cores: number, perDock: number, memGB?: number): number
  * Runs `work` on a GPU lane and a CPU lane at the same time. Each lane takes its own share first; a lane that runs dry takes
  * ligands from the end of the other lane's list, so neither side idles while work is left. At 0 or 100 percent only one lane runs.
  * `work` must not throw (record the failure on the item); a throw stops that lane only after the other lane has finished.
- * `stuckMs` (ms a ligand may stay on the GPU) turns on the stuck rule: a ligand held longer goes to the CPU (`rescue` = 'stuck'),
- * ahead of the CPU's own list, and in a GPU-only run too; `work` then stops the GPU search so the GPU moves on to its next ligand.
+ * `stuckMs` (ms a ligand may stay on the GPU) turns on the stuck rule in hybrid runs (0 < gpuShare < 100): a ligand held longer goes
+ * to the CPU (`rescue` = 'stuck'), ahead of the CPU's own list; `work` then stops the GPU search so the GPU moves on to its next ligand.
  * `rescue` = 'idle': the CPU ran out of work and docks the GPU's current ligand alongside it; `work` keeps the first result.
  * `cpuJobs` CPU lanes work side by side; `work` gets the number of its CPU lane as `slot` (0 on the GPU lane).
  */

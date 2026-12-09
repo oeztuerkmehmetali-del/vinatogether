@@ -44,8 +44,30 @@ describe('PROPKA 3 empirical receptor pKa predictor', () => {
 
     const patched = applyPkaStates(pdb, rep);
     expect(patched).toMatch(/HD2\s+ASH\s+A\s+25/);
+    const hdLine = patched.split('\n').find((l) => /HD2\s+ASH\s+A\s+25/.test(l))!;
+    const hx = Number(hdLine.slice(30, 38)), hy = Number(hdLine.slice(38, 46)), hz = Number(hdLine.slice(46, 54));
+    // Verify physical sp2 C-O-H bond angle (~112 deg, cos ~ -0.375) around OD2 (1.1, 0.5, 0) and CG (0, 0, 0)
+    const vOC = [-1.1, -0.5, 0], vOH = [hx - 1.1, hy - 0.5, hz];
+    const cosCOH = (vOC[0] * vOH[0] + vOC[1] * vOH[1] + vOC[2] * vOH[2]) / (Math.hypot(...vOC) * Math.hypot(...vOH));
+    const degCOH = (Math.acos(cosCOH) * 180) / Math.PI;
+    expect(degCOH).toBeGreaterThan(110);
+    expect(degCOH).toBeLessThan(115);
     const rec = receptorFromPdb(patched);
     expect(rec.summary.polarH).toBeGreaterThanOrEqual(1); // added HD2 retained as polar H!
+
+    // Verify neutral LYN:NZ -> N_DA (XS index 5), deuterium D -> polar HD, and wwPDB IOD -> I (XS index 15)
+    const lynIodPdb = [
+      atomLine(1, 'NZ', 'LYN', 'A', 1, 0, 0, 0, 'N'),
+      atomLine(2, 'HZ1', 'LYN', 'A', 1, 1.0, 0, 0, 'H'),
+      atomLine(3, 'DZ2', 'LYN', 'A', 1, -0.5, 0.87, 0, 'D'),
+      atomLine(4, 'IOD', 'IOD', 'A', 2, 5.0, 0, 0, 'I', 'HETATM'),
+      'END',
+    ].join('\n');
+    const rLyn = receptorFromPdb(lynIodPdb);
+    expect(rLyn.ad[0]).toBe('NA');
+    expect(rLyn.xs[0]).toBe(5); // N_DA (donor + acceptor)
+    expect(rLyn.summary.polarH).toBe(2); // both H and D retained!
+    expect(rLyn.ad[1]).toBe('I');
   });
 
   it('deprotonates Zn2+-coordinated catalytic CYS to CYM (removes HG) and protonates shifted HIS to HIP (removes NA)', () => {

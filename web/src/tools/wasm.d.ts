@@ -13,3 +13,4 @@ interface EmOpts { print?: (l: string) => void; printErr?: (l: string) => void }
 declare module '*/reduce.js' { const f: (o?: EmOpts) => Promise<EmModule>; export default f }
 declare module '*/fpocket.js' { const f: (o?: EmOpts) => Promise<EmModule>; export default f }
 declare module '*/obabel.js' { const f: (o?: EmOpts) => Promise<EmModule>; export default f }
+declare module '*.txt?raw' { const s: string; export default s }

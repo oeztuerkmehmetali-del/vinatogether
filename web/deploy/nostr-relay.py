@@ -75,10 +75,10 @@ def _init_c_schnorr():
             lib = ctypes.CDLL(soname)
             lib.secp256k1_context_create.argtypes = [ctypes.c_uint]
             lib.secp256k1_context_create.restype = ctypes.c_void_p
-            lib.secp256k1_xonly_pubkey_parse.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p]
+            lib.secp256k1_xonly_pubkey_parse.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
             lib.secp256k1_xonly_pubkey_parse.restype = ctypes.c_int
             lib.secp256k1_schnorrsig_verify.argtypes = [
-                ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p
+                ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p
             ]
             lib.secp256k1_schnorrsig_verify.restype = ctypes.c_int
             ctx = lib.secp256k1_context_create(0x0101)
@@ -255,16 +255,42 @@ class ClientState:
 
 clients: set[ClientState] = set()
 ip_counts: collections.Counter[bytes] = collections.Counter()
-ip_msg_times: dict[bytes, collections.deque[float]] = collections.defaultdict(collections.deque)
-ip_event_times: dict[bytes, collections.deque[float]] = collections.defaultdict(collections.deque)
-ip_turn_times: dict[bytes, collections.deque[float]] = collections.defaultdict(collections.deque)
+ip_msg_times: collections.OrderedDict[bytes, collections.deque[float]] = collections.OrderedDict()
+ip_event_times: collections.OrderedDict[bytes, collections.deque[float]] = collections.OrderedDict()
+ip_turn_times: collections.OrderedDict[bytes, collections.deque[float]] = collections.OrderedDict()
+IP_RATE_MAX_BUCKETS = 16384
+_last_rate_sweep = 0.0
 
 
-def allow_ip_window(store: dict[bytes, collections.deque[float]], bucket: bytes, now: float, cap: int) -> bool:
-    dq = store[bucket]
+def _sweep_rate_stores(now: float) -> None:
+    global _last_rate_sweep
+    if now - _last_rate_sweep < 30.0:
+        return
+    _last_rate_sweep = now
     cutoff = now - RATE_WINDOW_S
-    while dq and dq[0] <= cutoff:
-        dq.popleft()
+    for st in (ip_msg_times, ip_event_times, ip_turn_times):
+        stale = [b for b, dq in st.items() if not dq or dq[-1] <= cutoff]
+        for b in stale:
+            st.pop(b, None)
+
+
+def allow_ip_window(store: collections.OrderedDict[bytes, collections.deque[float]], bucket: bytes, now: float, cap: int) -> bool:
+    _sweep_rate_stores(now)
+    dq = store.get(bucket)
+    cutoff = now - RATE_WINDOW_S
+    if dq is not None:
+        while dq and dq[0] <= cutoff:
+            dq.popleft()
+        if not dq:
+            store.pop(bucket, None)
+            dq = None
+    if dq is None:
+        while len(store) >= IP_RATE_MAX_BUCKETS:
+            store.popitem(last=False)
+        dq = collections.deque()
+        store[bucket] = dq
+    else:
+        store.move_to_end(bucket)
     if len(dq) >= cap:
         return False
     dq.append(now)
@@ -501,22 +527,29 @@ async def handle_client(ws: Any) -> None:
         ip_counts[bucket] -= 1
         if ip_counts[bucket] <= 0:
             ip_counts.pop(bucket, None)
-            ip_msg_times.pop(bucket, None)
-            ip_event_times.pop(bucket, None)
+        # Retain ip_msg_times / ip_event_times across disconnects so reconnect churn cannot bypass /64 rate limits.
 
 
 async def handle_turn_http(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
     """Issues short-lived (15 min) RFC-draft HMAC-SHA1 TURN credentials strictly to same-origin requests."""
     try:
-        raw = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), timeout=2.0)
+        try:
+            raw = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), timeout=2.0)
+        except (asyncio.LimitOverrunError, asyncio.IncompleteReadError):
+            writer.write(b"HTTP/1.1 431 Request Header Fields Too Large\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            await writer.drain()
+            return
         if len(raw) > 8192:
+            writer.write(b"HTTP/1.1 431 Request Header Fields Too Large\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            await writer.drain()
             return
         lines = raw.decode("latin-1", "replace").split("\r\n")
         req_line = lines[0].split()
-        if len(req_line) < 2 or req_line[0] != "GET":
-            writer.write(b"HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+        if len(req_line) < 2 or req_line[0] not in ("GET", "HEAD"):
+            writer.write(b"HTTP/1.1 405 Method Not Allowed\r\nAllow: GET, HEAD\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
             await writer.drain()
             return
+        is_head = req_line[0] == "HEAD"
         hdrs: dict[str, str] = {}
         for ln in lines[1:]:
             if ":" in ln:
@@ -528,7 +561,7 @@ async def handle_turn_http(reader: asyncio.StreamReader, writer: asyncio.StreamW
         host_origin = f"https://{host}" if host else ""
         if not (
             (origin and origin in ALLOWED_ORIGINS)
-            or (not origin and sfs == "same-origin" and host_origin in ALLOWED_ORIGINS)
+            or (not origin and sfs in ("same-origin", "") and host_origin in ALLOWED_ORIGINS and sfs != "cross-site")
             or (not origin and ALLOW_EMPTY_ORIGIN)
         ):
             writer.write(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
@@ -557,7 +590,7 @@ async def handle_turn_http(reader: asyncio.StreamReader, writer: asyncio.StreamW
             b"Cache-Control: no-store\r\n"
             + f"Content-Length: {len(body)}\r\n".encode("ascii")
             + b"Connection: close\r\n\r\n"
-            + body
+            + (b"" if is_head else body)
         )
         writer.write(resp)
         await writer.drain()

@@ -5,7 +5,7 @@ import { adInfo, assignXs, bondsByDistance } from './atomTypes';
 import type { Receptor } from './pdbqt';
 
 /** Residue names of ions kept as receptor atoms (also kept by clean-up). */
-export const IONS = new Set(['NA', 'CL', 'K', 'MG', 'CA', 'ZN', 'MN', 'FE', 'FE2', 'CU', 'CO', 'NI', 'CD', 'HG', 'BR', 'I']);
+export const IONS = new Set(['NA', 'CL', 'K', 'MG', 'CA', 'ZN', 'MN', 'FE', 'FE2', 'CU', 'CO', 'NI', 'CD', 'HG', 'BR', 'I', 'IOD']);
 /** Common post-translational modifications kept as protein residues (not stripped as crystal ligands). */
 export const PTMS = new Set(['PTR', 'SEP', 'TPO', 'CSO', 'PCA', 'KCX', 'MLY', 'ALY', 'LLP']);
 /** Common catalytic cofactors kept as receptor context (heme, flavins, nicotinamides, nucleotides, Fe-S clusters). */
@@ -21,7 +21,7 @@ const BY_ELEMENT: Record<string, string> = {
   C: 'C', N: 'N', O: 'OA', S: 'S', Se: 'S', P: 'P', F: 'F', Cl: 'Cl', Br: 'Br', I: 'I',
   Fe: 'Fe', Mg: 'Mg', Mn: 'Mn', Zn: 'Zn', Ca: 'Ca', Cu: 'Cu', Co: 'Co', Ni: 'Ni', Na: 'Na', K: 'K', Cd: 'Cd', Hg: 'Hg',
 };
-const ION_AD: Record<string, string> = { FE2: 'Fe' };
+const ION_AD: Record<string, string> = { FE2: 'Fe', IOD: 'I' };
 
 /** PDB element: cols 77-78 when they name an element (case-insensitive, e.g. FE/Fe), else leading letters of atom name. */
 export function pdbElement(line: string): string {
@@ -56,7 +56,7 @@ export function receptorFromPdb(pdb: string): Receptor & { summary: ReceptorSumm
     if (![x, y, z].every(Number.isFinite)) throw new Error(`bad coordinates in PDB line: ${l}`);
     if (heavy.length + hyd.length >= 200_000) throw new Error('receptor PDB exceeds 200,000 atoms');
     const el = pdbElement(l);
-    if (el === 'H') { hyd.push([x, y, z]); continue; }
+    if (el === 'H' || el === 'D') { hyd.push([x, y, z]); continue; }
     const ad = IONS.has(resn)
       ? (Object.hasOwn(ION_AD, resn) ? ION_AD[resn] : (resn[0] + resn.slice(1).toLowerCase()))
       : (AA.has(resn) || PTMS.has(resn) || COFACTORS.has(resn)) ? (Object.hasOwn(BY_ELEMENT, el) ? BY_ELEMENT[el] : undefined) : undefined;
@@ -98,8 +98,9 @@ export function receptorFromPdb(pdb: string): Receptor & { summary: ReceptorSumm
   heavy.forEach((a, i) => { xyz.set([a.x, a.y, a.z], 3 * i); ad.push(a.ad); });
   polarH.forEach((h, i) => { xyz.set(h, 3 * (heavy.length + i)); ad.push('HD'); });
   const nb = bondsByDistance(ad, xyz);
-  // Unprotonated imidazole ring nitrogens (ND1/NE2) and low-coordination sp2 cofactor ring nitrogens (non-metal) are NA acceptors
+  // Neutral deprotonated lysine (LYN NZ -> N_DA), unprotonated imidazole ring nitrogens (ND1/NE2), and low-coordination sp2 cofactor ring nitrogens are NA acceptors
   heavy.forEach((a, i) => {
+    if (a.resn === 'LYN' && a.aname === 'NZ') { ad[i] = 'NA'; return; }
     if (hasH[i]) return;
     if (HIS_NAMES.has(a.resn) && (a.aname === 'ND1' || a.aname === 'NE2')) { ad[i] = 'NA'; return; }
     if (COFACTORS.has(a.resn) && a.el === 'N' && nb[i].length > 0 && nb[i].length <= 2 && !nb[i].some((j) => adInfo(ad[j]).metalXs)) ad[i] = 'NA';

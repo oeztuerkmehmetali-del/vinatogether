@@ -52,7 +52,7 @@ export function buildSession(
       summary:
         'Docking with an in-browser re-implementation of QuickVina 2 (Vina scoring, qvina-style Monte-Carlo/BFGS search). ' +
         'Search on 0.375 A grids per atom type; final poses re-scored with the exact direct sum over receptor atoms. ' +
-        'Printed affinity = (E_inter + E_intra - E_intra of the best pose) / (1 + 0.0585 * rotatable bonds); for the best pose this is the inter-molecular energy alone.',
+        'Printed affinity = (E_inter + E_intra - E_intra of the best pose) / (1 + 0.05846 * rotatable bonds); for the best pose this is the inter-molecular energy alone.',
       engine: s.engine,
       ...(s.gpuShare != null && s.gpuShare > 0 && s.gpuShare < 100 ? { gpuShare: s.gpuShare, laneNote: `GPU and CPU searched at the same time: ${s.gpuShare} percent of the ligands started on the GPU (${s.engine}), the rest on the CPU; each row's status names its engine` } : {}),
       precision: s.engine === 'webgpu' || s.engine === 'webgl' ? 'scoring in f32 on the GPU' : 'scoring with f32 grids and coordinates in WebAssembly, f64 bookkeeping',

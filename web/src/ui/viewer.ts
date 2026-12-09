@@ -262,7 +262,11 @@ export class Viewer {
 
   /** Vina atom types -> element for the xyz block. */
   private static element(t: string): string {
-    const e: Record<string, string> = { A: 'C', OA: 'O', NA: 'N', SA: 'S', HD: 'H', HS: 'H', Cl: 'Cl', Br: 'Br', Mg: 'Mg', Zn: 'Zn', Fe: 'Fe', Mn: 'Mn', Ca: 'Ca' };
+    const e: Record<string, string> = {
+      A: 'C', OA: 'O', NA: 'N', SA: 'S', HD: 'H', HS: 'H',
+      Cl: 'Cl', Br: 'Br', Mg: 'Mg', Zn: 'Zn', Fe: 'Fe', Mn: 'Mn', Ca: 'Ca',
+      Cl_H: 'Cl', Br_H: 'Br', I_H: 'I', F_H: 'F', S_P: 'S', P_P: 'P', Met_D: 'Zn',
+    };
     return (Object.hasOwn(e, t) ? e[t] : t[0]) || 'C';
   }
 
@@ -279,7 +283,7 @@ export class Viewer {
       const n = e.ligand.atoms.length;
       const safeName = e.ligand.name.replace(/[\r\n\x00-\x1f]+/g, ' ').slice(0, 120);
       let xyz = `${n}\n${safeName}\n`;
-      for (let k = 0; k < n; k++) xyz += `${Viewer.element(e.ligand.atoms[k].type)} ${e.pose.coords[3 * k]} ${e.pose.coords[3 * k + 1]} ${e.pose.coords[3 * k + 2]}\n`;
+      for (let k = 0; k < n; k++) xyz += `${Viewer.element(e.ligand.atoms[k].ad ?? e.ligand.atoms[k].type)} ${e.pose.coords[3 * k]} ${e.pose.coords[3 * k + 1]} ${e.pose.coords[3 * k + 2]}\n`;
       const m = this.v.addModel(xyz, 'xyz');
       m.setStyle({}, { stick: { radius: i === selected ? 0.3 : 0.15, colorscheme: LIG_COLORS[i % LIG_COLORS.length] } });
       this.poseModels.push(m);

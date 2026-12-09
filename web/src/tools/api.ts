@@ -102,11 +102,11 @@ const isHLine = (l: string) => /^(ATOM  |HETATM)/.test(l) && (l.slice(76, 78).tr
 
 /** Adds hydrogens (reduce, Wasm in tools.worker.ts). Returns PDB text. */
 export const addHydrogens = (text: string, format: ReceptorFormat, onProgress?: OnProgress) =>
-  callPool<string>(toolsPool, 'addHydrogens', { text, format }, onProgress);
+  callPool<string>(toolsPool, 'addHydrogens', { text, format }, onProgress, 10);
 
 /** Detects pockets (fpocket, Wasm in tools.worker.ts), best first, each with a suggested docking box. */
 export const detectPockets = (text: string, format: ReceptorFormat, opts?: DetectOptions, onProgress?: OnProgress) =>
-  callPool<Pocket[]>(toolsPool, 'detectPockets', { text, format, opts }, onProgress);
+  callPool<Pocket[]>(toolsPool, 'detectPockets', { text, format, opts }, onProgress, 10);
 
 /**
  * Prepare (pH 7.4):
@@ -130,7 +130,8 @@ export async function prepareAll(req: PrepRequest, onProgress?: OnProgress): Pro
     } else {
       receptor = await callPool<PrepResult['receptor']>(
         toolsPool, 'prepareReceptor', { receptor: req.receptor, ph: req.ph },
-        onProgress && ((f, st) => onProgress(f * 0.25, st)),
+        onProgress && ((f, st) => onProgress(f * (n > 0 ? 0.25 : 1), st)),
+        10,
       );
     }
   }
@@ -142,36 +143,40 @@ export async function prepareAll(req: PrepRequest, onProgress?: OnProgress): Pro
     return res.ligands;
   };
 
-  for (let i = 0; i === 0 || i < n; i += RECYCLE_AFTER) {
-    const ligands = req.ligands.slice(i, i + RECYCLE_AFTER);
-    const recArg = i === 0 && hasCustomSingleMock ? req.receptor : { text: '', format: 'pdbqt' as const };
-    const baseFrac = receptor ? 0.25 : 0;
-    const spanFrac = 1 - baseFrac;
-    try {
-      const part = await callPool<LigandPrep[] | PrepResult>(
-        obabelPool, 'prepareLigands', { ...rest, receptor: recArg, ligands },
-        onProgress && ((f, st) => onProgress(baseFrac + spanFrac * ((i + f * ligands.length) / Math.max(n, 1)), st)),
-        ligands.length,
-      );
-      allLigands.push(...unpackLigands(part));
-    } catch (err) {
-      if (!(err instanceof WorkerTimeoutError) || ligands.length <= 1) throw err;
-      if (!receptor && hasCustomSingleMock) {
-        const recOnly = await callPool<LigandPrep[] | PrepResult>(obabelPool, 'prepareLigands', { ...rest, receptor: req.receptor, ligands: [] }, undefined, 0);
-        unpackLigands(recOnly);
-      }
-      for (const [k, job] of ligands.entries()) {
-        onProgress?.(baseFrac + spanFrac * ((i + k) / Math.max(n, 1)), `isolating ligand ${i + k + 1} of ${n}: ${job.name}`);
-        try {
-          const single = await callPool<LigandPrep[] | PrepResult>(
-            obabelPool, 'prepareLigands', { ...rest, receptor: { text: '', format: 'pdbqt' }, ligands: [job] }, undefined, 1,
-          );
-          allLigands.push(...unpackLigands(single));
-        } catch (e) {
-          allLigands.push({ name: job.name, smiles: job.smiles, atoms: 0, hydrogens: 0, charge: 0, gen3d: false, ok: false, error: e instanceof Error ? e.message : String(e) });
+  if (n > 0 || hasCustomSingleMock) {
+    for (let i = 0; i === 0 || i < n; i += RECYCLE_AFTER) {
+      const ligands = req.ligands.slice(i, i + RECYCLE_AFTER);
+      const recArg = i === 0 && hasCustomSingleMock ? req.receptor : { text: '', format: 'pdbqt' as const };
+      const baseFrac = receptor ? 0.25 : 0;
+      const spanFrac = 1 - baseFrac;
+      try {
+        const part = await callPool<LigandPrep[] | PrepResult>(
+          obabelPool, 'prepareLigands', { ...rest, receptor: recArg, ligands },
+          onProgress && ((f, st) => onProgress(baseFrac + spanFrac * ((i + f * ligands.length) / Math.max(n, 1)), st)),
+          ligands.length,
+        );
+        allLigands.push(...unpackLigands(part));
+      } catch (err) {
+        if (!(err instanceof WorkerTimeoutError) || ligands.length <= 1) throw err;
+        if (!receptor && hasCustomSingleMock) {
+          const recOnly = await callPool<LigandPrep[] | PrepResult>(obabelPool, 'prepareLigands', { ...rest, receptor: req.receptor, ligands: [] }, undefined, 0);
+          unpackLigands(recOnly);
+        }
+        for (const [k, job] of ligands.entries()) {
+          onProgress?.(baseFrac + spanFrac * ((i + k) / Math.max(n, 1)), `isolating ligand ${i + k + 1} of ${n}: ${job.name}`);
+          try {
+            const single = await callPool<LigandPrep[] | PrepResult>(
+              obabelPool, 'prepareLigands', { ...rest, receptor: { text: '', format: 'pdbqt' }, ligands: [job] }, undefined, 1,
+            );
+            allLigands.push(...unpackLigands(single));
+          } catch (e) {
+            allLigands.push({ name: job.name, smiles: job.smiles, atoms: 0, hydrogens: 0, charge: 0, gen3d: false, ok: false, error: e instanceof Error ? e.message : String(e) });
+          }
         }
       }
     }
+  } else {
+    onProgress?.(1, 'done');
   }
 
   return {

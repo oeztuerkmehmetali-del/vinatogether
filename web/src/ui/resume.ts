@@ -224,20 +224,20 @@ export const saveLast = (s: RunState): Promise<void> => {
       const slimRows: SlimRow[] = s.rows.map(({ ligand: _l, poses: _p, secs: _sc, lag: _lg, t0: _t0, t1: _t1, ...rest }) => rest);
       const meta: StoredMeta = { ...s, rows: slimRows, _v2: true };
       stRun.put(meta, META_KEY);
+      const nextSigs = full ? new Array<string>(s.rows.length).fill('') : [...lastRowSigs];
       if (full) {
         stRun.delete(KEY);
         stRes.clear();
-        lastRowSigs = new Array(s.rows.length).fill('');
       }
       for (let i = 0; i < s.rows.length; i++) {
         const r = s.rows[i], rs = rowSig(r);
         if (full || lastRowSigs[i] !== rs) {
           const rr: RowResult = { ligand: r.ligand, poses: r.poses, secs: r.secs, lag: r.lag, t0: r.t0, t1: r.t1, status: r.status };
           stRes.put(rr, i);
-          lastRowSigs[i] = rs;
+          nextSigs[i] = rs;
         }
       }
-      t.oncomplete = () => { lastRunSig = sig; db.close(); resolve(); };
+      t.oncomplete = () => { lastRowSigs = nextSigs; lastRunSig = sig; db.close(); resolve(); };
       t.onabort = () => { db.close(); reject(t.error); };
     });
   });
@@ -269,7 +269,7 @@ export const loadLast = async (): Promise<RunState | null> => {
         for (let k = 0; k < keys.length; k++) byIdx.set(keys[k], vals[k]);
         const rows: SavedRow[] = meta.rows.map((sr, i) => {
           const rr = byIdx.get(i);
-          return rr ? { ...sr, ...rr } : { ...sr, ligand: null, poses: [], secs: null };
+          return rr ? { ...sr, ...rr } : { ...sr, ligand: null, poses: [], secs: null, status: sr.mol ? 'interrupted, will be docked again' : sr.status };
         });
         const { _v2: _, ...rest } = meta;
         resolve({ ...rest, rows });

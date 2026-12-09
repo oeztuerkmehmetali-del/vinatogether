@@ -72,10 +72,16 @@ export function share<R>(t: Transport, j: Join, ligands: number | null, h: Hooks
         const dm = m as C.Msg<R> & { t: 'done' };
         if (!Number.isInteger(dm.i) || dm.i < 0 || dm.i >= c.done.length || typeof dm.author !== 'string') return;
         const cur = c.done[dm.i];
+        // Allow direct peers whose ID was previously squatted to enter verifyDone so eviction runs before tie-break comparison
+        const mayEvictSquat = from === dm.peer && c.done.some((d) => d?.peer === dm.peer && d.author !== dm.author);
         // Drop redundant or losing tie-break submissions in O(1) before running canonicalJson + SHA-256 + ECDSA on 2 MB payloads
-        if (cur && !C.entryOutranks(c.id, dm.i, { peer: dm.peer, author: dm.author, sig: dm.sig }, cur)) return;
-        const okSig = await signer.verifyDone(from, c.id, dm);
+        if (!mayEvictSquat && cur && !C.entryOutranks(c.id, dm.i, { peer: dm.peer, author: dm.author, sig: dm.sig, result: dm.result }, cur)) return;
+        let evictedAny = false;
+        const okSig = await signer.verifyDone(from, c.id, dm, (evictedAuthor, peer, replacementAuthor) => {
+          if (c && C.evictAuthor(c, evictedAuthor, peer, replacementAuthor).length) evictedAny = true;
+        });
         if (!okSig) return;
+        if (evictedAny && c) for (const p of t.peers()) post([{ to: p, msg: C.beat(c, t.me) }]);
       }
       const r = C.receive(c, from, m as C.Msg<R>, h.ok);
       post(r.out);

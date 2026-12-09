@@ -3,7 +3,22 @@ import type { GridSet, Pose, ReceptorAtoms } from '../core/types';
 import { UNSCORED, directInter } from './webgpu/directScore';
 import { XS_NAMES, torsionDivisor, type LigandTables } from './webgpu/ligandModel';
 
-const MIN_RMSD = 1.0; // Vina main.cpp remove_redundant
+const MIN_RMSD = 1.0;     // Vina main.cpp remove_redundant
+const ENERGY_RANGE = 3.0; // Vina main.cpp default energy_range (kcal/mol above best mode)
+
+function heavyWithinGrid(coords: ArrayLike<number>, offset: number, heavy: readonly number[], g?: GridSet): boolean {
+  if (!g) return true;
+  const x0 = g.origin[0] - 1e-3, y0 = g.origin[1] - 1e-3, z0 = g.origin[2] - 1e-3;
+  const x1 = g.origin[0] + g.spacing * (g.dims[0] - 1) + 1e-3;
+  const y1 = g.origin[1] + g.spacing * (g.dims[1] - 1) + 1e-3;
+  const z1 = g.origin[2] + g.spacing * (g.dims[2] - 1) + 1e-3;
+  for (let h = 0; h < heavy.length; h++) {
+    const k = offset + 3 * heavy[h];
+    const x = coords[k], y = coords[k + 1], z = coords[k + 2];
+    if (x < x0 || x > x1 || y < y0 || y > y1 || z < z0 || z > z1) return false;
+  }
+  return true;
+}
 
 /** Fast 64-bit FNV-1a fingerprint over receptor coordinates/types and strided grid map voxels to prevent stale worker cache hits. */
 export function gridCacheKey(g: GridSet, rec?: ReceptorAtoms): string {
@@ -70,12 +85,14 @@ export function stepsPerChain(t: LigandTables, chainsPerExh: number, quickShare?
  * `raw` per chain: 3*natoms lab coords, e_total, e_intra.
  */
 export function clusterPoses(raw: Float32Array, chains: number, t: LigandTables, numModes: number,
-  receptor: ReceptorAtoms | undefined, qvinaTable: boolean, who: string): Pose[] {
+  receptor: ReceptorAtoms | undefined, qvinaTable: boolean, who: string, grids?: GridSet): Pose[] {
   const stride = 3 * t.natoms + 2;
   const heavy: number[] = [];
   for (let i = 0; i < t.gtype.length; i++) if (t.gtype[i] >= 0) heavy.push(i);
   const idx: number[] = [];
-  for (let c = 0; c < chains; c++) if (Number.isFinite(raw[c * stride + 3 * t.natoms])) idx.push(c);
+  for (let c = 0; c < chains; c++) {
+    if (Number.isFinite(raw[c * stride + 3 * t.natoms]) && heavyWithinGrid(raw, c * stride, heavy, grids)) idx.push(c);
+  }
   idx.sort((a, b) => raw[a * stride + 3 * t.natoms] - raw[b * stride + 3 * t.natoms]);
   const minSum2 = MIN_RMSD * MIN_RMSD * heavy.length;
   const farEnough = (c1: number, c2: number) => {
@@ -132,12 +149,15 @@ export function clusterPoses(raw: Float32Array, chains: number, t: LigandTables,
     return Math.max(dir(a, b), dir(b, a));
   };
   const best = at(kept[0]);
-  return kept.map(c => ({
-    coords: Float32Array.from(at(c)),
-    affinity: aff.get(c)!,
-    rmsdLower: c === kept[0] ? 0 : lb(best, at(c)),
-    rmsdUpper: c === kept[0] ? 0 : rmsdUb(best, at(c)),
-  }));
+  const bestAff = aff.get(kept[0])!;
+  return kept
+    .filter(c => aff.get(c)! <= bestAff + ENERGY_RANGE)
+    .map(c => ({
+      coords: Float32Array.from(at(c)),
+      affinity: aff.get(c)!,
+      rmsdLower: c === kept[0] ? 0 : lb(best, at(c)),
+      rmsdUpper: c === kept[0] ? 0 : rmsdUb(best, at(c)),
+    }));
 }
 
 /**
@@ -146,7 +166,7 @@ export function clusterPoses(raw: Float32Array, chains: number, t: LigandTables,
  */
 export function clusterPosesLazy(chains: number, t: LigandTables, numModes: number,
   eTotal: (c: number) => number, eIntra: (c: number) => number, coordsOf: (c: number, out: Float32Array) => void,
-  receptor: ReceptorAtoms | undefined, qvinaTable: boolean, who: string): Pose[] {
+  receptor: ReceptorAtoms | undefined, qvinaTable: boolean, who: string, grids?: GridSet): Pose[] {
   const n3 = 3 * t.natoms;
   const heavy: number[] = [];
   for (let i = 0; i < t.gtype.length; i++) if (t.gtype[i] >= 0) heavy.push(i);
@@ -178,6 +198,7 @@ export function clusterPosesLazy(chains: number, t: LigandTables, numModes: numb
   for (const c of idx) {
     if (kept.length >= numModes) break;
     coordsOf(c, scratch);
+    if (!heavyWithinGrid(scratch, 0, heavy, grids)) continue;
     if (kept.every(k => farEnough(k.coords, scratch))) {
       kept.push({ c, coords: scratch });
       scratch = new Float32Array(n3);
@@ -207,10 +228,13 @@ export function clusterPosesLazy(chains: number, t: LigandTables, numModes: numb
     return Math.max(dir(a, b), dir(b, a));
   };
   const best = scored[0].coords;
-  return scored.map((s, i) => ({
-    coords: s.coords,
-    affinity: s.affinity,
-    rmsdLower: i === 0 ? 0 : lb(best, s.coords),
-    rmsdUpper: i === 0 ? 0 : rmsdUb(best, s.coords),
-  }));
+  const bestAff = scored[0].affinity;
+  return scored
+    .filter((s) => s.affinity <= bestAff + ENERGY_RANGE)
+    .map((s, i) => ({
+      coords: s.coords,
+      affinity: s.affinity,
+      rmsdLower: i === 0 ? 0 : lb(best, s.coords),
+      rmsdUpper: i === 0 ? 0 : rmsdUb(best, s.coords),
+    }));
 }

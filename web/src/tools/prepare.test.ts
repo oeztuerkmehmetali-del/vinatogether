@@ -53,6 +53,9 @@ describe('prepareLigand at pH 7.4 (Open Babel -p)', () => {
     expect(molCounts(tet.mol).charge).toBe(-1);
     const tetParsed = parseLigand({ format: 'sdf', text: tet.mol, name: 'tetrazole' });
     expect(tetParsed.ligand.atoms.filter((a) => a.ad === 'HD')).toHaveLength(0);
+    // All 4 deprotonated tetrazolate nitrogens must be H-bond acceptors (NA / N_A) and the tetrazolate carbon aromatic (A)
+    expect(tetParsed.ligand.atoms.filter((a) => a.ad === 'NA')).toHaveLength(4);
+    expect(tetParsed.ligand.atoms.filter((a) => a.ad === 'A')).toHaveLength(7);
 
     const phos = await prepareLigand('CP(=O)(O)O', 'smi');
     expect(molCounts(phos.mol).charge).toBeLessThanOrEqual(-1);
@@ -60,7 +63,20 @@ describe('prepareLigand at pH 7.4 (Open Babel -p)', () => {
     const acyl = await prepareLigand('CC(=O)NS(=O)(=O)c1ccccc1', 'smi');
     expect(molCounts(acyl.mol).charge).toBe(-1);
     const acylParsed = parseLigand({ format: 'sdf', text: acyl.mol, name: 'acylsulfonamide' });
+    expect(acylParsed.ligand.atoms.some((a) => a.ad === 'NA')).toBe(true); // anionic [N-] is H-bond acceptor NA
     expect(acylParsed.ligand.rotatableBonds.length).toBeGreaterThanOrEqual(2); // -SO2- S-C and S-N stay rotatable!
+
+    // Neutral primary sulfonamide (-SO2-NH2) lone pair is conjugated -> donor-only N (N_D), not NA
+    const sulfonamide = await prepareLigand('CS(=O)(=O)N', 'smi');
+    const sulfParsed = parseLigand({ format: 'sdf', text: sulfonamide.mol, name: 'methanesulfonamide' });
+    expect(sulfParsed.ligand.atoms.some((a) => a.type === 'N_D')).toBe(true);
+    expect(sulfParsed.ligand.atoms.some((a) => a.ad === 'NA')).toBe(false);
+
+    // 1,2-diamines (piperazine) monoprotonate to +1 at pH 7.4, and tetrahedral boronates ([B-]) pass valence checks
+    const pip = await prepareLigand('C1CNCCN1', 'smi');
+    expect(molCounts(pip.mol).charge).toBe(1);
+    const boronate = await prepareLigand('C[B-](C)(C)C', 'smi');
+    expect(molCounts(boronate.mol).charge).toBe(-1);
   });
   it('preserves 3D coordinates of indented SYBYL/CASF MOL2 files without triggering --gen3d', async () => {
     const mol2 = [

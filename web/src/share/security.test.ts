@@ -578,5 +578,58 @@ describe('security: 3Dmol SDF sanitizer, parser bounds, CSV formula injection & 
     expect((pdbqt.match(/^MODEL /gm) ?? []).length).toBe(1); // out-of-range -5000 A pose skipped rather than flattened
     const firstHet = pdbqt.split('\n').find((l) => l.startsWith('HETATM'))!;
     expect(firstHet.slice(77, 79)).toBe('OA');
+
+    // 8. Round-4: concurrent verifyDone serialization (no TOCTOU split-brain), forwarded-Sybil cap, XS-only export fallback, and per-atom box bound
+    const raceVictim = await createRoomSigner('victimRace');
+    const raceA = await createRoomSigner('peerRaceX');
+    const raceB = await createRoomSigner('peerRaceX');
+    const [mRaceA, mRaceB] = await Promise.all([
+      raceA.signDone('campR', 0, 'peerRaceX', 'r0'),
+      raceB.signDone('campR', 1, 'peerRaceX', 'r1'),
+    ]);
+    const [okRaceA, okRaceB] = await Promise.all([
+      raceVictim.verifyDone('peerRaceX', 'campR', { id: 'campR', i: 0, peer: 'peerRaceX', ...mRaceA, result: 'r0' }),
+      raceVictim.verifyDone('peerRaceX', 'campR', { id: 'campR', i: 1, peer: 'peerRaceX', ...mRaceB, result: 'r1' }),
+    ]);
+    expect([okRaceA, okRaceB].filter(Boolean)).toHaveLength(1); // serialized: second distinct key from same peer rejected!
+
+    // Forwarded-Sybil cap (<= 192 out of 256 room slots, reserving >= 64 slots + eviction so direct joiners are never locked out)
+    const sybilVictim = await createRoomSigner('victimSyb');
+    let acceptedSybils = 0;
+    for (let s = 0; s < 196; s++) {
+      const syb = await createRoomSigner(`syb${s}`);
+      const sm = await syb.signDone('campS', s, `syb${s}`, 'r');
+      if (await sybilVictim.verifyDone('forwarderM', 'campS', { id: 'campS', i: s, peer: `syb${s}`, ...sm, result: 'r' })) acceptedSybils++;
+    }
+    expect(acceptedSybils).toBe(192);
+    // Honest direct joiner STILL succeeds immediately after forwarded cap is exhausted!
+    const honestJoiner = await createRoomSigner('honestJoin1');
+    const hjMsg = await honestJoiner.signDone('campS', 200, 'honestJoin1', 'r');
+    expect(await sybilVictim.verifyDone('honestJoin1', 'campS', { id: 'campS', i: 200, peer: 'honestJoin1', ...hjMsg, result: 'r' })).toBe(true);
+
+    // Out-of-box adjacent-pocket pose (+6 A shift puts heavy atoms outside 30 A box, even though centroid was inside old +12 A margin) rejected
+    const overhang = Float32Array.from(p0.xyz.flat());
+    for (let k = 0; k < overhang.length; k += 3) overhang[k] += 13.0; // max x was 13.87 -> 26.87 > 10 + 15.25 = 25.25 (while centroid ~20 < 10 + 15 + 12)
+    expect(v.verify(0, {
+      engine: 'wasm-mt',
+      secs: 1.0,
+      ligand: parsedLig.ligand,
+      poses: [{ coords: overhang, affinity: p0.qvina.affinity, rmsdLower: 0, rmsdUpper: 0 }],
+    })).toBe(false);
+
+    // Restored ligand missing `.ad` at runtime (e.g. legacy JSON session) exports valid SDF and PDBQT without throwing
+    const noAdLig = { ...parsedLig.ligand, atoms: parsedLig.ligand.atoms.map(({ ad: _ad, ...rest }) => rest) };
+    const noAdRow = [{
+      name: 'noAd',
+      smiles: 'CCO',
+      ligand: noAdLig,
+      poses: [{ coords: Float32Array.from(p0.xyz.flat()), affinity: -7.1, rmsdLower: 0, rmsdUpper: 0 }],
+      secs: 1,
+      device: 'this computer',
+      source: 'CPU',
+      status: '1 modes',
+    }] as unknown as Parameters<typeof buildPosesSdf>[0];
+    expect(buildPosesSdf(noAdRow)).toContain('V2000');
+    expect(buildPosesPdbqt(noAdRow)).toContain('MODEL 1');
   });
 });

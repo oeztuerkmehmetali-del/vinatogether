@@ -11,7 +11,7 @@ export interface WebGPUEngineOptions {
   shaderSource?: string;
   /** Injected `GPU` object (node `webgpu` package); default `navigator.gpu`. */
   gpu?: GPU;
-  /** Chains run per unit of `exhaustiveness`. The contract's exhaustiveness = chains; on a GPU we fan out. Default 128. */
+  /** Chains run per unit of `exhaustiveness`. The contract's exhaustiveness = chains; on a GPU we fan out. Default 512. */
   chainsPerExhaustiveness?: number;
   /** MC steps per chain; default Vina's heuristic 70*3*(50 + natoms + 10*dof)/2. */
   stepsPerChain?: number;
@@ -179,7 +179,9 @@ export class WebGPUEngine implements DockingEngine {
     const g = req.grids;
     const ab = new ArrayBuffer(WG_BYTES), u = new Uint32Array(ab), f = new Float32Array(ab);
     u[0] = o.seed >>> 0; u[1] = o.chains; u[2] = o.offset; u[3] = o.steps;
-    const c = req.box?.center ?? [0, 0, 0], s = req.box?.size ?? [0, 0, 0];
+    const gs: [number, number, number] = [g.spacing * (g.dims[0] - 1), g.spacing * (g.dims[1] - 1), g.spacing * (g.dims[2] - 1)];
+    const gc: [number, number, number] = [g.origin[0] + gs[0] / 2, g.origin[1] + gs[1] / 2, g.origin[2] + gs[2] / 2];
+    const c = req.box?.center ?? gc, s = req.box?.size ?? gs;
     for (let d = 0; d < 3; d++) {
       f[4 + d] = c[d] - s[d] / 2; f[8 + d] = c[d] + s[d] / 2;
       f[12 + d] = g.origin[d]; f[16 + d] = g.dims[d];
@@ -254,7 +256,7 @@ export class WebGPUEngine implements DockingEngine {
     const baseChainsPerExh = this.opts.chainsPerExhaustiveness ?? 512;
     const chainsPerExh = this.opts.stepsPerChain !== undefined ? baseChainsPerExh : gpuChainsPerExh(baseChainsPerExh, req.quickShare);
     const chains = Math.max(1, req.exhaustiveness) * chainsPerExh;
-    const ss = 2 * (7 + t.ntors) + 3;
+    const ss = 2 * (7 + t.ntors) + 4;
     const stateBytes = chains * ss * 4, outBytes = chains * (3 * t.natoms + 2) * 4;
     if (stateBytes > device.limits.maxStorageBufferBindingSize || outBytes > device.limits.maxStorageBufferBindingSize) {
       for (const b of [st.atoms, st.frames, st.pairs]) b.destroy();
@@ -307,7 +309,7 @@ export class WebGPUEngine implements DockingEngine {
       for (const b of [st.atoms, st.frames, st.pairs, state, out, paramsBuf]) b.destroy();
     }
 
-    const poses = clusterPoses(raw, chains, t, req.numModes, this.receptor, this.opts.qvinaTable ?? true, 'WebGPU');
+    const poses = clusterPoses(raw, chains, t, req.numModes, this.receptor, this.opts.qvinaTable ?? true, 'WebGPU', req.grids);
     return { backend: 'webgpu', poses, elapsedMs: performance.now() - t0 };
   }
 }

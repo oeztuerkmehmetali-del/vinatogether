@@ -100,9 +100,16 @@ bool GlobalOctree::add(conf& conf_v, double f, change& change_v) {
 	m.next = -1;
 
 #if QVINA_HAS_THREADS
-	if (multi_threaded_) {
-		for (int s = 0; s < NUM_SLOTS; ++s) slots[s].mtx.lock();
-	}
+	struct AllSlotsGuard {
+		LockSlot* s;
+		int locked;
+		explicit AllSlotsGuard(LockSlot* slots, bool on) : s(slots), locked(0) {
+			if (on) { for (; locked < NUM_SLOTS; ++locked) s[locked].mtx.lock(); }
+		}
+		~AllSlotsGuard() {
+			for (int i = locked - 1; i >= 0; --i) s[i].mtx.unlock();
+		}
+	} guard(slots, multi_threaded_);
 #endif
 
 	if (n_variable_ == 0) {
@@ -113,12 +120,6 @@ bool GlobalOctree::add(conf& conf_v, double f, change& change_v) {
 	coords_.insert(coords_.end(), tempx.begin(), tempx.end());
 	insert_into_node(0, pt_idx);
 	count_atomic_.store(meta.size(), std::memory_order_release);
-
-#if QVINA_HAS_THREADS
-	if (multi_threaded_) {
-		for (int s = NUM_SLOTS - 1; s >= 0; --s) slots[s].mtx.unlock();
-	}
-#endif
 	return true;
 }
 

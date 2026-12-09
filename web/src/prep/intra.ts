@@ -10,11 +10,15 @@ export interface IntraPairs { a: Int32Array; b: Int32Array; ta: Int8Array; tb: I
 
 export function buildIntraPairs(ligand: Ligand, neighbors: number[][]): IntraPairs {
   const n = ligand.atoms.length;
-  // segment per atom = deepest rotatable bond whose moving set contains it (bonds are parent-before-child);
-  // axis[s] = parent axis atom of segment s
-  const seg = new Int32Array(n);
-  const axis = [-1];
-  ligand.rotatableBonds.forEach((rb, k) => { axis.push(rb.a); for (const i of rb.moves) seg[i] = k + 1; });
+  // A pair moves relative to each other iff some torsion separates them; both axis atoms (a, b) lie on the rotation axis
+  // and remain strictly rigid relative to the parent segment (model::initialize_pairs / parse_pdbqt.cpp).
+  const moveSets = ligand.rotatableBonds.map((rb) => {
+    const s = new Uint8Array(n);
+    for (const m of rb.moves) s[m] = 1;
+    return { a: rb.a, b: rb.b, s };
+  });
+  const movesRelative = (i: number, j: number): boolean =>
+    moveSets.some(({ a, b, s }) => i !== a && i !== b && j !== a && j !== b && s[i] !== s[j]);
   const xs = ligand.atoms.map((a) => XS_NAMES.indexOf(a.type as (typeof XS_NAMES)[number]));
   const A: number[] = [], B: number[] = [];
   for (let i = 0; i < n; i++) {
@@ -26,7 +30,7 @@ export function buildIntraPairs(ligand: Ligand, neighbors: number[][]): IntraPai
       for (const f of frontier) for (const g of neighbors[f]) if (!near.has(g)) { near.add(g); next.push(g); }
       frontier = next;
     }
-    for (let j = i + 1; j < n; j++) if (xs[j] >= 0 && !near.has(j) && seg[i] !== seg[j] && axis[seg[j]] !== i && axis[seg[i]] !== j) { A.push(i); B.push(j); }
+    for (let j = i + 1; j < n; j++) if (xs[j] >= 0 && !near.has(j) && movesRelative(i, j)) { A.push(i); B.push(j); }
   }
   return {
     a: Int32Array.from(A), b: Int32Array.from(B),

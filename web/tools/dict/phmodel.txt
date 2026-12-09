@@ -6,6 +6,13 @@
 #  Some portions Copyright (c) 2001-2003 by Geoffrey R. Hutchison            #
 #  Part of the Open Babel package, under the GNU General Public License (GPL)#
 #                                                                            #
+#  GPL-2.0 Section 2(a) Modification Notice:                                 #
+#  Modified for VinaTogether on 2026-11-24 and 2026-12-09 by M. A. Öztürk &  #
+#  S. J. Elsässer under GPL-2.0: monovalent [OD1-0]/[SD1-0] acid guards and  #
+#  clean-room physiological pKa transforms for morpholine, halo/cyano-amines,#
+#  1,2-diamines (piperazines/DABCO), tetrazoles, thiophenols,                #
+#  acylsulfonamides, and phosphonates.                                       #
+#                                                                            #
 #  pH model data (used by phmodel.cpp:OBPhModel)                             #
 #                                                                            #
 # TRANSFORM: chemical transforms can be used to modify formal charges, bond  #
@@ -24,8 +31,10 @@ TRANSFORM O=C[OD1-0:1] >> O=C[O-:1]					4.0 # pKa from acid (AH)
 #uncomment for vinylogous carboxylic acids (e.g. ascorbic acid; terminal [OD1-0] only so dihydropyran/vinylogous esters stay neutral)
 TRANSFORM [O:1]=[C:2][C:3]=[C:4][OD1-0:5] >> [O:1]=[C:2][C:3]=[C:4][O-:5]   4.0 # pKa from acid (AH)
 
-#charged aliphatic amines (with Dimorphite-DL / MolScrub inductive pKa corrections)
-TRANSFORM [N^3;!$(N~[!#6;!#1]);!$(NCC([F,Cl,Br])([F,Cl,Br]));!$(NCC#N);!$(N1CCOCC1):1] >> [N+:1]	10.0 # standard aliphatic amine
+#charged aliphatic amines (clean-room physiological pKa rules; 1,2-diamines monoprotonated at pH 7.4)
+TRANSFORM [N^3;!$(N~[!#6;!#1]);!$(Nc);!$(NC=[!#6]);!$(NC#[!#6]);!$(NCC([F,Cl,Br])([F,Cl,Br]));!$(NCC#N);!$(N1CCOCC1);!$(NCC[N^3;!$(N~[!#6;!#1]);!$(Nc);!$(NC=[!#6]);!$(NC#[!#6])]):1] >> [N+:1]	10.0 # standard aliphatic amine
+TRANSFORM [N^3;!$(N~[!#6;!#1]);!$(Nc);!$(NC=[!#6]);!$(NC#[!#6]):1][#6:2][#6:3][N^3;!$(N~[!#6;!#1]);!$(Nc);!$(NC=[!#6]);!$(NC#[!#6]):4] >> [N+:1][#6:2][#6:3][N+0:4]	9.8 # 1,2-diamine (piperazine/DABCO) monoprotonation pKa1
+TRANSFORM [N^3;!$(N~[!#6;!#1]);!$(Nc);!$(NC=[!#6]);!$(NC#[!#6]):1][#6:2][#6:3][N^3;!$(N~[!#6;!#1]);!$(Nc);!$(NC=[!#6]);!$(NC#[!#6]):4] >> [N+:1][#6:2][#6:3][N+:4]	5.5 # 1,2-diamine diprotonation pKa2 (acidic pH < 5.5)
 TRANSFORM [N^3;$(N1CCOCC1);!$(N~[!#6;!#1]):1] >> [N+:1]	8.3 # morpholine (borderline at pH 7.4 +/- 1)
 TRANSFORM [N^3;$(NCC([F,Cl,Br])([F,Cl,Br]));!$(N~[!#6;!#1]):1] >> [N+:1]	5.7 # beta-CF3/polyhalo deactivated amine
 TRANSFORM [N^3;$(NCC#N);!$(N~[!#6;!#1]):1] >> [N+:1]	5.3 # alpha-cyano deactivated amine

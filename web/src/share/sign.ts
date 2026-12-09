@@ -5,7 +5,8 @@
 import { isPeerId } from './campaign';
 
 export const MAX_ROOM_AUTHORS = 256;
-export const MAX_FORWARDED_AUTHORS_PER_PEER = 256;
+export const MAX_FORWARDED_AUTHORS_PER_PEER = 192;
+export const MAX_UNCONFIRMED_FORWARDED_AUTHORS = 192;
 
 export interface DoneAuth {
   author: string;
@@ -23,12 +24,14 @@ export interface SignedDoneLike {
   result: unknown;
 }
 
+export type EvictAuthorCallback = (evictedAuthor: string, peer: string, replacementAuthor: string) => void;
+
 export interface RoomSigner {
   readonly author: string;
   readonly pub: string;
   bindSelf(peerId: string, isConnectedPeer?: (peerId: string) => boolean): void;
   signDone(campaignId: string, i: number, peer: string, result: unknown): Promise<DoneAuth>;
-  verifyDone(from: string, campaignId: string, msg: SignedDoneLike): Promise<boolean>;
+  verifyDone(from: string, campaignId: string, msg: SignedDoneLike, onEvict?: EvictAuthorCallback): Promise<boolean>;
 }
 
 const ENC = new TextEncoder();
@@ -108,6 +111,122 @@ export async function createRoomSigner(initialSelfPeerId?: string): Promise<Room
   if (initialSelfPeerId) bindSelf(initialSelfPeerId);
   const directAuthorByFrom = new Map<string, string>();
   const forwardedByFrom = new Map<string, Set<string>>();
+  let verifyQueue: Promise<unknown> = Promise.resolve();
+
+  const countUnconfirmedForwarded = (): number => {
+    let n = 0;
+    for (const entry of verifiedAuthors.values()) {
+      if (!confirmedDirectPeers.has(entry.peer)) n++;
+    }
+    return n;
+  };
+
+  const verifyDoneInner = async (from: string, campaignId: string, m: SignedDoneLike, onEvict?: EvictAuthorCallback): Promise<boolean> => {
+    if (!m || m.id !== campaignId || !Number.isInteger(m.i) || m.i < 0) return false;
+    if (!isPeerId(from) || !isPeerId(m.peer)) return false;
+    if (typeof m.author !== 'string' || !/^[0-9a-f]{24}$/.test(m.author)) return false;
+    // Remote messages may never impersonate this browser's own transport ID or cryptographic author ID
+    if (m.author === author) return false;
+    if (selfPeerId && (from === selfPeerId || m.peer === selfPeerId)) return false;
+    if (typeof m.pub !== 'string' || typeof m.sig !== 'string') return false;
+    const sigBytes = fromBase64Url(m.sig);
+    if (!sigBytes || sigBytes.byteLength !== 64 || toBase64Url(sigBytes) !== m.sig) return false;
+
+    // Prevent third-party forwarded squatting on live connected peers: an active direct peer speaks for itself first
+    const isDirect = m.peer === from;
+    if (!isDirect && !confirmedDirectPeers.has(m.peer) && checkConnectedPeer?.(m.peer)) return false;
+
+    // Enforce 1-to-1 bijection between `m.peer` and `m.author`, allowing an authoritative direct channel (`m.peer === from`)
+    // to evict an unconfirmed third-party forwarded squat on `from` before `from` has ever spoken directly.
+    const boundAuthor = peerToAuthor.get(m.peer);
+    const evictUnconfirmedSquat = isDirect && !confirmedDirectPeers.has(from) && boundAuthor !== undefined && boundAuthor !== m.author;
+    if (boundAuthor !== undefined && boundAuthor !== m.author && !evictUnconfirmedSquat) return false;
+    const existingAuthor = verifiedAuthors.get(m.author);
+    if (existingAuthor && (existingAuthor.peer !== m.peer || existingAuthor.pub !== m.pub)) return false;
+
+    // Fail-closed quotas: 1 direct author per sender `from`, bounded unconfirmed forwarded authors per `from` & per room
+    if (isDirect) {
+      const pinned = directAuthorByFrom.get(from);
+      if (pinned !== undefined) {
+        if (pinned !== m.author) return false;
+      } else if (directAuthorByFrom.size >= MAX_ROOM_AUTHORS) {
+        return false;
+      }
+    } else if (!existingAuthor) {
+      if (countUnconfirmedForwarded() >= MAX_UNCONFIRMED_FORWARDED_AUTHORS) return false;
+      const intro = forwardedByFrom.get(from);
+      if (intro) {
+        if (!intro.has(m.author) && intro.size >= MAX_FORWARDED_AUTHORS_PER_PEER) return false;
+      } else if (forwardedByFrom.size >= MAX_ROOM_AUTHORS) {
+        return false;
+      }
+    }
+
+    let evictOverflowAuthor: { author: string; peer: string } | null = null;
+    let cached = existingAuthor;
+    if (!cached) {
+      if (verifiedAuthors.size >= MAX_ROOM_AUTHORS && !evictUnconfirmedSquat) {
+        if (!isDirect) return false;
+        // Live direct peer overrides unconfirmed forwarded-only slot so forwarded Sybils can never lock out honest joiners
+        for (const [ea, ee] of verifiedAuthors) {
+          if (!confirmedDirectPeers.has(ee.peer)) { evictOverflowAuthor = { author: ea, peer: ee.peer }; break; }
+        }
+        if (!evictOverflowAuthor) return false;
+      }
+      const pubBytes = fromBase64Url(m.pub);
+      if (!pubBytes || pubBytes.byteLength !== 65 || pubBytes[0] !== 0x04 || toBase64Url(pubBytes) !== m.pub) return false;
+      if ((await authorFromRawPub(pubBytes)) !== m.author) return false;
+      try {
+        const copy = new Uint8Array(pubBytes.byteLength);
+        copy.set(pubBytes);
+        const key = await crypto.subtle.importKey('raw', copy, ECDSA_KEY_PARAMS, false, ['verify']);
+        cached = { pub: m.pub, key, peer: m.peer };
+      } catch {
+        return false;
+      }
+    }
+
+    let data: Uint8Array;
+    try {
+      data = await payloadBytes(campaignId, m.i, m.peer, m.author, m.result);
+    } catch {
+      return false;
+    }
+    const sigCopy = new Uint8Array(sigBytes.byteLength);
+    sigCopy.set(sigBytes);
+    const ok = await crypto.subtle.verify(ECDSA_SIGN_PARAMS, cached.key, sigCopy, data as BufferSource).catch(() => false);
+    if (!ok) return false;
+
+    if (evictUnconfirmedSquat && boundAuthor !== undefined) {
+      verifiedAuthors.delete(boundAuthor);
+      for (const set of forwardedByFrom.values()) set.delete(boundAuthor);
+      onEvict?.(boundAuthor, m.peer, m.author);
+    }
+    if (evictOverflowAuthor) {
+      verifiedAuthors.delete(evictOverflowAuthor.author);
+      if (peerToAuthor.get(evictOverflowAuthor.peer) === evictOverflowAuthor.author) peerToAuthor.delete(evictOverflowAuthor.peer);
+      for (const set of forwardedByFrom.values()) set.delete(evictOverflowAuthor.author);
+      onEvict?.(evictOverflowAuthor.author, evictOverflowAuthor.peer, '');
+    }
+    if (!existingAuthor) {
+      verifiedAuthors.set(m.author, cached);
+      peerToAuthor.set(m.peer, m.author);
+    } else if (evictUnconfirmedSquat) {
+      peerToAuthor.set(m.peer, m.author);
+    }
+    if (isDirect) {
+      confirmedDirectPeers.add(from);
+      directAuthorByFrom.set(from, m.author);
+    } else if (!existingAuthor) {
+      let intro = forwardedByFrom.get(from);
+      if (!intro) {
+        intro = new Set<string>();
+        forwardedByFrom.set(from, intro);
+      }
+      intro.add(m.author);
+    }
+    return true;
+  };
 
   return {
     author,
@@ -118,95 +237,10 @@ export async function createRoomSigner(initialSelfPeerId?: string): Promise<Room
       const sigBuf = await crypto.subtle.sign(ECDSA_SIGN_PARAMS, kp.privateKey, msg as BufferSource);
       return { author, pub, sig: toBase64Url(new Uint8Array(sigBuf)) };
     },
-    async verifyDone(from: string, campaignId: string, m: SignedDoneLike): Promise<boolean> {
-      if (!m || m.id !== campaignId || !Number.isInteger(m.i) || m.i < 0) return false;
-      if (!isPeerId(from) || !isPeerId(m.peer)) return false;
-      if (typeof m.author !== 'string' || !/^[0-9a-f]{24}$/.test(m.author)) return false;
-      // Remote messages may never impersonate this browser's own transport ID or cryptographic author ID
-      if (m.author === author) return false;
-      if (selfPeerId && (from === selfPeerId || m.peer === selfPeerId)) return false;
-      if (typeof m.pub !== 'string' || typeof m.sig !== 'string') return false;
-      const sigBytes = fromBase64Url(m.sig);
-      if (!sigBytes || sigBytes.byteLength !== 64 || toBase64Url(sigBytes) !== m.sig) return false;
-
-      // Prevent third-party forwarded Squatting on live connected peers: an active direct peer speaks for itself first
-      const isDirect = m.peer === from;
-      if (!isDirect && !confirmedDirectPeers.has(m.peer) && checkConnectedPeer?.(m.peer)) return false;
-
-      // Enforce 1-to-1 bijection between `m.peer` and `m.author`, allowing an authoritative direct channel (`m.peer === from`)
-      // to evict an unconfirmed third-party forwarded squat on `from` before `from` has ever spoken directly.
-      const boundAuthor = peerToAuthor.get(m.peer);
-      const evictUnconfirmedSquat = isDirect && !confirmedDirectPeers.has(from) && boundAuthor !== undefined && boundAuthor !== m.author;
-      if (boundAuthor !== undefined && boundAuthor !== m.author && !evictUnconfirmedSquat) return false;
-      const existingAuthor = verifiedAuthors.get(m.author);
-      if (existingAuthor && (existingAuthor.peer !== m.peer || existingAuthor.pub !== m.pub)) return false;
-
-      // Fail-closed quotas: 1 direct author per sender `from`, bounded forwarded unseen authors per `from` & per room
-      if (isDirect) {
-        const pinned = directAuthorByFrom.get(from);
-        if (pinned !== undefined) {
-          if (pinned !== m.author) return false;
-        } else if (directAuthorByFrom.size >= MAX_ROOM_AUTHORS) {
-          return false;
-        }
-      } else if (!existingAuthor) {
-        const intro = forwardedByFrom.get(from);
-        if (intro) {
-          if (!intro.has(m.author) && intro.size >= MAX_FORWARDED_AUTHORS_PER_PEER) return false;
-        } else if (forwardedByFrom.size >= MAX_ROOM_AUTHORS) {
-          return false;
-        }
-      }
-
-      let cached = existingAuthor;
-      if (!cached) {
-        if (verifiedAuthors.size >= MAX_ROOM_AUTHORS && !evictUnconfirmedSquat) return false;
-        const pubBytes = fromBase64Url(m.pub);
-        if (!pubBytes || pubBytes.byteLength !== 65 || pubBytes[0] !== 0x04 || toBase64Url(pubBytes) !== m.pub) return false;
-        if ((await authorFromRawPub(pubBytes)) !== m.author) return false;
-        try {
-          const copy = new Uint8Array(pubBytes.byteLength);
-          copy.set(pubBytes);
-          const key = await crypto.subtle.importKey('raw', copy, ECDSA_KEY_PARAMS, false, ['verify']);
-          cached = { pub: m.pub, key, peer: m.peer };
-        } catch {
-          return false;
-        }
-      }
-
-      let data: Uint8Array;
-      try {
-        data = await payloadBytes(campaignId, m.i, m.peer, m.author, m.result);
-      } catch {
-        return false;
-      }
-      const sigCopy = new Uint8Array(sigBytes.byteLength);
-      sigCopy.set(sigBytes);
-      const ok = await crypto.subtle.verify(ECDSA_SIGN_PARAMS, cached.key, sigCopy, data as BufferSource).catch(() => false);
-      if (!ok) return false;
-
-      if (evictUnconfirmedSquat && boundAuthor !== undefined) {
-        verifiedAuthors.delete(boundAuthor);
-        for (const set of forwardedByFrom.values()) set.delete(boundAuthor);
-      }
-      if (!existingAuthor) {
-        verifiedAuthors.set(m.author, cached);
-        peerToAuthor.set(m.peer, m.author);
-      } else if (evictUnconfirmedSquat) {
-        peerToAuthor.set(m.peer, m.author);
-      }
-      if (isDirect) {
-        confirmedDirectPeers.add(from);
-        directAuthorByFrom.set(from, m.author);
-      } else if (!existingAuthor) {
-        let intro = forwardedByFrom.get(from);
-        if (!intro) {
-          intro = new Set<string>();
-          forwardedByFrom.set(from, intro);
-        }
-        intro.add(m.author);
-      }
-      return true;
+    verifyDone(from: string, campaignId: string, m: SignedDoneLike, onEvict?: EvictAuthorCallback): Promise<boolean> {
+      const next = verifyQueue.then(() => verifyDoneInner(from, campaignId, m, onEvict));
+      verifyQueue = next.then(() => undefined, () => undefined);
+      return next;
     },
   };
 }

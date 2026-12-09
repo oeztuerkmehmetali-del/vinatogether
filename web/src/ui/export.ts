@@ -39,7 +39,19 @@ const fmtPdbqtCharge = (q: number) => {
   return clamped.toFixed(3).padStart(6);
 };
 
-const elemOf = (ad: string): string => {
+const XS_TO_AD: Record<string, string> = {
+  C_H: 'C', C_P: 'C', N_P: 'N', N_D: 'N', N_A: 'NA', N_DA: 'NA',
+  O_P: 'O', O_D: 'O', O_A: 'OA', O_DA: 'OA', S_P: 'S', P_P: 'P',
+  F_H: 'F', Cl_H: 'Cl', Br_H: 'Br', I_H: 'I', Met_D: 'Zn', H: 'HD',
+};
+
+const normAd = (adOrXs: string): string => {
+  if (Object.hasOwn(XS_TO_AD, adOrXs)) return XS_TO_AD[adOrXs];
+  try { adInfo(adOrXs); return adOrXs; } catch { return 'C'; }
+};
+
+const elemOf = (adOrXs: string): string => {
+  const ad = normAd(adOrXs);
   if (ad === 'A') return 'C';
   if (ad === 'OA') return 'O';
   if (ad === 'NA') return 'N';
@@ -102,7 +114,7 @@ export function buildPosesPdbqt(rows: ExportRow[], allModes = false): string {
       if (r.smiles) out.push(`REMARK SMILES = ${safeLine(r.smiles, 240)}`);
       for (let i = 0; i < lig.atoms.length; i++) {
         const a = lig.atoms[i];
-        const ad = a.ad ?? a.type;
+        const ad = normAd(a.ad ?? a.type);
         const el = elemOf(ad);
         const serial = String((i % 99999) + 1).padStart(5);
         const aname = `${el}${(i % 99) + 1}`.slice(0, 4).padEnd(4);
@@ -126,7 +138,7 @@ export function buildPosesSdf(rows: ExportRow[], allModes = false): string {
     const lig = r.ligand;
     const n = lig.atoms.length;
     if (n > 999) continue; // V2000 fixed 3-digit atom count limit; use PDBQT for >999 atoms
-    const ad = lig.atoms.map((a) => a.ad ?? a.type);
+    const ad = lig.atoms.map((a) => normAd(a.ad ?? a.type));
     const modes = allModes ? r.poses : [r.poses[0]];
     const cleanName = safeSdfText(r.name || lig.name || 'ligand', 80);
     modes.forEach((p, mIdx) => {
