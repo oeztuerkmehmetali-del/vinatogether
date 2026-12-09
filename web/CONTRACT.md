@@ -1,7 +1,7 @@
 # webdock — shared contract (authoritative, do not change without Main)
 
-Browser molecular docking: WebGPU engine with a WebAssembly CPU fallback, no backend compute.
-Repo root `~/projects/webdock`. Vite + TypeScript. All compute in Web Workers.
+Browser molecular docking: WebGPU/WebGL2 engines with a WebAssembly CPU fallback, no backend compute.
+Web app root `web/` inside the `vinatogether` repository. Vite + TypeScript. All compute in Web Workers.
 
 ## 0. Correctness policy (read first)
 
@@ -10,8 +10,7 @@ achievable and nothing in this repo may claim it:
 
 - WebGPU compute is f32 (f64 does not exist in WGSL/WebGPU core).
 - AutoDock Vina / scip-qvina is f64 (`src/lib/common.h:45 typedef double fl`).
-- Measured on scip-qvina perf-0.7 (2026-11-24, `~/projects/bioinformatics/docking/qvina/plan/f32B2_verify.txt`,
-  `plan/f32C_verify.txt`): switching the grid kernel, and separately the whole program, to single
+- Measured on scip-qvina perf-0.7 (2026-11-24): switching the grid kernel, and separately the whole program, to single
   precision changed docking output on 5/5 ligands. Best energies stayed within 0.1 kcal/mol and top
   poses within 0.42 A in normal mode, but output was never byte-identical.
 
@@ -19,10 +18,10 @@ achievable and nothing in this repo may claim it:
 
 | Quantity | Target | How checked |
 |---|---|---|
-| Score of a *given fixed pose* (scoring only, no search) | abs diff <= 0.05 kcal/mol vs the Wasm engine | `tests/parity.scoring.ts` |
-| Best affinity of a full docking run, same seed | abs diff <= 0.5 kcal/mol | `tests/parity.search.ts` |
-| Top pose geometry | heavy-atom RMSD <= 2.0 A | `tests/parity.search.ts` |
-| Single-threaded vs multi-threaded Wasm, same seed (Standard / Quick) | byte-identical | `tests/parity.wasm.ts` |
+| Score of a *given fixed pose* (scoring only, no search) | abs diff <= 0.05 kcal/mol vs the Wasm engine | `src/engines/webgpu/engine.test.ts`, `src/prep/refscore.test.ts` |
+| Best affinity of a full docking run, same seed | abs diff <= 0.5 kcal/mol | `src/engines/wasm/wasm.test.ts`, `src/share/verify.ts` |
+| Top pose geometry | heavy-atom RMSD <= 2.0 A | `src/engines/wasm/wasm.test.ts` |
+| Single-threaded vs multi-threaded Wasm, same seed (Standard / Quick) | byte-identical | `src/engines/wasm/wasm.test.ts` |
 | Blind / Wide mode (`wideMode: true`, QuickVina-W octree, Wasm CPU only) | opt-in non-deterministic on `wasm-mt` (thread insertion order varies) | unit + native Wasm tests |
 
 Search trajectories diverge between engines (different RNG stream and f32 rounding), so pose-by-pose
@@ -62,7 +61,7 @@ export interface DockRequest {
 }
 
 export interface Pose { coords: Float32Array; /* 3*natoms */ affinity: number; /* kcal/mol */ rmsdLower: number; rmsdUpper: number; }
-export interface DockResult { backend: 'webgpu' | 'wasm-mt' | 'wasm-st'; poses: Pose[]; elapsedMs: number; }
+export interface DockResult { backend: 'webgpu' | 'webgl' | 'wasm-mt' | 'wasm-st'; poses: Pose[]; elapsedMs: number; }
 ```
 
 Every engine implements:
@@ -100,7 +99,7 @@ against its own output within the tolerances above.
 | Prep | `src/workers/prep.worker.ts`, `src/prep/**` |
 | GPU | `src/engines/webgpu/**` including `.wgsl` |
 | Wasm | `src/engines/wasm/**`, `wasm/` build scripts |
-| Main (me) | `src/core/types.ts`, `CONTRACT.md`, `tests/**`, integration |
+| Main (me) | `src/core/types.ts`, `CONTRACT.md`, `src/**/*.test.ts`, integration |
 
 `src/core/types.ts` is written by Main and is read-only to slices. If a slice needs a change,
 message Main; do not edit it.
@@ -113,9 +112,9 @@ Vina scoring, surface distance d = r - R1 - R2:
 - repulsion= d<0 ? d^2 : 0,                  weight  0.840
 - hydrophobic = linear ramp 1 at d<=0.5 to 0 at d>=1.5, hydrophobic pairs only, weight -0.0351
 - hbond    = linear ramp 1 at d<=-0.7 to 0 at d>=0, donor/acceptor pairs only, weight -0.587
-- cutoff 8 A; final affinity = e / (1 + 0.0585 * numRotatableBonds)
+- cutoff 8 A; final affinity = e / (1 + 0.05846 * numRotatableBonds)
 
-Reference implementation to read (C++, authoritative): `~/projects/bioinformatics/docking/qvina/scip-qvina/src/lib/everything.cpp`,
+Reference implementation to read (C++, authoritative): `../engine/src/lib/everything.cpp` (and `wasm/vendor/lib/everything.cpp`),
 weights in `current_weights.cpp`, grid interpolation in `grid.cpp` / `grid_avx2.cpp`.
 
 ## 5. Rules for every slice

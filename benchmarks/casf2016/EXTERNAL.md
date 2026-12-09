@@ -10,6 +10,10 @@ The official **CASF-2016** Core Set archive (`CASF-2016.tar.gz`, 285 protein–l
 ```bash
 cd benchmarks/casf2016
 python3 scripts/prep_casf2016.py --casf-dir inputs/raw/CASF2016 --out-dir inputs/prep --screening
+# Quick end-to-end harness smoke test without CASF-2016.tar.gz:
+# python3 scripts/prep_casf2016.py --make-smoke --out-dir /tmp/vt_casf_smoke
 ```
+
+3. Build the VinaTogether native engine (`cmake -S engine -B engine/build && cmake --build engine/build -j`, producing `engine/build/qvina2`). To also run the external baselines (`qv21` and `qvw`), install upstream [`QVina/qvina`](https://github.com/QVina/qvina) binaries (`qvina2.1` and `qvina-w`) on `PATH` (or `~/.local/bin/`) or pass `--bin-dir <dir>` to `run_casf2016.py` / `--engines vt_std vt_w vt_std_quick vt_w_quick` to `run_campaign.py`.
 
 All summary evaluation tables, per-complex timings, and 5,000-resample paired bootstrap confidence intervals used to generate the manuscript figures and tables are already stored in `benchmarks/casf2016/results/`, allowing offline reproduction of all figures and the manuscript PDF without downloading the raw archive.

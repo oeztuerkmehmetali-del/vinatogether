@@ -5,6 +5,7 @@ and Wong color-blind-safe palette matching schematic Figures 1 & 4.
 import json
 from pathlib import Path
 import numpy as np, pandas as pd, matplotlib
+from scipy import stats
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
@@ -58,27 +59,61 @@ engines_order = ["qv21", "qvw", "vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
 
 fig = plt.figure(figsize=(6.9, 2.85))
 
-axA = fig.add_axes([0.115, 0.27, 0.175, 0.59])
-axB = fig.add_axes([0.315, 0.27, 0.265, 0.59])
-axC1 = fig.add_axes([0.720, 0.27, 0.125, 0.59])
-axC2 = fig.add_axes([0.860, 0.27, 0.125, 0.59])
+axA = fig.add_axes([0.108, 0.27, 0.172, 0.59])
+axB = fig.add_axes([0.300, 0.27, 0.265, 0.59])
+axC1 = fig.add_axes([0.732, 0.27, 0.120, 0.59])
+axC2 = fig.add_axes([0.867, 0.27, 0.120, 0.59])
 
 # ==========================================
-# Panel A: Scoring & cluster ranking (N = 285, cognate)
+# Panel A: Scoring & cluster ranking (N = 285, cognate; 5,000-resample 95% bootstrap CIs)
 # ==========================================
+RUNS_DIR = PAPER_DIR.parent / "benchmarks" / "casf2016" / "runs"
 y_pos = np.arange(len(engines_order))
 pear_rs = [cognate_map[e]["pear_r"] for e in engines_order]
 spear_s = [cognate_map[e]["rk_raw"][0] for e in engines_order]
+pear_err_lo, pear_err_hi = [], []
+spear_err_lo, spear_err_hi = [], []
+
+for idx_e, e in enumerate(engines_order):
+    cdir = Path(cognate_map[e]["run_dir"])
+    if not cdir.exists():
+        cdir = RUNS_DIR / Path(cognate_map[e]["name"])
+    cdf = pd.read_csv(cdir / "scores.tsv", sep="\t")
+    exp_all = cdf["logka"].to_numpy(float)
+    pred_all = -cdf["score"].to_numpy(float)
+    rng_r = np.random.default_rng(20260101)
+    b_idx = rng_r.integers(0, len(cdf), size=(5000, len(cdf)))
+    ex = exp_all[b_idx] - exp_all[b_idx].mean(axis=1, keepdims=True)
+    pr = pred_all[b_idx] - pred_all[b_idx].mean(axis=1, keepdims=True)
+    r_boot = (ex * pr).sum(axis=1) / np.sqrt((ex ** 2).sum(axis=1) * (pr ** 2).sum(axis=1))
+    r_lo, r_hi = np.percentile(r_boot, [2.5, 97.5])
+    pear_err_lo.append(pear_rs[idx_e] - r_lo)
+    pear_err_hi.append(r_hi - pear_rs[idx_e])
+
+    sp_arr = np.array([
+        0.0 if (np.std(g["logka"]) == 0 or np.std(g["score"]) == 0)
+        else float(stats.spearmanr(g["logka"], -g["score"]).statistic)
+        for _, g in cdf.groupby("target")
+    ])
+    rng_s = np.random.default_rng(20260101)
+    sp_boot = sp_arr[rng_s.integers(0, len(sp_arr), size=(5000, len(sp_arr)))].mean(axis=1)
+    sp_lo, sp_hi = np.percentile(sp_boot, [2.5, 97.5])
+    spear_err_lo.append(spear_s[idx_e] - sp_lo)
+    spear_err_hi.append(sp_hi - spear_s[idx_e])
 
 width = 0.37
+err_kw = dict(ecolor=INK, elinewidth=0.75, capsize=1.7, capthick=0.75)
 axA.grid(axis="x", color="#EBEEF2", linewidth=0.55, zorder=0)
-axA.barh(y_pos - width / 2, pear_rs, width, label="Scoring (Pearson R)", color=BLUE, edgecolor="none", zorder=3)
-axA.barh(y_pos + width / 2, spear_s, width, label="Ranking (Spearman ρ)", color=ORANGE, edgecolor="none", zorder=3)
+axA.barh(y_pos - width / 2, pear_rs, width, xerr=[pear_err_lo, pear_err_hi], error_kw=err_kw,
+         label="Scoring (Pearson R)", color=BLUE, edgecolor="none", zorder=3)
+axA.barh(y_pos + width / 2, spear_s, width, xerr=[spear_err_lo, spear_err_hi], error_kw=err_kw,
+         label="Ranking (Spearman ρ)", color=ORANGE, edgecolor="none", zorder=3)
 
 axA.set_yticks(y_pos)
 axA.set_yticklabels([ENGINE_LABELS[e] for e in engines_order])
 axA.invert_yaxis()
-axA.set_xlim(0.35, 0.62)
+axA.set_xlim(0.25, 0.67)
+axA.set_xticks([0.3, 0.4, 0.5, 0.6])
 axA.set_xlabel("Correlation coefficient")
 axA.set_title("A   Scoring & ranking", loc="left", fontweight="bold", fontsize=8.4, pad=8)
 axA.legend(frameon=False, fontsize=6.2, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=1, handlelength=1.0, handletextpad=0.4)
@@ -86,31 +121,49 @@ for sp in ("top", "right"):
     axA.spines[sp].set_visible(False)
 
 # ==========================================
-# Panel B: Forward screening (anchored at 50% random ROC-AUC baseline)
+# Panel B: Forward screening (anchored at 50% random ROC-AUC baseline; 57-target 95% bootstrap CIs)
 # ==========================================
 aucs = [screening_map[e]["enrichment"]["AUC"] for e in engines_order]
 auc_sc = [screening_map[e]["enrichment"]["AUC_sizecorr"] for e in engines_order]
 ef1s = [screening_map[e]["enrichment"]["EF1"] for e in engines_order]
 bedrocs = [screening_map[e]["enrichment"]["BEDROC"] for e in engines_order]
+auc_err_lo, auc_err_hi = [], []
+sc_err_lo, sc_err_hi = [], []
+
+for idx_e, e in enumerate(engines_order):
+    sdir = Path(screening_map[e]["run_dir"])
+    if not sdir.exists():
+        sdir = RUNS_DIR / Path(screening_map[e]["name"])
+    edf = pd.read_csv(sdir / "enrichment_per_target.tsv", sep="\t")
+    rng_t = np.random.default_rng(20260101)
+    t_idx = rng_t.integers(0, len(edf), size=(5000, len(edf)))
+    a_lo, a_hi = np.percentile(edf["AUC"].to_numpy()[t_idx].mean(axis=1), [2.5, 97.5])
+    s_lo, s_hi = np.percentile(edf["AUC_sizecorr"].to_numpy()[t_idx].mean(axis=1), [2.5, 97.5])
+    auc_err_lo.append(aucs[idx_e] - a_lo)
+    auc_err_hi.append(a_hi - aucs[idx_e])
+    sc_err_lo.append(auc_sc[idx_e] - s_lo)
+    sc_err_hi.append(s_hi - auc_sc[idx_e])
 
 x = np.arange(len(engines_order))
 width_b = 0.37
 
 axB.grid(axis="x", color="#EBEEF2", linewidth=0.55, zorder=0)
 axB.axvline(50.0, color="#687382", linestyle="--", linewidth=0.75, zorder=1)
-axB.barh(x - width_b / 2, aucs, width_b, label="ROC-AUC (%)", color=GREEN, edgecolor="none", zorder=3)
-axB.barh(x + width_b / 2, auc_sc, width_b, label="Size-corr. AUC (%)", color=SKY, edgecolor="none", zorder=3)
+axB.barh(x - width_b / 2, aucs, width_b, xerr=[auc_err_lo, auc_err_hi], error_kw=err_kw,
+         label="ROC-AUC (%)", color=GREEN, edgecolor="none", zorder=3)
+axB.barh(x + width_b / 2, auc_sc, width_b, xerr=[sc_err_lo, sc_err_hi], error_kw=err_kw,
+         label="Size-corr. AUC (%)", color=SKY, edgecolor="none", zorder=3)
 
 axB.set_yticks(x)
 axB.set_yticklabels([])
 axB.invert_yaxis()
-axB.set_xlim(50, 83.5)
+axB.set_xlim(50, 92.5)
 axB.set_xticks([50, 55, 60, 65, 70])
 axB.set_xlabel("ROC-AUC (%, 50 = random)")
 axB.set_title("B   Forward screening (57 × 285)", loc="left", fontweight="bold", fontsize=8.4, pad=8)
 
 for idx, (ef1, bed) in enumerate(zip(ef1s, bedrocs)):
-    axB.text(65.9, idx, f"EF1%: {ef1 + 1e-9:.1f} | BEDROC: {bed + 1e-9:.1f}", va="center", ha="left", fontsize=5.7, color="#2B313B", fontweight="bold")
+    axB.text(70.8, idx, f"EF1%: {ef1 + 1e-9:.1f} | BEDROC: {bed + 1e-9:.1f}", va="center", ha="left", fontsize=5.5, color="#2B313B", fontweight="bold")
 
 axB.legend(frameon=False, fontsize=6.2, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=1, handlelength=1.0, handletextpad=0.4)
 for sp in ("top", "right"):

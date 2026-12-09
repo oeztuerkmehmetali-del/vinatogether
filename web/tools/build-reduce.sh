@@ -2,7 +2,9 @@
 # Build reduce (rlabduke/reduce, Apache-2.0) to Wasm CLI module; trimmed het dict embedded at /reduce_wwPDB_het_dict.txt.
 set -euo pipefail
 cd "$(dirname "$0")"
-source "${EMSDK:-$HOME/software/emsdk}/emsdk_env.sh" >/dev/null 2>&1
+if ! command -v emcc >/dev/null 2>&1; then
+  source "${EMSDK:-$HOME/software/emsdk}/emsdk_env.sh" >/dev/null 2>&1
+fi
 R=vendor/reduce
 mkdir -p build
 SRC="$(ls $R/reduce_src/*.cpp | grep -v "reduce_bpl\|neighbors") $R/reduce_src/hybrid_36_c.c $R/libpdb/*.cpp $R/toolclasses/*.cpp"

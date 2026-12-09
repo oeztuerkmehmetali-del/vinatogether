@@ -55,9 +55,12 @@ file(GLOB srcqvina
 
 
 
-add_library(qvinaDynamic SHARED
-        ${srcqvina})
-set_target_properties(qvinaDynamic PROPERTIES CXX_VISIBILITY_PRESET hidden)
+option(BUILD_SHARED_LIB "Build qvinaDynamic shared library" OFF)
+if (BUILD_SHARED_LIB OR BUILD_SUB_CMAKE)
+    add_library(qvinaDynamic SHARED ${srcqvina})
+    set_target_properties(qvinaDynamic PROPERTIES CXX_VISIBILITY_PRESET hidden)
+    target_link_libraries(qvinaDynamic ${LIBS})
+endif()
 
 option(NEEDEX "Build CLI executable" ON)
 if (NEEDEX)
@@ -65,4 +68,3 @@ if (NEEDEX)
     set_target_properties(qvina PROPERTIES OUTPUT_NAME qvina2)
     target_link_libraries(qvina ${LIBS})
 endif()
-target_link_libraries(qvinaDynamic ${LIBS})

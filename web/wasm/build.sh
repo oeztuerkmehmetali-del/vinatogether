@@ -13,7 +13,9 @@ if [ "$T" = native ]; then
   g++ $COMMON -pthread -o build/native/wdtest test/native_main.cpp $SRC
   exit
 fi
-source ~/software/emsdk/emsdk_env.sh >/dev/null
+if ! command -v em++ >/dev/null 2>&1; then
+  source "${EMSDK:-$HOME/software/emsdk}/emsdk_env.sh" >/dev/null
+fi
 EXPORTS='_wd_error,_wd_set_grids,_wd_done_ptr,_wd_begin,_wd_score_pose,_wd_set_receptor,_wd_intra,_wd_start,_wd_pump,_wd_progress,_wd_finish,_wd_end,_malloc,_free'
 FLAGS="$COMMON -fwasm-exceptions -msimd128 -flto"
 LINK="-sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createWdModule -sENVIRONMENT=web,worker,node -sSTACK_SIZE=1048576 -sSTACK_OVERFLOW_CHECK=1 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=4GB -sEXPORTED_FUNCTIONS=$EXPORTS -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPF32,HEAPF64,HEAP32,UTF8ToString -sFILESYSTEM=0 -sASSERTIONS=0"

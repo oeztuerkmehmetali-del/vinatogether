@@ -3,8 +3,11 @@ engine/build/
 web/node_modules/
 web/dist/
 web/.vitest/
+web/wasm/build/
 web/tools/vendor/
-web/src/engines/webgpu/harness/
+web/tools/build/obabel-obj/
+web/obabel-*-src.tar.gz
+web/.env.local
 
 # LaTeX build intermediates
 paper/*.aux
@@ -13,6 +16,7 @@ paper/*.out
 paper/*.fls
 paper/*.fdb_latexmk
 paper/*.synctex.gz
+paper/main.pdf
 paper/build/
 
 # Large external benchmark archives & raw pose dumps (>50 MB, fetched/generated separately)
@@ -20,8 +24,12 @@ benchmarks/casf2016/inputs/raw/
 benchmarks/casf2016/inputs/prep/
 benchmarks/casf2016/runs/*/*/poses/
 benchmarks/casf2016/runs/*/*/logs/
+benchmarks/casf2016/runs/campaign*
+benchmarks/casf2016/runs/PAUSED
+benchmarks/casf2016/runs/ALL_DONE
 
-# OS / Python caches
+# OS, editor & Python caches
 __pycache__/
 *.pyc
 .DS_Store
+tags

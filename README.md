@@ -64,7 +64,7 @@ Scaling stagnation patience to 20% of each ligand's degree-of-freedom budget acc
 
 ### Virtual screening across 57 protein families (16,245 pairs per engine)
 
-**VinaTogether Standard** matches QuickVina 2.1 early hit enrichment in 1.73× less time, **VinaTogether Wide** reproduces QuickVina-W identically in single-threaded runs at 2.24× its speed, and **Wide-Quick** accelerates screening **3.89×** with 5,000-resample bootstrap 95% confidence intervals spanning zero on `EF₁%` (`-0.51 [-2.46, +1.22]`).
+**VinaTogether Standard** matches QuickVina 2.1 early hit enrichment in 1.73× less time, **VinaTogether Wide** reproduces QuickVina-W identically in single-threaded runs at 2.24× its speed, and **Wide-Quick** accelerates screening **3.89×** with 5,000-resample bootstrap 95% confidence intervals spanning zero on `EF₁%` (`-0.51 [-2.51, +1.17]`).
 
 ![Figure 3. CASF-2016 scoring, cluster ranking, and 57-target forward screening enrichment.](paper/fig_screening.png)
 
@@ -141,9 +141,9 @@ npm run preview         # Local COOP/COEP preview server
 
 ```bash
 cd paper
-pdflatex -interaction=nonstopmode main.tex
-pdflatex -interaction=nonstopmode main.tex
-pdflatex -interaction=nonstopmode main.tex
+pdflatex -interaction=nonstopmode -jobname=VinaTogether_paper main.tex
+pdflatex -interaction=nonstopmode -jobname=VinaTogether_paper main.tex
+cp VinaTogether_paper.pdf ../web/public/VinaTogether_paper.pdf
 ```
 
 ### Regenerate numeric figures from stored results (offline)
@@ -156,13 +156,14 @@ python3 fig_screening.py
 
 ### Re-run the full CASF-2016 benchmark from raw structures
 
-Follow [`benchmarks/casf2016/EXTERNAL.md`](benchmarks/casf2016/EXTERNAL.md) to prepare the 285 CASF-2016 complexes, then run:
+Follow [`benchmarks/casf2016/EXTERNAL.md`](benchmarks/casf2016/EXTERNAL.md) to prepare the 285 CASF-2016 complexes (and build `engine/build/qvina2` above; to include external `qv21` and `qvw` baselines, place `qvina2.1` and `qvina-w` on `PATH` or pass `--bin-dir`), then run:
 
 ```bash
 cd benchmarks/casf2016
-python3 scripts/run_campaign.py --prep-dir inputs/prep --runs-dir runs
+# Run all four VinaTogether modes (omit --engines to include qv21 and qvw when installed on PATH):
+python3 scripts/run_campaign.py --prep-dir inputs/prep --runs-dir runs --engines vt_std vt_w vt_std_quick vt_w_quick
 python3 scripts/eval_casf2016.py --prep-dir inputs/prep --skip-rmsd \
-  --runs runs/screening_pocket_e8_t1/{qv21,qvw,vt_std,vt_w,vt_std_quick,vt_w_quick} \
+  --runs runs/screening_pocket_e8_t1/{vt_std,vt_w,vt_std_quick,vt_w_quick} \
   --out-json results/screening_pocket_e8_t1.json \
   --paired-tsv results/screening_pocket_e8_t1_paired.tsv
 ```

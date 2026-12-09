@@ -22,7 +22,6 @@ const ACCEPTOR = new Set([4, 5, 8, 9]);
 export const xsIsHydrophobic = (t: number) => HYDROPHOBIC.has(t);
 export const xsHBondPossible = (a: number, b: number) =>
   (DONOR.has(a) && ACCEPTOR.has(b)) || (DONOR.has(b) && ACCEPTOR.has(a));
-export const xsIsPolar = (t: number) => DONOR.has(t) || ACCEPTOR.has(t);
 
 export interface AdInfo { cov: number; el: string; metalXs: boolean }
 

@@ -14,22 +14,14 @@ Metrics match BOTH official CASF-2016 (Su et al., JCIM 2019) AND the project's D
   5. Speed & Identity     : Mean/median core-seconds/pair, speedup vs first run, optional exact score identity check.
 """
 import argparse
-import importlib.util
 import json
+import math
 from pathlib import Path
 import numpy as np
 from scipy import stats
 from rdkit import Chem
 from rdkit.Chem import rdDetermineBonds, rdMolAlign
 from rdkit.Geometry import Point3D
-
-HERE = Path(__file__).resolve().parent
-BT_PATH = HERE.parent / "c9" / "reference" / "bootstrap_tldr.py"
-_bt = None
-if BT_PATH.exists():
-    spec = importlib.util.spec_from_file_location("bt", BT_PATH)
-    _bt = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(_bt)
 
 
 # -------------------- DUD-E-Z identical ROC / adj logAUC / BEDROC / EF --------------------
@@ -83,14 +75,9 @@ def _adj_logauc_fallback(points, lo=0.001, hi=1.0):
 
 def enrichment_metrics(is_lig: np.ndarray, n_lig: int, n_dec: int):
     pts_raw = roc_points(is_lig, n_lig, n_dec)
-    if _bt is not None:
-        pts = _bt.interpolate_curve(pts_raw)
-        auc = _bt.AUC(pts) * 100.0
-        lauc = _bt.logAUC(pts) * 100.0
-    else:
-        pts = _interp_curve_fallback(pts_raw)
-        auc = _auc_fallback(pts) * 100.0
-        lauc = _adj_logauc_fallback(pts) * 100.0
+    pts = _interp_curve_fallback(pts_raw)
+    auc = _auc_fallback(pts) * 100.0
+    lauc = _adj_logauc_fallback(pts) * 100.0
     n = len(is_lig)
     def ef(frac):
         top = max(1, int(round(n * frac)))
@@ -575,8 +562,16 @@ def main():
 
     if args.out_json:
         args.out_json.parent.mkdir(parents=True, exist_ok=True)
-        clean = [{k: v for k, v in r.items() if k not in ("scores_map", "per_target_pose", "pair_wall", "pair_core", "pair_top1")} for r in results]
-        args.out_json.write_text(json.dumps(clean, indent=2) + "\n")
+        def _sanitize(v):
+            if isinstance(v, float) and not math.isfinite(v):
+                return None
+            if isinstance(v, dict):
+                return {k: _sanitize(x) for k, x in v.items()}
+            if isinstance(v, (list, tuple)):
+                return [_sanitize(x) for x in v]
+            return v
+        clean = [_sanitize({k: v for k, v in r.items() if k not in ("scores_map", "per_target_pose", "pair_wall", "pair_core", "pair_top1")}) for r in results]
+        args.out_json.write_text(json.dumps(clean, indent=2, allow_nan=False) + "\n")
 
 
 if __name__ == "__main__":

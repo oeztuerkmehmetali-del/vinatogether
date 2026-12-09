@@ -28,6 +28,7 @@ import os
 import platform
 import random
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -38,20 +39,15 @@ from pathlib import Path
 
 DOCKING_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = DOCKING_ROOT.parent.parent
-QVINA_BUILD = DOCKING_ROOT / "qvina" / "build"
-VT_BIN = (REPO_ROOT / "engine" / "build" / "qvina2") if (REPO_ROOT / "engine" / "CMakeLists.txt").exists() else (QVINA_BUILD / "wide-10" / "qvina")
+VT_BIN = REPO_ROOT / "engine" / "build" / "qvina2"
 
 ENGINE_SPECS = {
-    "qv21":         {"bin_name": "qvina2.1", "default_path": Path.home() / ".local" / "bin" / "qvina2.1",                  "flags": []},
-    "qvw":          {"bin_name": "qvina-w",  "default_path": QVINA_BUILD / "upstream-qvina-w" / "qvina-w",                 "flags": []},
-    "vt_std_quick": {"bin_name": "qvina2",   "default_path": VT_BIN,                                                       "flags": ["--early_stop_share", "0.20"]},
-    "vt_std":       {"bin_name": "qvina2",   "default_path": VT_BIN,                                                       "flags": []},
-    "vt_w_quick":   {"bin_name": "qvina2",   "default_path": VT_BIN,                                                       "flags": ["--wide", "--early_stop_share", "0.20"]},
-    "vt_w":         {"bin_name": "qvina2",   "default_path": VT_BIN,                                                       "flags": ["--wide"]},
-    # Optional historical baselines
-    "vt10":         {"bin_name": "vt10",     "default_path": QVINA_BUILD / "final-07" / "qvina",                           "flags": []},
-    "vt11_std":     {"bin_name": "vt11",     "default_path": QVINA_BUILD / "wide-08b" / "qvina",                           "flags": []},
-    "vt11_w":       {"bin_name": "vt11",     "default_path": QVINA_BUILD / "wide-08b" / "qvina",                           "flags": ["--wide"]},
+    "qv21":         {"bin_names": ["qvina2.1"],         "default_path": Path.home() / ".local" / "bin" / "qvina2.1", "flags": []},
+    "qvw":          {"bin_names": ["qvina-w"],          "default_path": Path.home() / ".local" / "bin" / "qvina-w",  "flags": []},
+    "vt_std_quick": {"bin_names": ["qvina2", "vt12"],   "default_path": VT_BIN,                                      "flags": ["--early_stop_share", "0.20"]},
+    "vt_std":       {"bin_names": ["qvina2", "vt12"],   "default_path": VT_BIN,                                      "flags": []},
+    "vt_w_quick":   {"bin_names": ["qvina2", "vt12"],   "default_path": VT_BIN,                                      "flags": ["--wide", "--early_stop_share", "0.20"]},
+    "vt_w":         {"bin_names": ["qvina2", "vt12"],   "default_path": VT_BIN,                                      "flags": ["--wide"]},
 }
 SIX_ENGINES = ["qv21", "qvw", "vt_std_quick", "vt_std", "vt_w_quick", "vt_w"]
 SEARCH_RE = re.compile(r"searching finished in ([0-9.]+) seconds", re.I)
@@ -65,11 +61,24 @@ PROG_COLS = [
 
 def resolve_engine(engine: str, bin_override: Path | None, bin_dir: Path | None):
     spec = ENGINE_SPECS[engine]
+    p = None
     if bin_override:
         p = bin_override
-    elif bin_dir and (bin_dir / spec["bin_name"]).exists():
-        p = bin_dir / spec["bin_name"]
-    else:
+    elif bin_dir:
+        for name in spec["bin_names"]:
+            if (bin_dir / name).exists():
+                p = bin_dir / name
+                break
+    if p is None:
+        if spec["default_path"].exists():
+            p = spec["default_path"]
+        else:
+            for name in spec["bin_names"]:
+                found = shutil.which(name)
+                if found:
+                    p = Path(found)
+                    break
+    if p is None:
         p = spec["default_path"]
     return p, list(spec["flags"])
 
@@ -443,7 +452,7 @@ def main():
     ap.add_argument("--engines", nargs="+", choices=list(ENGINE_SPECS.keys()),
                     help="Interleaved multi-engine mode (writes to --track-dir/<engine> with per-pair shuffled order)")
     ap.add_argument("--bin", type=Path, help="Override engine binary path (single-engine mode)")
-    ap.add_argument("--bin-dir", type=Path, help="Directory holding portable binaries (qvina2.1, qvina-w, vt12)")
+    ap.add_argument("--bin-dir", type=Path, help="Directory holding engine binaries (qvina2, qvina2.1, qvina-w)")
     ap.add_argument("--extra", nargs="*", default=[], help="Extra engine CLI flags")
     ap.add_argument("--exh", type=int, default=8)
     ap.add_argument("--num-modes", type=int, default=9)

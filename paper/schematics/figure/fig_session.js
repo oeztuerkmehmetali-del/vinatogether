@@ -183,10 +183,10 @@ export default function draw(F, L) {
   for (const [xx, yy] of qckPts) L.circle(b, xx, yy, 2.6, { fill: INK, stroke: '#FFFFFF', width: 0.6 });
 
   L.text(b, X(1) + 5.0, Y(336) - 5.5, '**336 s**', { size: 7.7, color: ORANGE });
-  L.text(b, X(5) - 1.5, Y(78) - 8.2, '**78 s (4.3×)**', { size: 7.7, color: ORANGE, anchor: 'end', halo: true });
+  L.text(b, X(5) - 1.5, Y(78) - 8.2, '**78 s (4.3×)**', { size: 7.7, color: ORANGE, anchor: 'end' });
 
   L.text(b, X(1) + 5.0, Y(100) - 7.2, '**100 s**', { size: 7.7, color: INK });
-  L.text(b, X(5) - 1.5, Y(34) - 8.8, '**34 s (2.9×)**', { size: 7.7, color: INK, anchor: 'end', halo: true });
+  L.text(b, X(5) - 1.5, Y(34) - 8.8, '**34 s (2.9×)**', { size: 7.7, color: INK, anchor: 'end' });
 
   // Legend below x-axis
   L.line(b, [10, 226.5], [25, 226.5], { stroke: ORANGE, width: 1.6 });

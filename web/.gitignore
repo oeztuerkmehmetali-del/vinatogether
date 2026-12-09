@@ -1,8 +1,0 @@
-/dist/
-node_modules
-.vitest/
-wasm/build/
-tools/vendor/
-tools/build/obabel-obj/
-.env.local
-graphify-out/

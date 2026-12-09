@@ -2,7 +2,9 @@
 # Build fpocket (Discngine/fpocket, MIT; bundles Qhull) to a Wasm CLI module. Qhull runs in-process (run_qvoronoi), MEMFS only.
 set -euo pipefail
 cd "$(dirname "$0")"
-source "${EMSDK:-$HOME/software/emsdk}/emsdk_env.sh" >/dev/null 2>&1
+if ! command -v emcc >/dev/null 2>&1; then
+  source "${EMSDK:-$HOME/software/emsdk}/emsdk_env.sh" >/dev/null 2>&1
+fi
 F=vendor/fpocket; Q=$F/src/qhull/src
 SRC=""
 for f in fpmain psorting pscoring utils pertable memhandler voronoi sort calc writepdb rpdb tparams fparams pocket refine descriptors aa fpocket write_visu fpout atom writepocket voronoi_lst asa clusterlib energy topology read_mmcif; do SRC="$SRC $F/src/$f.c"; done

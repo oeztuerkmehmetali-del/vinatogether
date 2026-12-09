@@ -4,8 +4,8 @@ import { prepareAll } from '../tools/api';
 import { parseSmilesList, type LigandFormat, type LigandJob, type ReceptorFormat } from '../tools/types';
 import { splitLigandFile } from '../tools/library';
 import { CORRECTIONS, correct, sizes } from './rerank';
-import { autoBox, boxHtml, gridSpacingForBox, keyClick, mountBox, MAX_SIZE, parseCoords, PHONE_AUTO_CAP, pocketBox, POCKETS_VISIBLE, WIDE_MAX_SIZE, type Pocket } from './box';
-import { PHONE_THREADS, type Box, type DockingClient, type DockOutcome, type MolInput } from './client';
+import { autoBox, boxHtml, gridSpacingForBox, keyClick, mountBox, MAX_SIZE, parseCoords, PHONE_AUTO_CAP, pocketBox, POCKETS_VISIBLE, type Pocket } from './box';
+import { PHONE_THREADS, type DockingClient, type DockOutcome, type MolInput } from './client';
 import { buildPosesPdbqt, buildPosesSdf, buildResultsCsv, type ExportRow } from './export';
 import { buildSession, type RunSettings } from './session';
 import { clearLast, decodeState, encodeState, loadLast, okPoses, pack, pendingRows, saveLast, settingsKey, sharedInputs, unpack, type RunState } from './resume';
@@ -513,7 +513,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
         wrap.append(btn);
         if (openPick === r) {
           const ul = document.createElement('ul'); ul.setAttribute('role', 'listbox');
-          r.poses.forEach((p, k) => {
+          r.poses.forEach((_p, k) => {
             const li = document.createElement('li');
             li.textContent = `mode ${k + 1}: ${shown(r, k)}`;
             if (k === r.shown) li.className = 'cur';

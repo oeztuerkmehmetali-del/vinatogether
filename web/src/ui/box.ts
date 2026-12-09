@@ -1,5 +1,7 @@
 // Docking-box selection: pure logic (validate, auto box) + a small DOM block mounted by panel.ts.
 import type { Box } from './client';
+import * as toolsApi from '../tools/api';
+import type { ReceptorFormat } from '../tools/types';
 
 export const MAX_SIZE = 60;
 export const WIDE_MAX_SIZE = 100;
@@ -109,12 +111,9 @@ export function wholeProteinBox(coords: Array<[number, number, number]>, pad = 5
   return { center, size };
 }
 
-export interface ToolsApi {
-  detectPockets?: (receptorText: string, format: string) => Promise<Pocket[]>;
-}
 export interface BoxHooks {
   onChange: (b: Box, valid: boolean) => void;
-  getReceptor: () => { text: string; format: string } | null;
+  getReceptor: () => { text: string; format: ReceptorFormat } | null;
   /** Called with the detected pockets (best first) after each fpocket run. */
   onPockets?: (ps: Pocket[]) => void;
   /** Called when the user toggles "Whole protein" blind docking on or off. */
@@ -145,8 +144,7 @@ export const boxHtml = `
 export function mountBox(root: HTMLElement, hooks: BoxHooks) {
   const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>('#' + id)!;
   const inp = (id: string) => $<HTMLInputElement>(id);
-  let tools: ToolsApi | null = null;
-  let failed = false; // pocket detection unavailable or errored: Prepare must not wait for it
+  let failed = false; // pocket detection errored: Prepare must not wait for it
   let maxSize = MAX_SIZE;
 
   const get = (): Box => ({ center: [+inp('cx').value, +inp('cy').value, +inp('cz').value], size: [+inp('sx').value, +inp('sy').value, +inp('sz').value] });
@@ -179,20 +177,12 @@ export function mountBox(root: HTMLElement, hooks: BoxHooks) {
     if (!ps.length) $('toolmsg').textContent = 'no pockets found';
   }
 
-  // Optional module: resolved at build time only if src/tools/api.ts exists.
-  const mods = import.meta.glob<ToolsApi>('../tools/api.ts');
-  const loader = Object.values(mods)[0];
   const msg = (m: string) => { $('toolmsg').textContent = m; };
   const fail = (m: string) => { failed = true; msg(`${m}. Set the box by hand to go on.`); changed(); };
-  async function init() {
-    if (!loader) return fail('Tools unavailable: src/tools/api.ts not built yet (pocket detection disabled)');
-    try { tools = await loader(); } catch (e) { return fail(`Tools failed to load: ${e instanceof Error ? e.message : e}`); }
-    if (!tools.detectPockets) return fail('Tools module does not export detectPockets');
-    refreshTools();
-  }
+  const hasDetect = () => typeof toolsApi.detectPockets === 'function';
   const refreshTools = () => {
     const has = !!hooks.getReceptor();
-    $<HTMLButtonElement>('fpocket').disabled = !(has && tools?.detectPockets);
+    $<HTMLButtonElement>('fpocket').disabled = !(has && hasDetect());
     $<HTMLButtonElement>('wholeprot').disabled = !has;
   };
   async function run(btn: string, fn: () => Promise<void>) {
@@ -201,7 +191,7 @@ export function mountBox(root: HTMLElement, hooks: BoxHooks) {
   }
   $('fpocket').addEventListener('click', () => run('fpocket', async () => {
     const r = hooks.getReceptor()!; msg('running fpocket (Wasm worker)…');
-    const ps = await tools!.detectPockets!(r.text, r.format); setPockets(ps); if (ps.length) msg(`${ps.length} pockets; click one to apply`);
+    const ps = await toolsApi.detectPockets(r.text, r.format); setPockets(ps); if (ps.length) msg(`${ps.length} pockets; click one to apply`);
     hooks.onPockets?.(ps);
   }));
   const wholeBtn = () => $<HTMLButtonElement>('wholeprot');
@@ -235,7 +225,10 @@ export function mountBox(root: HTMLElement, hooks: BoxHooks) {
     root.dispatchEvent(new CustomEvent<boolean>(POCKETS_VISIBLE, { bubbles: true, detail: on }));
   }
   b.addEventListener('click', () => showPockets(b.getAttribute('aria-pressed') !== 'true'));
-  void Promise.resolve().then(init); // after mount: a failure reported here reaches hooks that use the returned control
+  void Promise.resolve().then(() => {
+    if (!hasDetect()) fail('Tools module does not export detectPockets');
+    else refreshTools();
+  });
 
   return {
     get, set, setMaxSize, setWhole, valid: () => !validateBox(get(), maxSize).errors.length, detectFailed: () => failed,

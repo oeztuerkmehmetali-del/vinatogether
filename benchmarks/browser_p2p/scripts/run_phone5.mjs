@@ -1,13 +1,12 @@
-// 5-device live phone test: Host (laptop) + home + nikon + bwcloud-tools connect and wait for the 5th device (phone).
-// Fires all 4 computers at the exact instant the phone sends its first WebRTC claim (when user taps "Dock for the shared run" on phone)
-// OR when /tmp/go_phone5 flag file is created. Also exports full per-ligand affinity table for cross-device parity verification!
+// 5-device live browser session harness: Host + optional SSH remotes (REMOTE="host1,host2,...") connect and wait for an interactive peer (e.g. smartphone).
+// Fires all desktop/server browsers when the interactive peer sends its first WebRTC claim (or when /tmp/go_phone5_<preset> is created).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 
 const PRESET = process.env.PRESET || 'quick';
-const URL_ = process.argv[2] ?? 'https://vinatogether.192-52-42-129.sslip.io/vinatogether/';
-const REMOTES = (process.env.REMOTE || 'home,nikon,bwcloud-tools').split(',').filter(Boolean);
+const URL_ = process.argv[2] ?? 'https://vinatogether.192-52-42-129.sslip.io/';
+const REMOTES = (process.env.REMOTE || '').split(',').filter(Boolean);
 const REC = process.env.REC || new URL('../inputs/3PTB.pdb', import.meta.url).pathname;
 const LIB = process.env.LIB || new URL('../inputs/zinc300.sdf', import.meta.url).pathname;
 const OUT_SCORES = process.env.OUT_SCORES || new URL(`../results/scores300_${PRESET}_5.json`, import.meta.url).pathname;

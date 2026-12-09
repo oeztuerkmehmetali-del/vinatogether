@@ -59,7 +59,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 ### 2.4 Cryptographic & Physical Zero-Trust Pose Verification
 - **Input Integrity:** Guests verify that received session inputs stay below `32 MB`, match
   the invite link's **SHA-256** digest, contain no pre-stuffed results, and obey bounded
-  docking settings (exhaustiveness `1–128`, modes `1–20`, box side `≤ 100 Å`).
+  docking settings (exhaustiveness `1–128`, modes `1–20`, box side `≤ 60 Å` pocket or `≤ 100 Å` Wide).
 - **Authenticated Result Authorship:** Each peer generates a non-extractable WebCrypto
   **ECDSA P-256** keypair per room (`web/src/share/sign.ts`), binding its `author` fingerprint
   1-to-1 to its authenticated WebRTC transport channel and blocking peer-ID grinding,
@@ -68,7 +68,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
   `web/src/share/verify.ts` verifies atom counts and X-Score types, rigid torsion-segment
   distances (`±0.15 Å`), 1–2 covalent bond lengths (`±0.25 Å`), 1–3 angle distances
   (`±0.375 Å`), signed tetrahedral chirality, inter-mode heavy-atom RMSD (`≥ 0.5 Å`),
-  search-box proximity (`+12 Å`), and exact AutoDock Vina energy (`±0.50 kcal/mol`), replacing
+  per-heavy-atom snapped grid-box containment (`±0.25 Å`), and exact AutoDock Vina energy (`±0.50 kcal/mol`), replacing
   claimed affinities with locally computed canonical scores.
 
 ### 2.5 Memory Caps, Worker Watchdogs & Safe Exports

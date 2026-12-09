@@ -330,7 +330,7 @@ def main():
     ap.add_argument("--procs", type=int, default=os.cpu_count() or 4)
     ap.add_argument("--screening", action="store_true", help="Also emit full 57x285 forward screening manifest")
     ap.add_argument("--make-smoke", action="store_true", help="Build a local 2P3U smoke fixture instead of ingesting CASF-2016")
-    ap.add_argument("--bench-dir", type=Path, default=Path(__file__).resolve().parent.parent / "qvina" / "bench")
+    ap.add_argument("--bench-dir", type=Path, default=Path(__file__).resolve().parents[3] / "web" / "src" / "prep" / "__fixtures__")
     args = ap.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)

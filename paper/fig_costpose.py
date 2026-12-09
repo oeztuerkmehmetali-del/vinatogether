@@ -61,9 +61,9 @@ def wilson_err(pct_list, n_list):
 
 fig = plt.figure(figsize=(6.9, 2.85))
 
-axA = fig.add_axes([0.075, 0.23, 0.250, 0.63])
-axB = fig.add_axes([0.395, 0.23, 0.245, 0.63])
-axC = fig.add_axes([0.745, 0.23, 0.225, 0.63])
+axA = fig.add_axes([0.072, 0.23, 0.248, 0.63])
+axB = fig.add_axes([0.388, 0.23, 0.242, 0.63])
+axC = fig.add_axes([0.720, 0.23, 0.236, 0.63])
 
 # ==========================================
 # Panel A: Speed vs Top-1 pose accuracy (N = 285, with 95% bootstrap CIs)
@@ -172,12 +172,12 @@ axC.set_yticks(y_pos)
 axC.set_yticklabels(engines)
 axC.invert_yaxis()
 axC.set_xlim(0, 12.8)
-axC.set_xlabel("6-core blind runtime (s, mean ± SEM)")
+axC.set_xlabel("6-core blind runtime (s, mean ± SEM)", fontsize=7.6)
 axC.set_title("C   Six-core scaling", loc="left", fontweight="bold", fontsize=8.5, pad=8)
 axC.legend(frameon=False, fontsize=6.1, loc="lower right", handlelength=1.0, handletextpad=0.35, borderpad=0.2)
 for sp in ("top", "right"):
     axC.spines[sp].set_visible(False)
 
-fig.savefig(OUT_DIR / "fig_costpose.pdf", bbox_inches="tight")
-fig.savefig(OUT_DIR / "fig_costpose.png", dpi=350, bbox_inches="tight")
+fig.savefig(OUT_DIR / "fig_costpose.pdf", bbox_inches="tight", pad_inches=0.05)
+fig.savefig(OUT_DIR / "fig_costpose.png", dpi=350, bbox_inches="tight", pad_inches=0.05)
 print("Successfully generated fig_costpose.pdf and fig_costpose.png")

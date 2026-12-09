@@ -26,19 +26,20 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$DIR"
+ROOT="$(cd "$DIR/.." && pwd)"
+cd "$ROOT"
 
 SEED="${SEED:-20260101}"
-PIDFILE="$DIR/runs/campaign.pid"
-LOGFILE="$DIR/runs/campaign.log"
+PIDFILE="$ROOT/runs/campaign.pid"
+LOGFILE="$ROOT/runs/campaign.log"
 ENGINES=(qv21 qvw vt_std_quick vt_std vt_w_quick vt_w)
 
 cmd="${1:-status}"
 profile="${2:-paper}"
 
 run_eval() {
-  mkdir -p "$DIR/reports"
-  for tr_dir in "$DIR"/runs/*/; do
+  mkdir -p "$ROOT/results"
+  for tr_dir in "$ROOT"/runs/*/; do
     [[ -d "$tr_dir" ]] || continue
     tr="$(basename "$tr_dir")"
     runs_ready=()
@@ -48,26 +49,26 @@ run_eval() {
     if [[ "${#runs_ready[@]}" -gt 0 ]]; then
       echo "=== Evaluating $tr (${#runs_ready[@]} engines) ==="
       python3 "$DIR/eval_casf2016.py" \
-        --prep-dir "$DIR/inputs/prep" \
+        --prep-dir "$ROOT/inputs/prep" \
         --runs "${runs_ready[@]}" \
-        --out-json "$DIR/reports/${tr}.json" \
-        --paired-tsv "$DIR/reports/${tr}_paired.tsv"
+        --out-json "$ROOT/results/${tr}.json" \
+        --paired-tsv "$ROOT/results/${tr}_paired.tsv"
     fi
   done
   for base in rep57_pocket_e8 rep57_blind_e16; do
-    if [[ -d "$DIR/runs/${base}_t1" && -d "$DIR/runs/${base}_t8" ]]; then
+    if [[ -d "$ROOT/runs/${base}_t1" && -d "$ROOT/runs/${base}_t8" ]]; then
       comb=()
       for eng in "${ENGINES[@]}"; do
-        [[ -f "$DIR/runs/${base}_t1/$eng/scores.tsv" ]] && comb+=("$DIR/runs/${base}_t1/$eng")
-        [[ -f "$DIR/runs/${base}_t8/$eng/scores.tsv" ]] && comb+=("$DIR/runs/${base}_t8/$eng")
+        [[ -f "$ROOT/runs/${base}_t1/$eng/scores.tsv" ]] && comb+=("$ROOT/runs/${base}_t1/$eng")
+        [[ -f "$ROOT/runs/${base}_t8/$eng/scores.tsv" ]] && comb+=("$ROOT/runs/${base}_t8/$eng")
       done
       if [[ "${#comb[@]}" -ge 2 ]]; then
         echo ""
         echo "=== Combined 1T vs 8T Scaling Report: $base ==="
         python3 "$DIR/eval_casf2016.py" \
-          --prep-dir "$DIR/inputs/prep" \
+          --prep-dir "$ROOT/inputs/prep" \
           --runs "${comb[@]}" \
-          --out-json "$DIR/reports/${base}_scaling.json"
+          --out-json "$ROOT/results/${base}_scaling.json"
       fi
     fi
   done
@@ -75,7 +76,7 @@ run_eval() {
 
 case "$cmd" in
   start)
-    mkdir -p "$DIR/runs"
+    mkdir -p "$ROOT/runs"
     if [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
       echo "Campaign already running (PGID $(cat "$PIDFILE")). Use: $0 status"
       exit 0
@@ -85,7 +86,7 @@ case "$cmd" in
       setsid bash -c '
         set -euo pipefail
         taskset -c 4-11 nice -n 19 ionice -c 3 python3 "'"$DIR"'/run_campaign.py" \
-          --prep-dir "'"$DIR"'/inputs/prep" --runs-dir "'"$DIR"'/runs" \
+          --prep-dir "'"$ROOT"'/inputs/prep" --runs-dir "'"$ROOT"'/runs" \
           --total-cores 8 --seed "'"$SEED"'" --engines '"${ENGINES[*]}"' \
           --tracks rep57:pocket:8:1 rep57:pocket:8:8 rep57:blind:16:1 rep57:blind:16:8
         bash "'"$DIR"'/launch_local.sh" eval
@@ -94,7 +95,7 @@ case "$cmd" in
       setsid bash -c '
         set -euo pipefail
         taskset -c 4-11 nice -n 19 ionice -c 3 python3 "'"$DIR"'/run_campaign.py" \
-          --prep-dir "'"$DIR"'/inputs/prep" --runs-dir "'"$DIR"'/runs" \
+          --prep-dir "'"$ROOT"'/inputs/prep" --runs-dir "'"$ROOT"'/runs" \
           --total-cores 8 --seed "'"$SEED"'" --engines '"${ENGINES[*]}"' \
           --tracks rep57:pocket:8:1 rep57:pocket:8:8 rep57:blind:16:1 rep57:blind:16:8 cognate:pocket:8:1 cognate:blind:16:1
         bash "'"$DIR"'/launch_local.sh" eval
@@ -105,14 +106,14 @@ case "$cmd" in
         set -euo pipefail
         echo "=== [PHASE 1] Pose + Blind + 1T/8T Scaling + Full-285 Ranking & Scoring (CPUs 4-11, zero SMT) ==="
         taskset -c 4-11 nice -n 19 ionice -c 3 python3 "'"$DIR"'/run_campaign.py" \
-          --prep-dir "'"$DIR"'/inputs/prep" --runs-dir "'"$DIR"'/runs" \
+          --prep-dir "'"$ROOT"'/inputs/prep" --runs-dir "'"$ROOT"'/runs" \
           --total-cores 8 --seed "'"$SEED"'" --engines '"${ENGINES[*]}"' \
           --tracks rep57:pocket:8:1 rep57:pocket:8:8 rep57:blind:16:1 rep57:blind:16:8 cognate:pocket:8:1 cognate:blind:16:1
         echo "=== [PHASE 1 EVAL] ==="
         bash "'"$DIR"'/launch_local.sh" eval
         echo "=== [PHASE 2] Official 57x285 Forward Screening AUC/EF/BEDROC (CPUs 4-11,16-23, 16 Zen 5c threads) ==="
         taskset -c 4-11,16-23 nice -n 19 ionice -c 3 python3 "'"$DIR"'/run_campaign.py" \
-          --prep-dir "'"$DIR"'/inputs/prep" --runs-dir "'"$DIR"'/runs" \
+          --prep-dir "'"$ROOT"'/inputs/prep" --runs-dir "'"$ROOT"'/runs" \
           --total-cores 16 --seed "'"$SEED"'" --engines '"${ENGINES[*]}"' \
           --tracks screening:pocket:8:1
         echo "=== [PHASE 2 EVAL] ==="
@@ -132,7 +133,7 @@ case "$cmd" in
       echo "Orchestrator: NOT RUNNING"
     fi
     echo ""
-    python3 "$DIR/run_campaign.py" --runs-dir "$DIR/runs" --status
+    python3 "$DIR/run_campaign.py" --runs-dir "$ROOT/runs" --status
     echo ""
     echo "Active docking workers (pid, nice, cpu_id, nlwp/threads, comm):"
     ps -eo pid,ni,psr,nlwp,comm | awk 'NR==1 || /qvina|vt12/' | head -n 25

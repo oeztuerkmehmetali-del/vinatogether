@@ -72,21 +72,21 @@
     "spear_all": 0.34758144656582446,
     "sd": 1.6458615313793905,
     "rk_raw": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "rk_le": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "rk_n33": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "enrichment": null,
@@ -172,21 +172,21 @@
     "spear_all": 0.20940348347423074,
     "sd": 1.672240409123505,
     "rk_raw": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "rk_le": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "rk_n33": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "enrichment": null,
@@ -272,21 +272,21 @@
     "spear_all": 0.2954405428271697,
     "sd": 1.6651857565254697,
     "rk_raw": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "rk_le": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "rk_n33": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "enrichment": null,
@@ -372,21 +372,21 @@
     "spear_all": 0.22269963544789395,
     "sd": 1.6910236260983986,
     "rk_raw": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "rk_le": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "rk_n33": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "enrichment": null,
@@ -472,21 +472,21 @@
     "spear_all": 0.257072909776163,
     "sd": 1.6887122590364996,
     "rk_raw": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "rk_le": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "rk_n33": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "enrichment": null,
@@ -572,21 +572,21 @@
     "spear_all": 0.25713915469007737,
     "sd": 1.6648185162882125,
     "rk_raw": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "rk_le": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "rk_n33": [
-      NaN,
-      NaN,
-      NaN,
+      null,
+      null,
+      null,
       0
     ],
     "enrichment": null,

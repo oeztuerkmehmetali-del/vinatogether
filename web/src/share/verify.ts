@@ -25,8 +25,6 @@ export const BOND_LENGTH_TOLERANCE = 0.25;
 export const RIGID_SEGMENT_TOLERANCE = 0.15;
 /** Per-heavy-atom tolerance beyond the snapped Vina grid boundary (Angstrom): covers f32 rounding & 0.375/0.65 A grid snapping while blocking out-of-box pocket hijacking. */
 export const BOX_ATOM_TOLERANCE = 0.25;
-/** Legacy centroid-margin alias retained for export compatibility. */
-export const BOX_CENTROID_MARGIN = BOX_ATOM_TOLERANCE;
 /** 1–3 bond-angle distance invariance tolerance (Angstrom): rigid-rotor Vina preserves all 1–3 distances up to f32 rounding. */
 export const ANGLE_DIST_TOLERANCE = 0.375;
 /** Minimum heavy-atom RMSD (Angstrom) required between distinct submitted binding modes (Vina clusters at 1.0 A). */

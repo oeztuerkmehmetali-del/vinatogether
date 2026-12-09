@@ -78,9 +78,9 @@
 
       <h3>2.4 Cryptographic &amp; Physical Zero-Trust Pose Verification</h3>
       <ul>
-        <li><strong>SHA-256 Input Binding:</strong> Guests verify that session inputs stay below <code>32 MB</code>, match the invite link's SHA-256 digest, carry no pre-stuffed results, and obey safe parameter bounds (exhaustiveness <code>1–128</code>, modes <code>1–20</code>, box side <code>&le; 100 &Aring;</code>).</li>
+        <li><strong>SHA-256 Input Binding:</strong> Guests verify that session inputs stay below <code>32 MB</code>, match the invite link's SHA-256 digest, carry no pre-stuffed results, and obey safe parameter bounds (exhaustiveness <code>1–128</code>, modes <code>1–20</code>, box side <code>&le; 60 &Aring;</code> pocket or <code>&le; 100 &Aring;</code> Wide).</li>
         <li><strong>ECDSA P-256 Result Authorship:</strong> Non-extractable per-room WebCrypto P-256 keypairs bind each <code>author</code> fingerprint 1-to-1 to its authenticated WebRTC channel, blocking peer-ID grinding, self-impersonation, and third-party ID squatting.</li>
-        <li><strong>Local Physics Re-Scoring (<code>&lt; 0.3 ms</code>):</strong> Every incoming 3D pose is checked for atom counts and X-Score types, rigid torsion-segment distances (<code>&plusmn;0.15 &Aring;</code>), 1–2 covalent bond lengths (<code>&plusmn;0.25 &Aring;</code>), 1–3 bond angles (<code>&plusmn;0.375 &Aring;</code>), signed tetrahedral chirality, inter-mode RMSD (<code>&ge; 0.5 &Aring;</code>), box-centroid margin (<code>+12 &Aring;</code>), and exact AutoDock Vina energy (<code>&plusmn;0.50 kcal/mol</code>) before storing locally rescored affinities.</li>
+        <li><strong>Local Physics Re-Scoring (<code>&lt; 0.3 ms</code>):</strong> Every incoming 3D pose is checked for atom counts and X-Score types, rigid torsion-segment distances (<code>&plusmn;0.15 &Aring;</code>), 1–2 covalent bond lengths (<code>&plusmn;0.25 &Aring;</code>), 1–3 bond angles (<code>&plusmn;0.375 &Aring;</code>), signed tetrahedral chirality, inter-mode RMSD (<code>&ge; 0.5 &Aring;</code>), per-heavy-atom snapped grid-box containment (<code>&plusmn;0.25 &Aring;</code>), and exact AutoDock Vina energy (<code>&plusmn;0.50 kcal/mol</code>) before storing locally rescored affinities.</li>
       </ul>
 
       <h3>2.5 Memory Caps, Worker Watchdogs &amp; Safe Exports</h3>
