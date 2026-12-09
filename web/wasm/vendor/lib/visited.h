@@ -64,8 +64,8 @@ inline bool check_entry_fast(const double* ex, double ef, uint64_t ez, uint64_t 
 		return true;
 	}
 	// Fallback for n > 64 (rare: >58 rotatable bonds): 64-bit gradient mask does not cover DOFs >= 64,
-	// so return false conservatively (never skip BFGS minimization when higher-index DOFs may disagree).
-	return false;
+	// so return true conservatively (interesting_w returns -1 => DO run BFGS when higher-index DOFs may disagree).
+	return true;
 }
 
 struct OctreeHit {

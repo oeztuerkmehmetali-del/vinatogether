@@ -19,13 +19,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const put = (u) => new Promise((res, rej) => { const q = http.request(u, { method: 'PUT' }, (r) => { let b = ''; r.on('data', (d) => b += d); r.on('end', () => res(JSON.parse(b))); }); q.on('error', rej); q.end(); });
 const procs = [], profs = [], browsers = [], exc = [];
 
+const WIN_REMOTE = process.env.WIN_REMOTE || '';
+
 async function browser(port, tag, rhost) {
   const stamp = `${port}_${Date.now()}`;
-  const isHeadlessLinuxNoGpu = Boolean(rhost && rhost !== 'home');
+  const isHeadlessLinuxNoGpu = Boolean(rhost && rhost !== WIN_REMOTE);
   if (rhost) {
-    const cmd = rhost === 'home'
+    const cmd = rhost === WIN_REMOTE
       ? `"/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --remote-debugging-port=${port} '--user-data-dir=C:\\temp\\pl_prof_${stamp}' --no-first-run about:blank`
-      : `~/chrome-linux64/chrome --no-sandbox --headless=new --disable-webgl --password-store=basic --remote-debugging-port=${port} --user-data-dir=/tmp/pl_prof_${stamp} --no-first-run about:blank`;
+      : `google-chrome --no-sandbox --headless=new --disable-webgl --password-store=basic --remote-debugging-port=${port} --user-data-dir=/tmp/pl_prof_${stamp} --no-first-run about:blank`;
     procs.push(spawn('ssh', ['-tt', '-o', 'BatchMode=yes', '-L', `${port}:127.0.0.1:${port}`, rhost, cmd], { stdio: 'ignore' }));
   } else {
     const prof = fs.mkdtempSync('/tmp/pl_prof_');

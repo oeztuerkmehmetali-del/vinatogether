@@ -4,10 +4,7 @@ on clean clones without the schematic runtime, converts or verifies the self-con
 import os, shutil, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SCHEM = os.environ.get(
-    "SCHEMATIC_RENDERER",
-    os.path.expanduser("~/.agents/skills/schematic-figure/foundation/tools/render.mjs"),
-)
+SCHEM = os.environ.get("SCHEMATIC_RENDERER", "")
 PROJ = os.path.join(HERE, "schematics")
 FIG = os.path.join(PROJ, "figure", "fig_design.js")
 SVG = os.path.join(HERE, "fig_design.svg")

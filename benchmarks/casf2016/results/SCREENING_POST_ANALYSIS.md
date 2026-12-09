@@ -62,4 +62,4 @@ To account for ligand molecular weight and property biases in decoy sets, size-c
 
 1. **Robust Execution**: Exactly 16,245 / 16,245 pairs completed successfully across all 6 engines with zero failures.
 2. **Exact Engine Parity**: `vt_w` achieves identical enrichment performance to `qvw` while executing in 18.11s mean wall time vs 40.64s for `qvw` (**2.24x speedup**, and 1.40x faster than baseline `qv21`).
-3. **High-Speed Variants**: `vt_std_quick` and `vt_w_quick` offer massive speedups (**4.52x** and **3.89x** vs `qv21`) with only minor degradation in early enrichment.
+3. **High-Speed Variants**: `vt_w_quick` delivers a **3.89x** speedup over `qv21` while keeping `EF1%` intervals spanning zero and achieving the top size-controlled `EF1%` (`8.23`), whereas `vt_std_quick` reaches **4.52x** speed at the cost of a larger drop in `BEDROC` (`16.70 -> 13.30`) and `EF1%` (`7.89 -> 6.34`).

@@ -78,6 +78,7 @@ interface CachedLigand {
   ligand: Ligand;
   xs: Uint8Array;
   intra: IntraPairs;
+  refIntra: number;
   torsDiv: number;
   bonds: Array<{ a: number; b: number; r0: number }>;
   angles: Array<{ a: number; b: number; r0: number }>;
@@ -100,6 +101,8 @@ const sanitizeName = (s: string) => s.replace(/[\x00-\x1f\x7f]+/g, ' ').trim().s
 export interface ResultVerifier {
   /** Returns true iff `unpacked` is structurally sound and (when campaign inputs are real structures) physically matches Vina energy & geometry for ligand `i`. */
   verify(i: number, unpacked: unknown): unpacked is VerifiedPayload;
+  /** Returns the locally recomputed canonical Mode-1 Vina affinity for `unpacked` (for tamper-proof tier ranking). */
+  canonicalAffinity(i: number, unpacked: unknown): number | undefined;
   /** Returns the canonical locally-derived Ligand for index `i` when available, else a sanitized copy of the peer's Ligand. */
   canonicalLigand(i: number, fallback: Ligand): Ligand;
   /** Overwrites pose affinities with the verifier's own locally rescored Vina affinities so peers cannot bias rankings within tolerance. */
@@ -209,7 +212,9 @@ export function createResultVerifier(
         }
       }
       const intra = buildIntraPairs(ligand, neighbors);
-      const cached: CachedLigand = { ligand: { ...ligand, name: sanitizeName(m.name || ligand.name) }, xs, intra, torsDiv: 1 + 0.05846 * numTors, bonds, angles, rigidPairs, chirals };
+      const rawRefIntra = intraEnergy(intra, refCoords, 1000, true);
+      const refIntra = Number.isFinite(rawRefIntra) ? rawRefIntra : 0;
+      const cached: CachedLigand = { ligand: { ...ligand, name: sanitizeName(m.name || ligand.name) }, xs, intra, refIntra, torsDiv: 1 + 0.05846 * numTors, bonds, angles, rigidPairs, chirals };
       ligCache.set(i, cached);
       return cached;
     } catch {
@@ -309,6 +314,9 @@ export function createResultVerifier(
         }
         const bestIntra = intras[0];
         const tolTotal = SCORE_TOLERANCE_KCAL * expLig.torsDiv;
+        // Block self-intersecting torsion folds (where high intra[0] cancels algebraically in totals[0] - bestIntra)
+        if (bestIntra > Math.max(10, expLig.refIntra + 10)) return false;
+        if (poses[0].affinity < 0 && totals[0] > Math.max(0, expLig.refIntra) + tolTotal) return false;
         for (let k = 0; k < poses.length; k++) {
           // Pose 0 must be the lowest-total-energy pose so a clashing pose 0 cannot fabricate negative scores for poses 1..N
           if (k > 0 && totals[k] + tolTotal < totals[0]) return false;
@@ -319,6 +327,24 @@ export function createResultVerifier(
       };
 
       return checkFormula(true, 1000) || checkFormula(false, 1000);
+    },
+
+    canonicalAffinity(i: number, unpacked: unknown): number | undefined {
+      const expLig = getLigand(i);
+      const recAtoms = getReceptor();
+      if (!expLig || !recAtoms || !unpacked || typeof unpacked !== 'object') return undefined;
+      const poses = (unpacked as Partial<VerifiedPayload>).poses;
+      if (!Array.isArray(poses) || !poses.length) return undefined;
+      let bestTotal = Infinity, bestIntra = 0;
+      for (const p of poses) {
+        if (!p?.coords) return undefined;
+        const inter = directInter(recAtoms, expLig.xs, p.coords, true);
+        const intra = intraEnergy(expLig.intra, p.coords, 1000, true);
+        if (!Number.isFinite(inter) || !Number.isFinite(intra)) return undefined;
+        const tot = inter + intra;
+        if (tot < bestTotal) { bestTotal = tot; bestIntra = intra; }
+      }
+      return Number.isFinite(bestTotal) ? (bestTotal - bestIntra) / expLig.torsDiv : undefined;
     },
 
     canonicalPoses(i: number, poses: Pose[], _engine?: Backend): Pose[] {

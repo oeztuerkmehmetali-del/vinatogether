@@ -166,7 +166,7 @@ export function buildLigandTables(lig: Ligand, grids: GridSet): LigandTables {
   const sets = lig.rotatableBonds.map(rb => { const s = new Set<number>(rb.moves); s.add(rb.b); return s; });
   const order = [...sets.keys()].sort((p, q) => sets[q].size - sets[p].size || p - q);
   const owner = new Array<number>(n).fill(T);
-  for (let k = T - 1; k >= 0; k--) // descending size => smallest set containing the atom wins last
+  for (let k = 0; k < T; k++) // order is descending by branch size => nested child (smaller) overwrites parent last
     for (const i of sets[order[k]]) owner[i] = k;
   const rootAtom = Math.max(0, owner.indexOf(T));
   const origin = (f: number) => (f === T ? P[rootAtom] : P[lig.rotatableBonds[order[f]].b]);

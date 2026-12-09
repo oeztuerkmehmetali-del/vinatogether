@@ -61,9 +61,9 @@ def wilson_err(pct_list, n_list):
 
 fig = plt.figure(figsize=(6.9, 2.85))
 
-axA = fig.add_axes([0.072, 0.23, 0.248, 0.63])
-axB = fig.add_axes([0.388, 0.23, 0.242, 0.63])
-axC = fig.add_axes([0.720, 0.23, 0.236, 0.63])
+axA = fig.add_axes([0.068, 0.23, 0.228, 0.63])
+axB = fig.add_axes([0.354, 0.23, 0.220, 0.63])
+axC = fig.add_axes([0.708, 0.23, 0.246, 0.63])
 
 # ==========================================
 # Panel A: Speed vs Top-1 pose accuracy (N = 285, with 95% bootstrap CIs)
@@ -78,7 +78,11 @@ for ek, lbl, col in zip(eng_keys, labels, colors):
     r = cog_pocket[ek]
     rt = r["mean_wall_s"]
     t1 = r["top1_pct"]
-    ci_lo, ci_hi = r["top1_ci"]
+    rdf = pd.read_csv(BENCH_DIR / "runs" / "cognate_pocket_e8_t1" / ek / "rmsds.tsv", sep="\t")
+    cl_rates = rdf.groupby("target")["rmsd_top1"].apply(lambda s: 100.0 * (s <= 2.0).mean()).to_numpy()
+    rng_a = np.random.default_rng(20260101)
+    boot_t1 = cl_rates[rng_a.integers(0, len(cl_rates), size=(5000, len(cl_rates)))].mean(axis=1)
+    ci_lo, ci_hi = np.percentile(boot_t1, [2.5, 97.5])
     axA.errorbar(
         rt, t1, yerr=[[t1 - ci_lo], [ci_hi - t1]],
         fmt="o", markersize=5.6, color=col, markeredgecolor="white", markeredgewidth=0.65,
@@ -106,7 +110,7 @@ axA.minorticks_off()
 axA.set_xlabel("Mean single-core runtime (s, log scale)")
 axA.set_ylabel("Top-1 pose accuracy (≤ 2 Å, %)")
 axA.set_title("A   Speed vs accuracy", loc="left", fontweight="bold", fontsize=8.5, pad=8)
-axA.set_ylim(47, 71)
+axA.set_ylim(45.5, 72.5)
 for sp in ("top", "right"):
     axA.spines[sp].set_visible(False)
 

@@ -15,7 +15,7 @@ function heavyWithinGrid(coords: ArrayLike<number>, offset: number, heavy: reado
   for (let h = 0; h < heavy.length; h++) {
     const k = offset + 3 * heavy[h];
     const x = coords[k], y = coords[k + 1], z = coords[k + 2];
-    if (x < x0 || x > x1 || y < y0 || y > y1 || z < z0 || z > z1) return false;
+    if (!(x >= x0 && x <= x1 && y >= y0 && y <= y1 && z >= z0 && z <= z1)) return false;
   }
   return true;
 }

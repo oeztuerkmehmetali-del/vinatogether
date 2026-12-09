@@ -16,6 +16,8 @@ export interface Hooks<R> {
   ready(text: string): number;
   /** Checks a result that came from another machine. */
   ok(i: number, r: R): boolean;
+  /** Optional canonical affinity tier (2.0 kcal/mol buckets) computed from locally verified coordinates, preventing +/-0.50 kcal/mol tier-boundary gaming. */
+  tier?(i: number, r: R): number;
   /** The kept result of ligand `i` changed. */
   result(i: number): void;
 }
@@ -68,22 +70,38 @@ export function share<R>(t: Transport, j: Join, ligands: number | null, h: Hooks
         return;
       }
       if (!c) return; // inputs not loaded yet: the next heartbeat brings what was missed
+      let preVerifiedTier: number | undefined;
+      let preVerified = false;
       if (kind === 'done' && signer) {
         const dm = m as C.Msg<R> & { t: 'done' };
         if (!Number.isInteger(dm.i) || dm.i < 0 || dm.i >= c.done.length || typeof dm.author !== 'string') return;
+        // Validate physics/payload BEFORE ECDSA author registration or eviction so forged bogus frames cannot consume author slots
+        if (!h.ok(dm.i, dm.result)) return;
+        preVerified = true;
+        preVerifiedTier = h.tier ? h.tier(dm.i, dm.result) : C.resultTier(dm.result);
         const cur = c.done[dm.i];
         // Allow direct peers whose ID was previously squatted to enter verifyDone so eviction runs before tie-break comparison
         const mayEvictSquat = from === dm.peer && c.done.some((d) => d?.peer === dm.peer && d.author !== dm.author);
         // Drop redundant or losing tie-break submissions in O(1) before running canonicalJson + SHA-256 + ECDSA on 2 MB payloads
-        if (!mayEvictSquat && cur && !C.entryOutranks(c.id, dm.i, { peer: dm.peer, author: dm.author, sig: dm.sig, result: dm.result }, cur)) return;
+        if (!mayEvictSquat && cur && !C.entryOutranks(c.id, dm.i, { peer: dm.peer, author: dm.author, sig: dm.sig, tier: preVerifiedTier, result: dm.result }, cur)) return;
         let evictedAny = false;
-        const okSig = await signer.verifyDone(from, c.id, dm, (evictedAuthor, peer, replacementAuthor) => {
-          if (c && C.evictAuthor(c, evictedAuthor, peer, replacementAuthor).length) evictedAny = true;
-        });
+        const okSig = await signer.verifyDone(
+          from,
+          c.id,
+          dm,
+          (evictedAuthor, peer, replacementAuthor) => {
+            if (c && C.evictAuthor(c, evictedAuthor, peer, replacementAuthor).length) evictedAny = true;
+          },
+          () => {
+            const active = new Set<string>();
+            if (c) for (const d of c.done) if (d?.author) active.add(d.author);
+            return active;
+          },
+        );
         if (!okSig) return;
         if (evictedAny && c) for (const p of t.peers()) post([{ to: p, msg: C.beat(c, t.me) }]);
       }
-      const r = C.receive(c, from, m as C.Msg<R>, h.ok);
+      const r = C.receive(c, from, m as C.Msg<R>, preVerified ? () => true : h.ok, preVerified ? () => preVerifiedTier! : h.tier);
       post(r.out);
       // a `have` means the sender holds the inputs now; its earlier claim/failure messages may have reached me before I did
       if (kind === 'have') post(C.hint(c, t.me, from));

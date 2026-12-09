@@ -3,10 +3,7 @@ Data source: sweep300_20261205_{quick,normal}_{1..5}.log (300/300 ChEMBL+ZINC li
 import os, shutil, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SCHEM = os.environ.get(
-    "SCHEMATIC_RENDERER",
-    os.path.expanduser("~/.agents/skills/schematic-figure/foundation/tools/render.mjs"),
-)
+SCHEM = os.environ.get("SCHEMATIC_RENDERER", "")
 PROJ = os.path.join(HERE, "schematics")
 FIG = os.path.join(PROJ, "figure", "fig_session.js")
 SVG = os.path.join(HERE, "fig_sessionmerged.svg")

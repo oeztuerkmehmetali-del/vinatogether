@@ -122,7 +122,7 @@ export const hello = <R>(c: Campaign<R>, me: string, to: string): Out<R>[] => [.
  * Applies a message from a connected peer. `ok` checks a result payload (it comes from another machine).
  * Returns the ligands whose kept result changed and the messages to send back.
  */
-export function receive<R>(c: Campaign<R>, from: string, m: Msg<R>, ok: (i: number, r: R) => boolean = () => true): { changed: number[]; out: Out<R>[] } {
+export function receive<R>(c: Campaign<R>, from: string, m: Msg<R>, ok: (i: number, r: R) => boolean = () => true, tierOf?: (i: number, r: R) => number): { changed: number[]; out: Out<R>[] } {
   const none = { changed: [], out: [] };
   if (!m || typeof m !== 'object' || m.id !== c.id || !isPeerId(from)) return none;
   const index = (i: unknown): i is number => Number.isInteger(i) && (i as number) >= 0 && (i as number) < c.done.length;
@@ -166,7 +166,7 @@ export function receive<R>(c: Campaign<R>, from: string, m: Msg<R>, ok: (i: numb
       return none;
     case 'done': {
       if (!index(m.i) || !isPeerId(m.peer) || (m.author !== undefined && !isPeerId(m.author)) || !ok(m.i, m.result)) return none;
-      const tr = resultTier(m.result);
+      const tr = tierOf ? tierOf(m.i, m.result) : resultTier(m.result);
       return put(c, m.i, {
         peer: m.peer,
         ...(m.author !== undefined && { author: m.author }),

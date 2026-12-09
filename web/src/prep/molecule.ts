@@ -95,12 +95,15 @@ function parseMol2(text: string): Mol {
     return { a, b, order: o === 'ar' ? 1.5 : o === '2' ? 2 : o === '3' ? 3 : 1 };
   });
   // Infer formal charges from SYBYL types and bond-order sums (MOL2 column 9 stores partial charges, not formal)
-  const deg = new Int32Array(atoms.length), boSum = new Float64Array(atoms.length);
-  for (const b of bonds) { deg[b.a]++; deg[b.b]++; boSum[b.a] += b.order; boSum[b.b] += b.order; }
+  const deg = new Int32Array(atoms.length), boSum = new Float64Array(atoms.length), hasAr = new Uint8Array(atoms.length);
+  for (const b of bonds) {
+    deg[b.a]++; deg[b.b]++; boSum[b.a] += b.order; boSum[b.b] += b.order;
+    if (b.order === 1.5) { hasAr[b.a] = 1; hasAr[b.b] = 1; }
+  }
   atoms.forEach((a, i) => {
     const sy = sybyls[i], bo = Math.round(boSum[i] * 2) / 2;
     if (a.el === 'N') {
-      if ((sy === 'N.4' && deg[i] === 4) || (deg[i] >= 3 && bo === 4)) a.chg = 1;
+      if ((sy === 'N.4' && deg[i] === 4) || (!hasAr[i] && deg[i] >= 3 && bo === 4)) a.chg = 1;
     } else if (a.el === 'C' && sy === 'C.cat') {
       a.chg = 1;
     } else if (a.el === 'O') {

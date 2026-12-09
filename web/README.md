@@ -13,7 +13,7 @@ Zero-install browser molecular docking and WebRTC peer-to-peer screening applica
 | **[SOURCE — WASM CORE]** | `wasm/src/`, `wasm/vendor/` | C++17 `wd_*` API wrapping the VinaTogether search & exact rescoring core for Emscripten |
 | **[SOURCE — WASM TOOLS]** | `tools/src/`, `tools/vendor/`, `tools/dict/` | Source & dictionaries for in-browser OpenBabel, Reduce, and fpocket Wasm modules (`bash tools/fetch-vendor.sh` fetches pinned upstream commits) |
 | **[SCRIPTS — BUILD]** | `wasm/build.sh`, `tools/build-*.sh`, `tools/pack-obabel-source.sh` | Emscripten (`3.1.74`) build scripts producing `wasm/dist/` and `tools/build/`, plus GPL-2.0 source archiver |
-| **[SCRIPTS — QA & SYNC]** | `scripts/check-isolation.mjs`, `scripts/check-compat.mjs`, `scripts/sync-home.sh`, `scripts/sync-all.sh` | COOP/COEP check, multi-browser engine harness, live file-watcher sync, and production deploy |
+| **[SCRIPTS — QA & DEPLOY]** | `scripts/check-isolation.mjs`, `scripts/check-compat.mjs`, `scripts/sync-all.sh` | COOP/COEP check, multi-browser engine harness, and atomic production bundle deploy |
 | **[BENCHMARK]** | `../benchmarks/browser_p2p/` | 1-to-5 device heterogeneous WebRTC P2P session scaling harness (`scripts/run_phone5.mjs`) and recorded 300-molecule results |
 | **[DEPLOY CONFIG]** | `deploy/bwcloud-user-data.yaml`, `public/_headers`, `DEPLOY.md` | Production nginx / cloud-init config, strict CSP + COOP/COEP headers, and TURN setup |
 | **[OUTPUT]** | `dist/` | Production static bundle served at `https://vinatogether.192-52-42-129.sslip.io/` (`vinatogether.biologie.uni-freiburg.de` pending campus DNS) |

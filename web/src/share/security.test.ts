@@ -631,5 +631,60 @@ describe('security: 3Dmol SDF sanitizer, parser bounds, CSV formula injection & 
     }] as unknown as Parameters<typeof buildPosesSdf>[0];
     expect(buildPosesSdf(noAdRow)).toContain('V2000');
     expect(buildPosesPdbqt(noAdRow)).toContain('MODEL 1');
-  });
+
+    // Pose-0 self-overlapping torsion fold (high intra[0] = +13.49 kcal/mol canceling in totals[0] - bestIntra) must be rejected
+    const clashPose = ref.poses.find((p) => p.name === 'golden1_multitors')!;
+    const clashCoords = Float32Array.from(clashPose.xyz.flat());
+    expect(v.verify(0, {
+      engine: 'wasm-mt',
+      secs: 1.0,
+      ligand: parsedLig.ligand,
+      poses: [{ coords: clashCoords, affinity: clashPose.qvina.affinity, rmsdLower: 0, rmsdUpper: 0 }],
+    })).toBe(false);
+
+    // Zero false rejections on all 300 real docked poses in example-session.json under tightened pose-0 strain & box bounds
+    const exState = decodeState(JSON.parse(readFileSync(new URL('../../public/example-session.json', import.meta.url), 'utf8')));
+    const exV = createResultVerifier(
+      exState.receptor,
+      exState.rows.map((r) => r.mol!),
+      exState.box,
+      exState.numModes,
+    );
+    let exChecked = 0, exRejected = 0;
+    for (let idx = 0; idx < exState.rows.length; idx++) {
+      const row = exState.rows[idx];
+      if (!row.poses.length || !row.ligand) continue;
+      exChecked++;
+      const canonLig = exV.canonicalLigand(idx, row.ligand);
+      const sameTypes = canonLig.atoms.every((a, k) => a.type === row.ligand!.atoms[k]?.type);
+      const poses = sameTypes ? row.poses : exV.canonicalPoses(idx, row.poses);
+      if (!exV.verify(idx, { engine: 'wasm-mt', secs: row.secs ?? 1, ligand: canonLig, poses })) exRejected++;
+    }
+    expect(exChecked).toBe(300);
+    expect(exRejected).toBe(0);
+
+    // Verification ordering: physically invalid signed `done` frames must NEVER consume signer author slots or block honest forwarded peers
+    const orderVictimSigner = await createRoomSigner('orderVictim');
+    const sentMsgs: Array<{ to: string | null; msg: unknown }> = [];
+    const orderTransport: Transport = {
+      me: 'orderVictim',
+      peers: () => ['malPeer', 'honestRelay'],
+      send: (to, msg) => sentMsgs.push({ to, msg }),
+    };
+    const orderJoin = await host(JSON.stringify({ dummy: 1 }));
+    const orderShare = share<unknown>(orderTransport, orderJoin, 5, {
+      ready: () => 5,
+      ok: (_i, r) => r === 'valid-pose',
+      result: () => {},
+    }, orderVictimSigner);
+    for (let s = 0; s < 200; s++) {
+      const fake = await createRoomSigner(`fakeOff${s}`);
+      const sig = await fake.signDone(orderJoin.id, 0, `fakeOff${s}`, 'bogus-unphysical-pose');
+      await orderShare.message('malPeer', { t: 'done', id: orderJoin.id, i: 0, peer: `fakeOff${s}`, ...sig, result: 'bogus-unphysical-pose' });
+    }
+    const honestOff = await createRoomSigner('honestOff1');
+    const honestSig = await honestOff.signDone(orderJoin.id, 0, 'honestOff1', 'valid-pose');
+    await orderShare.message('honestRelay', { t: 'done', id: orderJoin.id, i: 0, peer: 'honestOff1', ...honestSig, result: 'valid-pose' });
+    expect(orderShare.campaign?.done[0]?.peer).toBe('honestOff1');
+  }, 30000);
 });

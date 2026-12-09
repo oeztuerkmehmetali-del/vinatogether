@@ -10,7 +10,7 @@ export type LigandFormat = MolFormat | 'pdbqt';
 export interface LigandInput { format: LigandFormat; text: string; name?: string }
 export interface LigandResult {
   ligand: Ligand;
-  /** qvina conf-independent num_tors; affinity = e / (1 + 0.0585 * numTors). */
+  /** qvina conf-independent num_tors; affinity = e / (1 + 0.05846 * numTors). */
   numTors: number;
   warnings: string[];
 }

@@ -211,7 +211,7 @@ float grid_atom(int i, float vcap, bool want) {
   vec3 region = vec3(0.0);
   ivec3 a = ivec3(0);
   for (int d = 0; d < 3; d++) {
-    if (!(s[d] >= 0.0)) { miss[d] = s[d] < 0.0 ? -s[d] : 0.0; region[d] = -1.0; a[d] = 0; s[d] = 0.0; }
+    if (!(s[d] >= 0.0)) { miss[d] = -s[d]; region[d] = -1.0; a[d] = 0; s[d] = 0.0; }
     else if (s[d] >= dm1[d]) { miss[d] = s[d] - dm1[d]; region[d] = 1.0; a[d] = int(dm1[d]) - 1; s[d] = 1.0; }
     else { float k = floor(s[d]); a[d] = int(k); s[d] = s[d] - k; }
   }
@@ -338,6 +338,7 @@ float bfgs(float vcap) {
       }
       alpha *= 0.5;
     }
+    if (!(f1 < 1e30)) { break; }
     for (int i = 0; i < dof; i++) { dy[i] = gn[i] - gx[i]; }
     f0 = f1;
     for (int i = 0; i < cs; i++) { cw[i] = cn[i]; }
@@ -360,11 +361,17 @@ float bfgs(float vcap) {
         yhy -= dy[i] * hy[i];
       }
       float r = 1.0 / (alpha * yp);
-      for (int i = 0; i < dof; i++) {
-        for (int j = i; j < dof; j++) {
-          float u = alpha * r * (hy[i] * dp[j] + hy[j] * dp[i]) + alpha * alpha * (r * r * yhy + r) * dp[i] * dp[j];
-          hm[i * dof + j] += u;
-          if (j != i) { hm[j * dof + i] += u; }
+      float c1 = alpha * r;
+      float c2 = alpha * alpha * (r * r * yhy + r);
+      if (abs(c1) < 1e20 && abs(c2) < 1e20) {
+        for (int i = 0; i < dof; i++) {
+          for (int j = i; j < dof; j++) {
+            float u = c1 * (hy[i] * dp[j] + hy[j] * dp[i]) + c2 * dp[i] * dp[j];
+            if (abs(u) < 1e20) {
+              hm[i * dof + j] += u;
+              if (j != i) { hm[j * dof + i] += u; }
+            }
+          }
         }
       }
     }

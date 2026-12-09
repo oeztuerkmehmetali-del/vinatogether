@@ -519,11 +519,23 @@ WD_API int wd_finish(float* coords_out, double* stats_out) {
 		VINA_FOR_IN(i, out_cont)
 			refine_structure(m, prec, *J->ig, out_cont[i], authentic_v, J->par.mc.ssd_par.evals, !J->wide_mode);
 		if(out_cont.empty()) return 0;
-		out_cont.sort();
-		const fl best_intra = m.eval_intramolecular(prec, authentic_v, out_cont[0].c);
-		VINA_FOR_IN(i, out_cont)
-			if(not_max(out_cont[i].e))
-				out_cont[i].e = m.eval_adjusted(*J->wt, prec, J->ex ? static_cast<const igrid&>(*J->ex) : static_cast<const igrid&>(*J->ig), authentic_v, out_cont[i].c, best_intra);
+		if(J->ex) {
+			// Evaluate exact total energy first so best_intra comes from the true exact-best pose (matching Vina & shared.ts).
+			VINA_FOR_IN(i, out_cont)
+				if(not_max(out_cont[i].e))
+					out_cont[i].e = m.eval(prec, *J->ex, authentic_v, out_cont[i].c);
+			out_cont.sort();
+			const fl best_intra = m.eval_intramolecular(prec, authentic_v, out_cont[0].c);
+			VINA_FOR_IN(i, out_cont)
+				if(not_max(out_cont[i].e))
+					out_cont[i].e = J->wt->conf_independent(m, out_cont[i].e - best_intra);
+		} else {
+			out_cont.sort();
+			const fl best_intra = m.eval_intramolecular(prec, authentic_v, out_cont[0].c);
+			VINA_FOR_IN(i, out_cont)
+				if(not_max(out_cont[i].e))
+					out_cont[i].e = m.eval_adjusted(*J->wt, prec, *J->ig, authentic_v, out_cont[i].c, best_intra);
+		}
 		out_cont.sort();
 		output_container uniq;
 		VINA_FOR_IN(i, out_cont) add_to_output_container(uniq, out_cont[i], 1, out_cont.size());

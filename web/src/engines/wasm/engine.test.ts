@@ -60,6 +60,31 @@ describe('WasmEngine wideMode integration', () => {
         const tables = buildLigandTables(lig, grids);
         const gpuAff = directInter(recAtoms, ligandXs(tables), std.poses[0].coords, true) / torsionDivisor(tables.numTors);
         expect(Math.abs(wasmAff - gpuAff)).toBeLessThan(0.01);
+
+        // Nested torsion ownership on WebGPU/WebGL2: every rotatable bond must own >= 1 atom and preserve multi-level nesting
+        const ownedCounts = new Array<number>(tables.ntors + 1).fill(0);
+        for (let i = 0; i < tables.natoms; i++) ownedCounts[tables.owner[i]]++;
+        for (let k = 0; k < tables.ntors; k++) expect(ownedCounts[k]).toBeGreaterThan(0);
+        expect(Array.from(tables.parent).some((p) => p >= 0)).toBe(true);
+
+        // Exact Mode-1 best_intra consistency on coarse grids (spacing 0.65): wd_finish affinity must equal exact wd_score_pose
+        const coarseGrids = buildGrids(rec, box, gridTypesFor(lig), 0.65);
+        const coarseDock = await engExact.dock({ grids: coarseGrids, ligand: lig, box, exhaustiveness: 4, seed: 2, numModes: 5, quickShare: 0.2, wideMode: false });
+        const exactMode1 = await engExact.scorePose(coarseGrids, lig, coarseDock.poses[0].coords);
+        expect(Math.abs(coarseDock.poses[0].affinity - exactMode1)).toBeLessThan(1e-3);
+
+        // NaN coordinates must be rejected unconditionally by clusterPoses / heavyWithinGrid
+        const { clusterPoses } = await import('../shared');
+        const stride = 3 * tables.natoms + 2;
+        const raw = new Float32Array(2 * stride);
+        raw.set(std.poses[0].coords, 0);
+        raw[0] = Number.NaN;
+        raw[3 * tables.natoms] = -12.0;
+        raw.set(std.poses[0].coords, stride);
+        raw[stride + 3 * tables.natoms] = -8.0;
+        const clustered = clusterPoses(raw, 2, tables, 5, recAtoms, true, 'test', grids);
+        expect(clustered.length).toBe(1);
+        expect(clustered[0].coords.every(Number.isFinite)).toBe(true);
       } finally {
         engExact.dispose();
       }
@@ -74,5 +99,5 @@ describe('WasmEngine wideMode integration', () => {
     } finally {
       eng.dispose();
     }
-  }, 30000);
+  }, 60000);
 });

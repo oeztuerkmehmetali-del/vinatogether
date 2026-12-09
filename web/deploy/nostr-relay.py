@@ -450,17 +450,23 @@ async def handle_client(ws: Any) -> None:
     ip_counts[bucket] += 1
     try:
         while True:
-            timeout_s = IDLE_RECV_TIMEOUT_S if (state.subs or state.has_activity) else UNSUBSCRIBED_TIMEOUT_S
+            if state.subs or state.has_activity:
+                timeout_s = IDLE_RECV_TIMEOUT_S
+            else:
+                timeout_s = state.connected_at + UNSUBSCRIBED_TIMEOUT_S - time.time()
+                if timeout_s <= 0:
+                    await ws.close(1000, "idle timeout")
+                    break
             try:
                 raw = await asyncio.wait_for(ws.recv(), timeout=timeout_s)
             except asyncio.TimeoutError:
                 await ws.close(1000, "idle timeout")
                 break
-            if not isinstance(raw, str) or len(raw) > MAX_FRAME_BYTES or not json_depth_ok(raw):
-                continue
             now = time.time()
             if not state.allow_rate(now) or not allow_ip_window(ip_msg_times, bucket, now, IP_RATE_MAX_MSGS):
                 await safe_send(ws, ["NOTICE", "rate-limited: slow down"])
+                continue
+            if not isinstance(raw, str) or len(raw) > MAX_FRAME_BYTES or not json_depth_ok(raw):
                 continue
             try:
                 msg = json.loads(raw)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Crash-safe, resumable, trackable parallel docking runner for CASF-2016 with full stage timing.
 
-Supports all 6 benchmark engines (with portable --bin-dir override for remote hosts like nikon):
+Supports all 6 benchmark engines (with portable --bin-dir override for custom installations):
   1. qv21          : Upstream QuickVina 2.1
   2. qvw           : Upstream QuickVina-W
   3. vt_std_quick  : VinaTogether Normal Quick (--early_stop_share 0.20)

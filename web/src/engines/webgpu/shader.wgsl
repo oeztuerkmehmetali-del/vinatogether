@@ -207,7 +207,7 @@ fn grid_atom(i: u32, vcap: f32, want: bool) -> f32 {
   var region = vec3f(0.0);
   var a = vec3u(0u);
   for (var d = 0; d < 3; d++) {
-    if (!(s[d] >= 0.0)) { miss[d] = select(0.0, -s[d], s[d] < 0.0); region[d] = -1.0; a[d] = 0u; s[d] = 0.0; }
+    if (!(s[d] >= 0.0)) { miss[d] = -s[d]; region[d] = -1.0; a[d] = 0u; s[d] = 0.0; }
     else if (s[d] >= dm1[d]) { miss[d] = s[d] - dm1[d]; region[d] = 1.0; a[d] = u32(dm1[d]) - 1u; s[d] = 1.0; }
     else { let k = floor(s[d]); a[d] = u32(k); s[d] = s[d] - k; }
   }
@@ -335,6 +335,7 @@ fn bfgs(vcap: f32) -> f32 {
       }
       alpha *= 0.5;
     }
+    if (!(f1 < 1e30)) { break; }
     for (var i = 0u; i < dof; i++) { dy[i] = gn[i] - gx[i]; }
     f0 = f1;
     for (var i = 0u; i < cs; i++) { cx[i] = cn[i]; }
@@ -357,11 +358,17 @@ fn bfgs(vcap: f32) -> f32 {
         yhy -= dy[i] * hy[i];
       }
       let r = 1.0 / (alpha * yp);
-      for (var i = 0u; i < dof; i++) {
-        for (var j = i; j < dof; j++) {
-          let u = alpha * r * (hy[i] * dp[j] + hy[j] * dp[i]) + alpha * alpha * (r * r * yhy + r) * dp[i] * dp[j];
-          hm[i * dof + j] += u;
-          if (j != i) { hm[j * dof + i] += u; }
+      let c1 = alpha * r;
+      let c2 = alpha * alpha * (r * r * yhy + r);
+      if (abs(c1) < 1e20 && abs(c2) < 1e20) {
+        for (var i = 0u; i < dof; i++) {
+          for (var j = i; j < dof; j++) {
+            let u = c1 * (hy[i] * dp[j] + hy[j] * dp[i]) + c2 * dp[i] * dp[j];
+            if (abs(u) < 1e20) {
+              hm[i * dof + j] += u;
+              if (j != i) { hm[j * dof + i] += u; }
+            }
+          }
         }
       }
     }

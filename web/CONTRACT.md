@@ -1,4 +1,4 @@
-# webdock — shared contract (authoritative, do not change without Main)
+# VinaTogether Web App — Engine & Worker Contract
 
 Browser molecular docking: WebGPU/WebGL2 engines with a WebAssembly CPU fallback, no backend compute.
 Web app root `web/` inside the `vinatogether` repository. Vite + TypeScript. All compute in Web Workers.
@@ -90,19 +90,15 @@ so the fixed-pose parity test isolates engine arithmetic. Parity against native 
 against its own output within the tolerances above.
 
 
-## 3. Ownership (do not edit another slice's files)
+## 3. Module layout
 
-| Slice | Owns |
+| Module | Files |
 |---|---|
-| Shell | `index.html`, `vite.config.ts`, `src/main.ts`, `src/ui/**`, `src/core/capabilities.ts`, headers, deploy config |
-| Shell (also sole owner of) | `package.json`, `package-lock.json`, `tsconfig*.json`; other slices request dependencies via Main |
+| Shell & UI | `index.html`, `vite.config.ts`, `src/main.ts`, `src/ui/**`, `src/core/capabilities.ts`, deploy config |
 | Prep | `src/workers/prep.worker.ts`, `src/prep/**` |
-| GPU | `src/engines/webgpu/**` including `.wgsl` |
+| GPU | `src/engines/webgpu/**` (`.wgsl`), `src/engines/webgl/**` (`.vert`) |
 | Wasm | `src/engines/wasm/**`, `wasm/` build scripts |
-| Main (me) | `src/core/types.ts`, `CONTRACT.md`, `src/**/*.test.ts`, integration |
-
-`src/core/types.ts` is written by Main and is read-only to slices. If a slice needs a change,
-message Main; do not edit it.
+| Core & tests | `src/core/types.ts`, `CONTRACT.md`, `src/**/*.test.ts` |
 
 ## 4. Scoring function (both engines must implement the same terms)
 
@@ -117,11 +113,7 @@ Vina scoring, surface distance d = r - R1 - R2:
 Reference implementation to read (C++, authoritative): `../engine/src/lib/everything.cpp` (and `wasm/vendor/lib/everything.cpp`),
 weights in `current_weights.cpp`, grid interpolation in `grid.cpp` / `grid_avx2.cpp`.
 
-## 5. Rules for every slice
+## 5. Engineering invariants
 
-- Evidence: every performance or correctness claim needs an executed run pasted into your report.
-  Unmeasured = label ESTIMATED.
-- Bounded reads; no raw dumps of the qvina tree.
-- Do not install system packages without saying so; node deps go in this repo.
-- Keep the tab responsive: no compute on the main thread.
-- Report to Main: terse, file paths + line refs + what you ran + what it printed.
+- Keep the main browser thread responsive: all preparation and docking compute runs inside Web Workers.
+- Verify engine parity claims with automated tests in `src/**/*.test.ts` before updating documentation.

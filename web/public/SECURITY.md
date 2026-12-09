@@ -35,9 +35,9 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
   such as `vinatogether.biologie.uni-freiburg.de`).
 - Legacy URLs on shared lab servers return an immediate HTTP `301` redirect so no co-hosted
   application shares VinaTogether's browser origin (`RFC 6454`) or `IndexedDB` storage.
-- Nginx serves static assets (`GET`/`HEAD` only) and proxies one loopback WebSocket endpoint
-  (`/relay`). No server-side file uploads, databases, or CGI/PHP/Python web
-  workers exist on the VinaTogether origin.
+- Nginx serves static assets (`GET`/`HEAD` only) and proxies two loopback endpoints: WebSocket
+  signaling (`/relay`) and short-lived TURN token minting (`/turn`). No server-side file uploads,
+  databases, or CGI/PHP/Python web workers exist on the VinaTogether origin.
 
 ### 2.2 Fixed Physics Compute Only (Zero Code Exchange)
 - Every browser executes its own same-origin AutoDock Vina / QuickVina WebAssembly binaries
@@ -92,9 +92,9 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 
 ### 3.2 Transport, Firewall & Mandatory HTTP Headers
 - **TLS & Firewall:** HTTP/2 over TLS 1.2 / 1.3 (AEAD-only ECDHE/DHE GCM & CHACHA20-POLY1305,
-  `ssl_session_tickets off`); `ufw` permits only TCP `80` (301 to HTTPS), `443`, and key-only
-  SSH (`PermitRootLogin no`, `PasswordAuthentication no`, `AllowTcpForwarding no`,
-  `AllowAgentForwarding no`), monitored by `fail2ban` (`sshd` and `nginx-limit-req`).
+  `ssl_session_tickets off`); `ufw` permits only TCP `80` (301 to HTTPS), `443`, UDP `49152–65535`
+  (for `coturn` media relays), and key-only SSH (`PermitRootLogin no`, `PasswordAuthentication no`,
+  `AllowTcpForwarding no`, `AllowAgentForwarding no`), monitored by `fail2ban` (`sshd` and `nginx-limit-req`).
 - **Response Headers Applied Across the VinaTogether Origin:**
 
 ```http

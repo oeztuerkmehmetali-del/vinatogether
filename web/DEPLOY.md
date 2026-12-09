@@ -29,8 +29,8 @@ backend badge shows `wasm-st` after deploy, check `crossOriginIsolated` in the c
 ## bwCloud VM "tools" (Freiburg, project fr-03760a70)
 Ubuntu 24.04, p1.tiny, network public-nat + floating IP 192.52.42.129. Provisioned with
 `deploy/bwcloud-user-data.yaml` (nginx with the headers above, certbot, fail2ban); ssh alias `bwcloud-tools`.
-Sync all hosts at once: `scripts/sync-all.sh [--watch]` builds once and mirrors to home (`~/webdock`), nikon
-(`/srv/webdock`) and the VM (`dist/` to `/srv/vinatogether/dist`); `SYNC_HOSTS="home bwcloud"` for a subset.
+Build and deploy the static bundle: `DEPLOY_TARGET="bwcloud-tools:/srv/vinatogether/dist/" bash scripts/sync-all.sh [--watch]`
+builds `dist/` (syncing `LICENSE`, `SECURITY.md`, `THIRD_PARTY_LICENSES.md`, and `VinaTogether_paper.pdf` into `public/`) and mirrors it atomically to the server.
 URL: `https://vinatogether.192-52-42-129.sslip.io/` (dedicated Browser Origin vhost `vinatogether-isolated`, with legacy `/vinatogether/` and `https://192-52-42-129.sslip.io/vinatogether/` 301-redirected; for permanent campus branding, point a university DNS `A`/`AAAA` record such as `vinatogether.biologie.uni-freiburg.de` at `192.52.42.129` / `2001:7c0:2300:1048:f816:3eff:fe1c:5950`). Let's Encrypt cert renewed automatically by `certbot.timer`.
 TLS is a manual step after first boot (needs the floating IP attached), then HSTS by hand:
 

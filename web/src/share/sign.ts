@@ -31,7 +31,7 @@ export interface RoomSigner {
   readonly pub: string;
   bindSelf(peerId: string, isConnectedPeer?: (peerId: string) => boolean): void;
   signDone(campaignId: string, i: number, peer: string, result: unknown): Promise<DoneAuth>;
-  verifyDone(from: string, campaignId: string, msg: SignedDoneLike, onEvict?: EvictAuthorCallback): Promise<boolean>;
+  verifyDone(from: string, campaignId: string, msg: SignedDoneLike, onEvict?: EvictAuthorCallback, activeAuthors?: () => ReadonlySet<string>): Promise<boolean>;
 }
 
 const ENC = new TextEncoder();
@@ -121,7 +121,7 @@ export async function createRoomSigner(initialSelfPeerId?: string): Promise<Room
     return n;
   };
 
-  const verifyDoneInner = async (from: string, campaignId: string, m: SignedDoneLike, onEvict?: EvictAuthorCallback): Promise<boolean> => {
+  const verifyDoneInner = async (from: string, campaignId: string, m: SignedDoneLike, onEvict?: EvictAuthorCallback, activeAuthors?: () => ReadonlySet<string>): Promise<boolean> => {
     if (!m || m.id !== campaignId || !Number.isInteger(m.i) || m.i < 0) return false;
     if (!isPeerId(from) || !isPeerId(m.peer)) return false;
     if (typeof m.author !== 'string' || !/^[0-9a-f]{24}$/.test(m.author)) return false;
@@ -144,6 +144,7 @@ export async function createRoomSigner(initialSelfPeerId?: string): Promise<Room
     const existingAuthor = verifiedAuthors.get(m.author);
     if (existingAuthor && (existingAuthor.peer !== m.peer || existingAuthor.pub !== m.pub)) return false;
 
+    let evictOverflowAuthor: { author: string; peer: string } | null = null;
     // Fail-closed quotas: 1 direct author per sender `from`, bounded unconfirmed forwarded authors per `from` & per room
     if (isDirect) {
       const pinned = directAuthorByFrom.get(from);
@@ -153,7 +154,18 @@ export async function createRoomSigner(initialSelfPeerId?: string): Promise<Room
         return false;
       }
     } else if (!existingAuthor) {
-      if (countUnconfirmedForwarded() >= MAX_UNCONFIRMED_FORWARDED_AUTHORS) return false;
+      const findIdleForwarded = (): { author: string; peer: string } | null => {
+        if (!activeAuthors) return null;
+        const active = activeAuthors();
+        for (const [ea, ee] of verifiedAuthors) {
+          if (!confirmedDirectPeers.has(ee.peer) && !active.has(ea)) return { author: ea, peer: ee.peer };
+        }
+        return null;
+      };
+      if (countUnconfirmedForwarded() >= MAX_UNCONFIRMED_FORWARDED_AUTHORS) {
+        evictOverflowAuthor = findIdleForwarded();
+        if (!evictOverflowAuthor) return false;
+      }
       const intro = forwardedByFrom.get(from);
       if (intro) {
         if (!intro.has(m.author) && intro.size >= MAX_FORWARDED_AUTHORS_PER_PEER) return false;
@@ -162,10 +174,9 @@ export async function createRoomSigner(initialSelfPeerId?: string): Promise<Room
       }
     }
 
-    let evictOverflowAuthor: { author: string; peer: string } | null = null;
     let cached = existingAuthor;
     if (!cached) {
-      if (verifiedAuthors.size >= MAX_ROOM_AUTHORS && !evictUnconfirmedSquat) {
+      if (verifiedAuthors.size >= MAX_ROOM_AUTHORS && !evictUnconfirmedSquat && !evictOverflowAuthor) {
         if (!isDirect) return false;
         // Live direct peer overrides unconfirmed forwarded-only slot so forwarded Sybils can never lock out honest joiners
         for (const [ea, ee] of verifiedAuthors) {
@@ -237,8 +248,8 @@ export async function createRoomSigner(initialSelfPeerId?: string): Promise<Room
       const sigBuf = await crypto.subtle.sign(ECDSA_SIGN_PARAMS, kp.privateKey, msg as BufferSource);
       return { author, pub, sig: toBase64Url(new Uint8Array(sigBuf)) };
     },
-    verifyDone(from: string, campaignId: string, m: SignedDoneLike, onEvict?: EvictAuthorCallback): Promise<boolean> {
-      const next = verifyQueue.then(() => verifyDoneInner(from, campaignId, m, onEvict));
+    verifyDone(from: string, campaignId: string, m: SignedDoneLike, onEvict?: EvictAuthorCallback, activeAuthors?: () => ReadonlySet<string>): Promise<boolean> {
+      const next = verifyQueue.then(() => verifyDoneInner(from, campaignId, m, onEvict, activeAuthors));
       verifyQueue = next.then(() => undefined, () => undefined);
       return next;
     },

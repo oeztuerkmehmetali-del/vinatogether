@@ -68,7 +68,7 @@ const html = `
 <div id="computebar"><button id="gpubtn" class="tog" type="button" aria-pressed="true" title="Dock on the graphics card">GPU</button><button id="cpubtn" class="tog" type="button" aria-pressed="true" title="Dock on the processor. With GPU also on, both dock at the same time.">CPU</button><span id="qc">Compute: detecting…</span><button id="example" type="button" title="Load the completed trypsin (3PTB) 300-compound ChEMBL/ZINC screen to inspect 3D poses, scores, and size corrections immediately.">Load example</button></div>
 <div id="env" hidden></div>
 <div id="phone" hidden></div>
-<div id="joinconsent" hidden role="region" aria-label="Join shared docking session"><p class="joinconsent-title"><b>Join shared docking session?</b></p><p class="joinconsent-body">Joining opens encrypted peer-to-peer WebRTC channels with other participants in this session via the University of Freiburg zero-retention signaling relay and Cloudflare STUN (which discloses your IP address to connected session peers). All docking runs locally inside your browser sandbox.</p><div class="row"><button id="join-confirm" class="primary" type="button">Join shared session</button><button id="join-cancel" type="button">Cancel</button></div></div>
+<div id="joinconsent" hidden role="region" aria-label="Join shared docking session"><p class="joinconsent-title"><b>Join shared docking session?</b></p><p class="joinconsent-body">Joining opens encrypted peer-to-peer WebRTC channels with other participants in this session via the University of Freiburg zero-retention signaling and TLS-443 TURN relays and Cloudflare STUN (which discloses your IP address to connected session peers). All docking runs locally inside your browser sandbox.</p><div class="row"><button id="join-confirm" class="primary" type="button">Join shared session</button><button id="join-cancel" type="button">Cancel</button></div></div>
 <div id="resume" hidden></div>
 <fieldset><legend><b>1</b> Inputs</legend><p class="hint">Load a receptor (PDB) and ligands: a single molecule or a whole library (no size limit; docking runs in this browser, one ligand at a time). Library files: SDF (many records), MOL2, PDB or PDBQT with several models, SMILES lists (.smi .smiles .txt .csv .tsv, one <code>SMILES name</code> per line).</p>
   <label>Receptor (pdb / pdbqt) <input id="rec" type="file" accept=".pdb,.pdbqt"></label>
@@ -87,7 +87,7 @@ const html = `
   <label>modes <input id="modes" type="number" min="1" max="20" value="9"></label>
 </fieldset>
 <fieldset><legend><b>3</b> Prepare</legend><p class="hint">Adds hydrogens at pH 7.4 and builds 3D ligands. Unlocks after pocket detection.</p>
-<button id="prep" class="big primary" disabled title="Ligands: protonate at pH 7.4 (Dimorphite/MolScrub-extended Open Babel) and build 3D. Receptor: PROPKA 3-inspired empirical pKa estimation + reduce H-bond network flips.">Prepare (pH 7.4)</button>
+<button id="prep" class="big primary" disabled title="Ligands: protonate at pH 7.4 (Open Babel with clean-room pKa rules) and build 3D. Receptor: PROPKA 3-inspired empirical pKa estimation + reduce H-bond network flips.">Prepare (pH 7.4)</button>
 <div id="prepout"></div></fieldset>
 <fieldset><legend><b>4</b> Run</legend><p class="hint">Saved in this browser after every ligand. You can close the page and continue later.</p>
 <div class="row"><button id="run" class="big primary" disabled>Run docking</button><button id="session" class="big" disabled title="Save the run to a file now, also while docking. Open it later, here or on another computer, to continue.">Save to file</button></div>
@@ -950,7 +950,15 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
         if (!replaceSaved()) { leaveRoom(); throw new Error('not joined: a saved run is still waiting'); }
         restore(incoming, 'joined the shared run'); syncVerifier(); sharedKey = settingsKey(settings()); return ligands.length;
       },
-      ok: okShared, result: showShared,
+      ok: okShared,
+      tier: (i, r) => {
+        if (!verifier) return 0;
+        try {
+          const aff = verifier.canonicalAffinity(i, unpack(r, 200_000));
+          return aff !== undefined ? Math.max(-5000, Math.min(5000, Math.floor(aff / 2.0))) : 0;
+        } catch { return 0; }
+      },
+      result: showShared,
     }, signer ?? undefined);
     beatTimer = window.setInterval(() => { s.tick(); if (s.campaign) { if (s.stuck().length !== deadN) renderRows(); refresh(); } }, 5000);
     return s;

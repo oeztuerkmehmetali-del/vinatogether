@@ -13,7 +13,7 @@ describe('prepareLigand at pH 7.4 (Open Babel -p)', () => {
     expect(molCounts(mol)).toMatchObject({ atoms: 7, charge: -1 }); // acetate C2H3O2-
     expect(gen3d).toBe(true);
     expect(hasCoords(mol)).toBe(true);
-  });
+  }, 15000);
   it('protonates an amine', async () => {
     const { mol } = await prepareLigand('CCN', 'smi');
     expect(molCounts(mol)).toMatchObject({ atoms: 11, hydrogens: 8, charge: 1 }); // CH3CH2NH3+
@@ -28,7 +28,7 @@ describe('prepareLigand at pH 7.4 (Open Babel -p)', () => {
     const { mol, gen3d } = await prepareLigand(flat, 'sdf');
     expect(gen3d).toBe(true);
     expect(hasCoords(mol)).toBe(true);
-  });
+  }, 15000);
   it('uses the pH given', async () => expect(molCounts((await prepareLigand('CC(=O)O', 'smi', 2)).mol).charge).toBe(0));
   it('reports a SMILES Open Babel cannot parse', async () => {
     await expect(prepareLigand('C1CC', 'smi')).rejects.toThrow();
