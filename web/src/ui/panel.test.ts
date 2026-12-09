@@ -418,6 +418,37 @@ describe('mountPanel', () => {
     expect(calls.map((c) => c[0]).sort()).toEqual(['l1', 'l2', 'l3', 'l4', 'l5']); // every ligand once
   });
 
+  it('Wide mode runs 1 thread per ligand across parallel single-threaded workers instead of splitting one shared octree across threads', async () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    memory(4);
+    vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(8);
+    det.backend = 'wasm-mt';
+    Object.defineProperty(self, 'crossOriginIsolated', { configurable: true, value: true }); self.SharedArrayBuffer = SharedArrayBuffer;
+    const ligand: Ligand = { name: 'x', atoms: [{ type: 'C', charge: 0, x: 0, y: 0, z: 0 } as LigandAtom], rotatableBonds: [] };
+    const calls: Array<[string, Backend, number | undefined, number | undefined]> = [], open: Array<() => void> = [];
+    const client: DockingClient = {
+      run: (_rec, lig, p, b) => new Promise((resolve) => {
+        calls.push([lig.name, b, p.cpuSlot, p.cpuThreads]);
+        open.push(() => resolve({ ligand, result: { backend: b, poses: [{ coords: new Float32Array([0, 0, 0]), affinity: -7, rmsdLower: 0, rmsdUpper: 0 }], elapsedMs: 1 } }));
+      }),
+      dispose: () => {},
+    };
+    mountPanel(root, brokenViewer([]), client);
+    await vi.waitFor(() => expect(root.querySelector('#qc')!.textContent).toBe('Compute: CPU, parallel (8 threads)'));
+    upload(root, 'rec', new File([PDB], 'rec.pdb'));
+    upload(root, 'lig', [1, 2, 3, 4, 5].map((i) => new File([LIG], `l${i}.pdbqt`)));
+    await vi.waitFor(() => expect(root.querySelectorAll('#results tbody tr')).toHaveLength(5));
+    await readyToRun(root);
+    root.querySelector<HTMLButtonElement>('#widetog')!.click();
+    expect(root.querySelector('#qc')!.textContent).toBe('Compute: CPU, 4 threads'); // 1 thread per ligand across 4 memory-capped parallel workers
+    root.querySelector<HTMLButtonElement>('#run')!.click();
+    await vi.waitFor(() => expect(calls).toHaveLength(4));
+    expect(calls).toEqual([['l1', 'wasm-st', undefined, 1], ['l2', 'wasm-st', 1, 1], ['l3', 'wasm-st', 2, 1], ['l4', 'wasm-st', 3, 1]]);
+    while (open.length || calls.length < 5) { open.shift()?.(); await new Promise((r) => setTimeout(r, 5)); }
+    await vi.waitFor(() => expect(root.querySelector('#stage')!.textContent).toBe('Done: 5 docked on wasm-st'));
+  });
+
   it('a session file from an interrupted run opens in a fresh page and docks only what is left', async () => {
     const ligand: Ligand = { name: 'x', atoms: [{ type: 'C', charge: 0, x: 0, y: 0, z: 0 } as LigandAtom], rotatableBonds: [] };
     const result: DockResult = { backend: 'wasm-st', poses: [{ coords: new Float32Array([1, 2, 3]), affinity: -8.5, rmsdLower: 0, rmsdUpper: 0 }], elapsedMs: 1 };

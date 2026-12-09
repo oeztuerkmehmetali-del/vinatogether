@@ -14,6 +14,7 @@ describe('WasmEngine thread count', () => {
     expect(new WasmEngine('wasm-mt', undefined, 4).threadsFor(16)).toBe(4);
     expect(new WasmEngine('wasm-mt', undefined, 4).threadsFor(2)).toBe(2);
     expect(new WasmEngine('wasm-st', undefined, 4).threadsFor(16)).toBe(1);
+    expect(new WasmEngine('wasm-mt', undefined, 8).threadsFor(16, true)).toBe(1);
   });
 });
 

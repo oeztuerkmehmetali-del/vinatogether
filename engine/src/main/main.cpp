@@ -484,8 +484,14 @@ int batch_procedure(const model& receptor, const std::vector<std::string>& ligan
 		catch(...) {} // the workers populate per ligand and report the failure there, as before
 	}
 
-	const int search_threads = (std::min)(cpu, exhaustiveness);
-	const sz workers = (std::max)(sz(1), (std::min)(sz(cpu / search_threads), ligand_names.size()));
+	// Wide mode shares one spatial octree per ligand; parallelising across ligands at 1 thread each
+	// preserves full sequential octree history and single-thread accuracy while filling all CPUs.
+	const sz workers = (wide_mode && ligand_names.size() > 1)
+		? (std::min)(sz(cpu), ligand_names.size())
+		: (std::max)(sz(1), (std::min)(sz(cpu / (std::min)(cpu, exhaustiveness)), ligand_names.size()));
+	const int search_threads = (wide_mode && ligand_names.size() > 1)
+		? (std::max)(1, (std::min)(exhaustiveness, int(sz(cpu) / workers)))
+		: (std::min)(cpu, exhaustiveness);
 	boost::mutex grid_mutex, log_mutex;
 	sz next = 0, failed = 0; // both guarded by log_mutex
 	log << "Using random seed: " << seed << " (same seed for every ligand)";

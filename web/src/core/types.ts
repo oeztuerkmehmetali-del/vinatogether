@@ -64,7 +64,7 @@ export interface DockRequest {
   numModes: number;
   /** Quick version: stop a chain after this fraction (0..1) of its own step budget passes without a new best pose. 0/undefined = normal version, identical to qvina. RESULT-CHANGING. */
   quickShare?: number;
-  /** Blind / wide search space mode: enables QuickVina-W's shared spatial octree across chains (Wasm CPU only; non-deterministic on wasm-mt). */
+  /** Blind / wide search space mode: enables QuickVina-W's shared spatial octree across chains (runs 1 thread per ligand across parallel Wasm workers for deterministic sequential octree history). */
   wideMode?: boolean;
   /** Overrides the receptor given to init(); enables exact rescoring for this request. */
   receptor?: ReceptorAtoms;

@@ -87,15 +87,15 @@ export class WasmEngine implements DockingEngine {
 
   dispose(): void { this.release(); }
 
-  /** Chains run on min(hardwareConcurrency, exhaustiveness) threads. */
-  threadsFor(exhaustiveness: number): number {
-    if (this.backend === 'wasm-st') return 1;
+  /** Chains run on min(hardwareConcurrency, exhaustiveness) threads, or 1 thread in Wide mode to preserve sequential QuickVina-W octree history. */
+  threadsFor(exhaustiveness: number, wideMode = false): number {
+    if (this.backend === 'wasm-st' || wideMode) return 1;
     return Math.max(1, Math.min(navigator.hardwareConcurrency || 1, exhaustiveness, this.maxThreads));
   }
 
   async dock(req: DockRequest, onProgress?: (frac: number) => void): Promise<DockResult> {
     const t0 = performance.now();
-    const threads = this.threadsFor(req.exhaustiveness);
+    const threads = this.threadsFor(req.exhaustiveness, Boolean(req.wideMode));
     const mod = await this.module(threads);
     const mem = new Allocs(mod);
     try {

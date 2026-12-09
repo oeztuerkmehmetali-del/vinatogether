@@ -414,17 +414,22 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
   /** CPU threads while the GPU works alongside: one core is left to drive the GPU; null = all of them. */
   const cpuThreads = () => (effShare() > 0 && effShare() < 100 && cpuB === 'wasm-mt' ? Math.max(1, cores() - 1) : null);
   /** What the CPU does on this device: `w` ligands at once, `threads` each (a search never uses more threads than its exhaustiveness). */
-  const cpuPlan = (exh = num('exh')) => {
+  const cpuPlan = (exh = num('exh'), wide = wideMode) => {
     const avail = cpuThreads() ?? cores(), mt = cpuB === 'wasm-mt', per = Math.max(1, Math.min(exh || 8, isCoarse() ? PHONE_THREADS : Infinity)); // a phone search is held to PHONE_THREADS, so several run side by side to fill the cores
     const bx = boxCtl.get(), largeBox = isBlind() || (bx.size[0] * bx.size[1] * bx.size[2] > 45 * 45 * 45);
     // Safari (macOS/iOS) and Firefox do not expose navigator.deviceMemory; cap coarse-pointer phones conservatively to 2 GB so they don't OOM with many parallel Wasm workers.
     const memGB = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? (isCoarse() ? 2 : undefined);
+    // Wide mode runs 1 thread per ligand across parallel workers so QuickVina-W's shared spatial octree stays sequential and deterministic.
+    if (wide) {
+      const capGB = largeBox ? Math.max(1, Math.floor((memGB ?? (isCoarse() ? 2 : 4)) / 2)) : memGB;
+      return { w: cpuWidth(avail, 1, capGB), share: 1, threads: 1 };
+    }
     const w = largeBox ? 1 : cpuWidth(avail, mt ? per : 1, memGB);
     return { w, share: Math.floor(avail / w), threads: mt ? Math.min(per, Math.floor(avail / w)) : 1 };
   };
   const showEngine = (why = '') => {
-    const g = effShare(), gpu = gpuB === 'webgpu' ? 'WebGPU' : 'WebGL2', { w, threads } = cpuPlan(), n = w > 1 ? w * threads : cpuThreads() ?? cores();
-    const cpu = cpuB === 'wasm-mt' ? `CPU, parallel (${n} threads)` : w > 1 ? `CPU, ${w} threads` : 'CPU, single thread';
+    const g = effShare(), gpu = gpuB === 'webgpu' ? 'WebGPU' : 'WebGL2', { w, threads } = cpuPlan(), n = w > 1 ? w * threads : wideMode ? 1 : cpuThreads() ?? cores();
+    const cpu = !wideMode && cpuB === 'wasm-mt' ? `CPU, parallel (${n} threads)` : w > 1 ? `CPU, ${w} threads` : 'CPU, single thread';
     $('qc').textContent = g > 0
       ? (isBlind() ? `Compute: GPU (${gpu}) + ${cpu} (Blind: CPU QVina-W + GPU)` : `Compute: GPU (${gpu}) + ${cpu}`)
       : (isBlind() ? `Compute: ${cpu} (Blind QVina-W)` : `Compute: ${cpu}`);
@@ -432,7 +437,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     if (why.includes('fell back')) $('qc').textContent += ` (${why})`; // only a runtime step-down is worth showing
   };
   /** The primary engine (shared runs, the session file) is the GPU one when the GPU gets any work. */
-  const applyShare = () => { engine = effShare() > 0 ? gpuB! : cpuB; showEngine(); };
+  const applyShare = () => { engine = effShare() > 0 ? gpuB! : wideMode ? 'wasm-st' : cpuB; showEngine(); };
   $('exh').addEventListener('input', () => showEngine()); // the thread count shown follows the exhaustiveness
   $<HTMLInputElement>('stk').addEventListener('change', (e) => { const on = (e.target as HTMLInputElement).checked; view(() => viewer.setPocketSticks(on)); });
   let gen = 0;
@@ -758,8 +763,9 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
   const laneEngine: Record<Lane, Backend> = { gpu: 'wasm-st', cpu: 'wasm-st' }; // the engine each lane works on (set at the start of a run)
   /** One docking job on the lane's engine; an engine failure silently steps down the ladder (src/ui/engine.ts). */
   async function dock(mol: MolInput, s: RunSettings, lane: Lane, onProgress: (f: number, s: string) => void, stale?: () => boolean, slot = 0): Promise<DockOutcome & { backend: Backend }> {
-    const rec = receptor!, plan = cpuPlan(s.exhaustiveness), threads = plan.w > 1 ? plan.share : cpuThreads(); // several ligands at once: each search gets its share of the cores
-    const out = await withEngineFallback(laneEngine[lane], (b) =>
+    const rec = receptor!, plan = cpuPlan(s.exhaustiveness, Boolean(s.wideMode)), threads = plan.threads === 1 ? 1 : plan.w > 1 ? plan.share : cpuThreads(); // several ligands at once: each search gets its share of the cores
+    const startB: Backend = s.wideMode && lane === 'cpu' ? 'wasm-st' : laneEngine[lane];
+    const out = await withEngineFallback(startB, (b) =>
       client.run(rec, mol, { box: s.box, exhaustiveness: s.exhaustiveness, seed: s.seed, numModes: s.numModes, quickShare: s.quickShare, ...(s.wideMode && { wideMode: true }), ...(s.spacing !== undefined && { spacing: s.spacing }), ...(threads !== null && { cpuThreads: threads }), ...(slot && { cpuSlot: slot }) }, b, onProgress), stale);
     if (out.failed.length) {
       laneEngine[lane] = out.backend;
@@ -839,7 +845,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
       }, (m) => { // stuck = on the GPU longer than 5 times what the CPU needs for a ligand of this size in this run, at least 20 s; no CPU result yet = no limit
         const s = [...cpuRate].sort((a, b) => a - b);
         return s.length ? Math.max(20000, 5000 * s[s.length >> 1] * size(m)) : Infinity;
-      }, cpuPlan(lastRun.exhaustiveness).w);
+      }, cpuPlan(lastRun.exhaustiveness, Boolean(lastRun.wideMode)).w);
     } finally { busy = running = false; unhold(); flushSave(); }
     prog.value = 1;
     const ok = rows.filter((r) => r.poses.length).length, bad = rows.filter((r) => !r.poses.length && /^(prepare )?failed/.test(r.status)).length;
@@ -1055,7 +1061,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
         return i;
       };
       // each lane claims its ligands one after the other; the two lanes work at the same time
-      const cpuW = cpuPlan(run.exhaustiveness).w;
+      const cpuW = cpuPlan(run.exhaustiveness, Boolean(run.wideMode)).w;
       await Promise.all(['gpu', ...Array<string>(cpuW).fill('cpu')].map(async (l, k) => { // the CPU claims as many ligands at once as this device can dock side by side
         const lane = l as Lane;
         const slot = lane === 'gpu' ? cpuW : k - 1; // dedicated fallback slot cpuW prevents colliding with cpu0 (k=1) if GPU steps down mid-run

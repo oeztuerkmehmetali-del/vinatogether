@@ -57,7 +57,7 @@ export function buildSession(
       ...(s.gpuShare != null && s.gpuShare > 0 && s.gpuShare < 100 ? { gpuShare: s.gpuShare, laneNote: `GPU and CPU searched at the same time: ${s.gpuShare} percent of the ligands started on the GPU (${s.engine}), the rest on the CPU; each row's status names its engine` } : {}),
       precision: s.engine === 'webgpu' || s.engine === 'webgl' ? 'scoring in f32 on the GPU' : 'scoring with f32 grids and coordinates in WebAssembly, f64 bookkeeping',
       parity: s.wideMode
-        ? 'Blind (QVina-W) uses a shared spatial octree across threads; wasm-mt is non-deterministic across thread counts by design'
+        ? 'Blind (QVina-W) runs single-threaded per ligand across parallel WebAssembly workers so QuickVina-W spatial octree history remains sequential and deterministic'
         : 'engines agree within a tolerance (fixed-pose score 0.05 kcal/mol, best affinity 0.5 kcal/mol), not bit-identically; WebAssembly single- and multi-threaded runs are byte-identical',
       searchVersion: s.version,
       quickShare: s.quickShare,
