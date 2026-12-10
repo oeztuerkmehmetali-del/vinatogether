@@ -1,20 +1,81 @@
-# VinaTogether Benchmarks (`benchmarks/`)
+# VinaTogether Benchmarks & Paper Reproduction Index (`benchmarks/`)
 
-Complete inputs, execution/evaluation scripts, archived raw runs, and post-analysis outputs reproducing all tables and figures in the VinaTogether manuscript.
+Complete, self-contained traceability map linking every figure, table, and Extended Methods validation in the VinaTogether manuscript (`paper/VinaTogether_paper.pdf`) to its exact `[INPUTS]`, `[SCRIPTS]`, `[RUNS]`, `[RESULTS]`, and `[OUTPUT]` files.
+
+---
+
+## Paper Figure & Table Traceability Map
+
+| Paper Element | Scope | `[INPUTS]` | `[SCRIPTS]` | `[RUNS]` / `[RESULTS]` | `[OUTPUT]` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Figure 1** (`fig:design`) | Platform & unified engine architecture | [`paper/schematics/figure/fig_design.js`](../paper/schematics/figure/fig_design.js) | [`paper/fig_design.py`](../paper/fig_design.py) | Pre-rendered [`paper/fig_design.svg`](../paper/fig_design.svg) | [`paper/fig_design.pdf`](../paper/fig_design.pdf) |
+| **Table 1** (`tab:phase1`) | 285-complex CASF-2016 pocket & blind redocking accuracy and single-core runtime | Official CASF-2016 ([`EXTERNAL.md`](casf2016/EXTERNAL.md)), [`casf2016/inputs/`](casf2016/inputs/) | [`prep_casf2016.py`](casf2016/scripts/prep_casf2016.py), [`run_casf2016.py`](casf2016/scripts/run_casf2016.py), [`eval_casf2016.py`](casf2016/scripts/eval_casf2016.py) | [`runs/cognate_pocket_e8_t1/`](casf2016/runs/cognate_pocket_e8_t1/), [`runs/cognate_blind_e16_t1/`](casf2016/runs/cognate_blind_e16_t1/), [`results/cognate_*`](casf2016/results/) | [`paper/main.tex`](../paper/main.tex), [`paper/numbers.tex`](../paper/numbers.tex) |
+| **Figure 2A–B** (`fig:costpose`) | Pocket speed–accuracy Pareto & flexibility-stratified Top-1 pose recovery | [`casf2016/inputs/prep_timings.tsv`](casf2016/inputs/prep_timings.tsv) | [`paper/fig_costpose.py`](../paper/fig_costpose.py) | [`runs/cognate_pocket_e8_t1/`](casf2016/runs/cognate_pocket_e8_t1/), [`results/cognate_pocket_e8_t1.json`](casf2016/results/cognate_pocket_e8_t1.json) | [`paper/fig_costpose.pdf`](../paper/fig_costpose.pdf) |
+| **Figure 2C** (`fig:costpose`) | Six-core blind grid-setup vs search breakdown across 57 cluster reps | [`casf2016/inputs/prep_meta.json`](casf2016/inputs/prep_meta.json) | [`paper/fig_costpose.py`](../paper/fig_costpose.py) | [`runs/rep57_blind_e16_t6/`](casf2016/runs/rep57_blind_e16_t6/), [`results/scaling_blind_e16.json`](casf2016/results/scaling_blind_e16.json) | [`paper/fig_costpose.pdf`](../paper/fig_costpose.pdf) |
+| **Table 2** (`tab:screening`) | 57 × 285 CASF-2016 cross-docking screening (exact tie-averaged ROC-AUC, BEDROC$_{80.5}$, EF$_{1\%}$, runtime) | Official CASF-2016 ([`EXTERNAL.md`](casf2016/EXTERNAL.md)), [`casf2016/inputs/prep_timings.tsv`](casf2016/inputs/prep_timings.tsv) | [`run_casf2016.py`](casf2016/scripts/run_casf2016.py), [`eval_tieavg.py`](casf2016/scripts/eval_tieavg.py) | [`runs/screening_pocket_e8_t1/`](casf2016/runs/screening_pocket_e8_t1/), [`results/screening_pocket_e8_t1_paired.tsv`](casf2016/results/screening_pocket_e8_t1_paired.tsv), [`results/SCREENING_POST_ANALYSIS.md`](casf2016/results/SCREENING_POST_ANALYSIS.md) | [`paper/main.tex`](../paper/main.tex), [`paper/numbers.tex`](../paper/numbers.tex) |
+| **Figure 3A–C** (`fig:screening`) | Cognate scoring $R$, cluster ranking $\rho$, raw & size-controlled screening, and paired $\Delta$ vs QuickVina 2.1 | [`casf2016/inputs/prep_timings.tsv`](casf2016/inputs/prep_timings.tsv) | [`eval_tieavg.py`](casf2016/scripts/eval_tieavg.py), [`paper/fig_screening.py`](../paper/fig_screening.py) | [`runs/cognate_pocket_e8_t1/`](casf2016/runs/cognate_pocket_e8_t1/), [`runs/screening_pocket_e8_t1/`](casf2016/runs/screening_pocket_e8_t1/), [`results/screening_pocket_e8_t1*`](casf2016/results/) | [`paper/fig_screening.pdf`](../paper/fig_screening.pdf) |
+| **Figure 4A–B** (`fig:sessionresults`) | Live 1→5 device WebRTC pooling on PDB `3PTB` (`300` ChEMBL + ZINC compounds) | [`browser_p2p/inputs/3PTB.pdb`](browser_p2p/inputs/3PTB.pdb), [`zinc300.{sdf,smi}`](browser_p2p/inputs/) | [`run_phone5.mjs`](browser_p2p/scripts/run_phone5.mjs), [`paper/fig_sessionmerged.py`](../paper/fig_sessionmerged.py) | [`results/sweep300_20261205_*.log`](browser_p2p/results/), [`results/scores300_20261205_*_5.json`](browser_p2p/results/) | [`paper/fig_sessionmerged.pdf`](../paper/fig_sessionmerged.pdf) |
+| **Extended Table E1** (`tab:scaling`) | Paired 1-thread vs 6-thread runtime scaling across 57 reps (pocket & blind) | Official CASF-2016 ([`EXTERNAL.md`](casf2016/EXTERNAL.md)) | [`run_casf2016.py`](casf2016/scripts/run_casf2016.py), [`eval_casf2016.py`](casf2016/scripts/eval_casf2016.py) | [`runs/rep57_pocket_e8_t6/`](casf2016/runs/rep57_pocket_e8_t6/), [`runs/rep57_blind_e16_t6/`](casf2016/runs/rep57_blind_e16_t6/), [`results/scaling_*.json`](casf2016/results/), [`results/rep57_*`](casf2016/results/) | [`paper/main.tex`](../paper/main.tex) |
+| **Extended Table E2** (`tab:ext_stats`) | Scoring $R$, cluster $\rho$, blind site/pose $\le 4$ Å, tie-averaged EF$_{5\%}$, Hit Rates, size-controlled metrics & CIs | [`casf2016/inputs/`](casf2016/inputs/) | [`eval_casf2016.py`](casf2016/scripts/eval_casf2016.py), [`eval_tieavg.py`](casf2016/scripts/eval_tieavg.py) | [`results/cognate_*`](casf2016/results/), [`results/screening_pocket_e8_t1*`](casf2016/results/), [`results/SCREENING_POST_ANALYSIS.md`](casf2016/results/SCREENING_POST_ANALYSIS.md) | [`paper/main.tex`](../paper/main.tex) |
+| **Extended Methods E1** | Single-thread bit-exact Wide batch scheduling (`--batch --wide --cpu 8` vs `--cpu 1`) | [`web/src/prep/__fixtures__/`](../web/src/prep/__fixtures__/) | [`engine/test_batch_wide.sh`](../engine/test_batch_wide.sh) | Pass/fail SHA-256 parity check on built `engine/build/qvina2` | CLI verification |
+| **Extended Methods E2** | 57-complex browser `wd-st.wasm` (`f32` grid) parity & 259 browser unit/security/physics tests | Prepared CASF-2016 57 reps; [`web/src/`](../web/src/) | [`run_browser_wasm_rep57.mjs`](casf2016/scripts/run_browser_wasm_rep57.mjs), `cd web && npx vitest run` | [`results/browser_wasm_rep57_pocket_e8.tsv`](casf2016/results/browser_wasm_rep57_pocket_e8.tsv) | [`paper/main.tex`](../paper/main.tex) |
+| **Extended Methods E4** | Paired 300-ligand current-engine `wd-st.wasm` Standard vs Quick numeric affinity validation | [`web/public/example-session.json`](../web/public/example-session.json) | [`run_3ptb_wasm_affinities.mjs`](browser_p2p/scripts/run_3ptb_wasm_affinities.mjs) | [`results/scores300_3ptb_std_vs_quick_affinities.tsv`](browser_p2p/results/scores300_3ptb_std_vs_quick_affinities.tsv) | [`paper/main.tex`](../paper/main.tex) |
+
+---
 
 ## Benchmark Suites
 
-| Suite | Role Layout | Scope & Outputs |
+| Suite | Role Layout | Detailed Guide |
 | :--- | :--- | :--- |
-| **[`casf2016/`](casf2016/README.md)** | `[INPUTS]` `inputs/` · `[SCRIPTS]` `scripts/` · `[RUNS]` `runs/` · `[RESULTS]` `results/` | 6-engine native C++ CASF-2016 benchmark (`285` crystal pocket + blind, `57` 6-core scaling, `57 × 285` cross-docking screening; `101,574` dockings) + 57-complex browser `wd-st.wasm` parity (Tables 1, 2, E1, E2; Figs 2–3) |
-| **[`browser_p2p/`](browser_p2p/README.md)** | `[INPUTS]` `inputs/` · `[SCRIPTS]` `scripts/` · `[RESULTS]` `results/` | Live 1-to-5 device heterogeneous WebRTC browser pooling on PDB `3PTB` (`300` ChEMBL + ZINC compounds) + paired current-engine 300-compound Wasm Standard vs Quick affinity check (Fig 4; Extended Methods E4) |
+| **`casf2016/`** | `[INPUTS]` `inputs/` · `[SCRIPTS]` `scripts/` · `[RUNS]` `runs/` · `[RESULTS]` `results/` | [`benchmarks/casf2016/README.md`](casf2016/README.md) — 6-engine native C++ CASF-2016 tracks (`101,574` dockings) & 57-complex browser Wasm parity |
+| **`browser_p2p/`** | `[INPUTS]` `inputs/` · `[SCRIPTS]` `scripts/` · `[RESULTS]` `results/` | [`benchmarks/browser_p2p/README.md`](browser_p2p/README.md) — live 1→5 device WebRTC pooling on `3PTB` & 300-compound Wasm affinity parity |
 
-## Quick Offline Verification
+---
+
+## End-to-End Paper Reproduction (Zero Complexity)
+
+### 1. Offline Full-Paper Verification (Under 1 Minute, Zero External Downloads)
+
+Recomputes exact tie-averaged Table 2 / Extended Table E2 / paired CIs from archived raw runs, regenerates Figures 1–4, compiles the exact 10-page manuscript PDF, and runs all 259 browser unit, physics, export, and security tests:
 
 ```bash
-# Recompute exact tie-averaged Table 2, Extended Table E2, paired CIs, and SCREENING_POST_ANALYSIS.md (< 3 s):
+# A. Recompute exact tie-averaged Table 2, Extended Table E2, paired CIs, and SCREENING_POST_ANALYSIS.md (< 3 s):
 python3 benchmarks/casf2016/scripts/eval_tieavg.py
 
-# Smoke-test the paired 300-compound browser Wasm affinity generator (1 ligand):
-node benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs --limit 1 --out /tmp/smoke_3ptb.tsv
+# B. Regenerate publication Figures 1–4 from archived benchmark data:
+python3 paper/fig_design.py
+python3 paper/fig_costpose.py
+python3 paper/fig_screening.py
+python3 paper/fig_sessionmerged.py
+
+# C. Compile the exact 10-page manuscript PDF (3 passes) and remove LaTeX intermediates:
+(cd paper && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && cp -f main.pdf VinaTogether_paper.pdf && rm -f main.aux main.log main.out main.pdf)
+
+# D. Run all 259 browser unit, physics, export, and zero-trust security tests:
+(cd web && npm ci && npx vitest run)
+```
+
+### 2. Browser WebAssembly Validation (Minutes)
+
+```bash
+# Paired 300-compound 3PTB browser Wasm Standard vs Quick affinity check (Extended Methods E4; use --limit 3 for a 10 s smoke test):
+node benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs --limit 3 --out /tmp/smoke_3ptb.tsv
+
+# 57-complex CASF-2016 browser Wasm f32-grid parity check (Extended Methods E2; requires CASF-2016 prep below):
+node benchmarks/casf2016/scripts/run_browser_wasm_rep57.mjs
+```
+
+### 3. Full Raw Native CASF-2016 & Live Multi-Device Campaigns
+
+```bash
+# Build native C++ engine and run the Extended Methods E1 bit-exact batch self-test:
+(cd engine && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j && ./test_batch_wide.sh ./build/qvina2)
+
+# Prepare and run all 5 native CASF-2016 tracks (101,574 dockings; requires CASF-2016 per benchmarks/casf2016/EXTERNAL.md):
+python3 benchmarks/casf2016/scripts/prep_casf2016.py --casf-dir /path/to/CASF-2016 --out-dir benchmarks/casf2016/inputs/prep --screening
+bash benchmarks/casf2016/scripts/launch_local.sh start paper
+
+# Run live 1-to-5 device WebRTC pooling sweep on PDB 3PTB (Figure 4; requires SSH hosts + mobile peer):
+PRESET=normal REMOTE="desktop,workstation,cloud" WIN_REMOTE="desktop" \
+  node benchmarks/browser_p2p/scripts/run_phone5.mjs https://vinatogether.192-52-42-129.sslip.io/
 ```

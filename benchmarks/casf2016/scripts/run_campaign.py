@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Resumable multi-engine CASF-2016 campaign orchestrator, track timer, & live status dashboard."""
+"""Resumable multi-engine CASF-2016 campaign orchestrator, track timer, & live status dashboard.
+Paper targets: Tables 1, 2, E1, E2; Figures 2–3 (see benchmarks/README.md)."""
 import argparse
 import json
 import os

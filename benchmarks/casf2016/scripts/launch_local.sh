@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Launch, monitor, pause/stop, or evaluate the resumable 6-engine CASF-2016 paper benchmark.
+# Paper targets: Tables 1, 2, E1, E2; Figures 2–3 (see benchmarks/README.md).
 #
 # Default profile (`paper` — full 5-track VinaTogether CASF-2016 manuscript suite):
 #   Phase 1 — Pinned to dedicated physical cores without SMT noise (`CORES_P1`, default 6;

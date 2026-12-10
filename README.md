@@ -18,7 +18,7 @@ Structure-based virtual screening helps researchers prioritise candidate ligands
 
 **VinaTogether** solves both bottlenecks in one open platform:
 - **Accelerated unified engine:** A refactored C++ and WebAssembly docking core uniting QuickVina 2 pocket search, QuickVina-W whole-protein blind search, row-parallel multi-core grid setup, and flexibility-scaled early stopping, complemented by high-parallelism WebGPU pocket shaders in the browser.
-- **Zero-install multi-device browser sessions:** A self-contained web app that prepares receptors (PROPKA 3-inspired empirical pKa rules + `reduce.wasm`), detects pockets (`fpocket.wasm`), builds pH 7.4 3D ligands (`obabel.wasm`), exports docked poses (`.sdf`, `.pdbqt`, `.csv`, `.json`), and pools any laptops, desktops, or smartphones via a shared WebRTC link with real-time physical pose verification.
+- **Zero-install multi-device browser sessions:** A self-contained web app that prepares receptors (PROPKA 3-inspired empirical pKa rules + `reduce.wasm`), detects pockets (`fpocket.wasm`), builds pH 7.4 3D ligands (`obabel.wasm`), exports docked poses (PyMOL `.p1m` session, `.csv`, `.json`), and pools any laptops, desktops, or smartphones via a shared WebRTC link with real-time physical pose verification.
 
 ![Figure 1. VinaTogether architecture: zero-install browser pooling and unified accelerated docking core.](paper/fig_design.png)
 
@@ -131,38 +131,39 @@ npm run preview         # Local COOP/COEP preview server
 
 ## Reproduce Benchmarks, Figures & Paper PDF
 
-### Rebuild the manuscript PDF (offline, seconds)
+Every figure, table, and Extended Methods check in the manuscript is mapped directly to its exact inputs, scripts, raw runs, and results in **[`benchmarks/README.md`](benchmarks/README.md)**:
+
+| Paper Target | Benchmark / Script | Archived Data |
+| :--- | :--- | :--- |
+| **Figure 1** (architecture) | [`paper/fig_design.py`](paper/fig_design.py) | [`paper/schematics/figure/fig_design.js`](paper/schematics/figure/fig_design.js) |
+| **Table 1 & Figure 2** (285-complex pocket/blind & 6T blind grid) | [`benchmarks/casf2016/README.md`](benchmarks/casf2016/README.md), [`paper/fig_costpose.py`](paper/fig_costpose.py) | `benchmarks/casf2016/runs/cognate_*`, `runs/rep57_blind_e16_t6/`, `results/scaling_blind_e16.json` |
+| **Table 2 & Figure 3** (57 × 285 tie-averaged screening) | [`benchmarks/casf2016/scripts/eval_tieavg.py`](benchmarks/casf2016/scripts/eval_tieavg.py), [`paper/fig_screening.py`](paper/fig_screening.py) | `benchmarks/casf2016/runs/screening_pocket_e8_t1/`, `results/screening_pocket_e8_t1*` |
+| **Figure 4** (live 1→5 device 3PTB browser pooling) | [`benchmarks/browser_p2p/scripts/run_phone5.mjs`](benchmarks/browser_p2p/scripts/run_phone5.mjs), [`paper/fig_sessionmerged.py`](paper/fig_sessionmerged.py) | `benchmarks/browser_p2p/results/sweep300_20261205_*.log`, `scores300_20261205_*_5.json` |
+| **Extended Tables E1–E2** (6-core scaling & full statistics) | [`benchmarks/casf2016/scripts/eval_casf2016.py`](benchmarks/casf2016/scripts/eval_casf2016.py), [`eval_tieavg.py`](benchmarks/casf2016/scripts/eval_tieavg.py) | `benchmarks/casf2016/runs/rep57_*`, `results/scaling_*.json`, `results/SCREENING_POST_ANALYSIS.md` |
+| **Extended Methods E1, E2, E4** (batch self-test & Wasm parity) | [`engine/test_batch_wide.sh`](engine/test_batch_wide.sh), [`run_browser_wasm_rep57.mjs`](benchmarks/casf2016/scripts/run_browser_wasm_rep57.mjs), [`run_3ptb_wasm_affinities.mjs`](benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs) | `results/browser_wasm_rep57_pocket_e8.tsv`, `results/scores300_3ptb_std_vs_quick_affinities.tsv` |
+
+### Reproduce the full paper offline (under 1 minute, zero external downloads)
 
 ```bash
-cd paper
-pdflatex -interaction=nonstopmode -jobname=VinaTogether_paper main.tex
-pdflatex -interaction=nonstopmode -jobname=VinaTogether_paper main.tex
-cp VinaTogether_paper.pdf ../web/public/VinaTogether_paper.pdf
-```
-
-### Regenerate numeric figures from stored results (offline)
-
-```bash
-cd paper
-python3 fig_costpose.py
-python3 fig_screening.py
-```
-
-### Re-run the full CASF-2016 & browser Wasm benchmarks
-
-See [`benchmarks/casf2016/README.md`](benchmarks/casf2016/README.md) and [`benchmarks/browser_p2p/README.md`](benchmarks/browser_p2p/README.md) for hardware provenance and step-by-step instructions. Quick offline verification from archived runs:
-
-```bash
-# Recompute exact tie-averaged Table 2, Extended Table E2, paired CIs, and SCREENING_POST_ANALYSIS.md (< 3 s):
+# 1. Recompute exact tie-averaged Table 2, Extended Table E2, paired CIs, and SCREENING_POST_ANALYSIS.md (< 3 s):
 python3 benchmarks/casf2016/scripts/eval_tieavg.py
 
-# Re-run the 300-compound 3PTB browser Wasm Standard vs Quick affinity check (--limit 3 for a fast smoke test):
-node benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs --limit 3 --out /tmp/smoke_3ptb.tsv
+# 2. Regenerate publication Figures 1–4 directly from archived benchmark data:
+python3 paper/fig_design.py && python3 paper/fig_costpose.py && python3 paper/fig_screening.py && python3 paper/fig_sessionmerged.py
+
+# 3. Compile the exact 10-page manuscript PDF (3 passes) and mirror to web/public/:
+(cd paper && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && cp -f main.pdf VinaTogether_paper.pdf && cp -f main.pdf ../web/public/VinaTogether_paper.pdf && rm -f main.aux main.log main.out main.pdf)
 ```
 
-To re-run all 5 native CASF-2016 tracks from raw structures (after fetching CASF-2016 per [`benchmarks/casf2016/EXTERNAL.md`](benchmarks/casf2016/EXTERNAL.md) and building `engine/build/qvina2`):
+### Re-run full raw CASF-2016 & browser Wasm benchmarks
+
+See [`benchmarks/README.md`](benchmarks/README.md), [`benchmarks/casf2016/README.md`](benchmarks/casf2016/README.md), and [`benchmarks/browser_p2p/README.md`](benchmarks/browser_p2p/README.md) for hardware provenance and complete step-by-step commands. Quick Wasm smoke check and full raw CASF-2016 run (after fetching CASF-2016 per [`benchmarks/casf2016/EXTERNAL.md`](benchmarks/casf2016/EXTERNAL.md) and building `engine/build/qvina2`):
 
 ```bash
+# 3PTB browser Wasm Standard vs Quick affinity check (Extended Methods E4; --limit 3 smoke test):
+node benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs --limit 3 --out /tmp/smoke_3ptb.tsv
+
+# Full 5-track native CASF-2016 campaign (101,574 dockings) + 57-complex browser Wasm parity:
 cd benchmarks/casf2016
 python3 scripts/prep_casf2016.py --casf-dir /path/to/CASF-2016 --out-dir inputs/prep --screening
 bash scripts/launch_local.sh start paper

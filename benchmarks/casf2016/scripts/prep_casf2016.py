@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Prepare CASF-2016 (285 complexes = 57 clusters x 5 ligands) for pocket, blind, and cross-docking.
+Paper targets: Tables 1, 2, E1, E2; Figures 2–3; Extended Methods E2 (see benchmarks/README.md).
 
 CASF-2016 preparation protocol:
 - Receptors: obabel -xr (Gasteiger + nonpolar-H merge), filtered to ATOM/HETATM/TER/REMARK.

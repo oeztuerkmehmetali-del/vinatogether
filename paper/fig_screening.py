@@ -1,4 +1,5 @@
-"""Publication Figure 3: Screening & Scoring Power across 6 engines (CASF-2016, N = 285).
+"""Generate Figure 3 (fig_screening.pdf and fig_screening.png) for the VinaTogether paper.
+Paper target: Figure 3A–C (reads benchmarks/casf2016/{runs/cognate_pocket_e8_t1,runs/screening_pocket_e8_t1,results/screening_pocket_e8_t1*}).
 Unified Nature/Bioinformatics typography (Liberation Sans = Arial/Helvetica, TrueType embedded)
 and Wong color-blind-safe palette matching schematic Figures 1 & 4.
 """

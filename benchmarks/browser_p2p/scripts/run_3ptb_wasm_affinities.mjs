@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * Paper target: Extended Methods E4 (paired 300-compound browser wd-st.wasm Standard vs Quick affinity parity).
  * Reproduces benchmarks/browser_p2p/results/scores300_3ptb_std_vs_quick_affinities.tsv
  * using the exact production browser WebAssembly engine (wd-st.wasm) on single-precision
  * (f32) grids across all 300 prepared ChEMBL/ZINC ligands in web/public/example-session.json.

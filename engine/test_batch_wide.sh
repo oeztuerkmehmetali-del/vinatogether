@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Self-test for M5: verifies that multi-ligand `--batch --wide --cpu 8` (cpu > n_ligands)
+# Paper target: Extended Methods E1 — verifies that multi-ligand `--batch --wide --cpu 8` (cpu > n_ligands)
 # schedules strictly 1 thread per ligand and matches `--cpu 1` bit-for-bit.
 set -euo pipefail
 BIN="${1:-./build/qvina2}"

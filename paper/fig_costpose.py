@@ -1,4 +1,5 @@
-"""Generate fig_costpose.pdf and fig_costpose.png for VinaTogether paper.
+"""Generate Figure 2 (fig_costpose.pdf and fig_costpose.png) for the VinaTogether paper.
+Paper target: Figure 2A–C (reads benchmarks/casf2016/{inputs/prep_timings.tsv,runs/cognate_pocket_e8_t1,runs/rep57_blind_e16_t6,results/scaling_blind_e16.json}).
 Unified Nature/Bioinformatics typography (Liberation Sans = Arial/Helvetica, TrueType embedded)
 and Wong color-blind-safe palette matching schematic Figures 1 & 4.
 """

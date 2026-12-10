@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Evaluate CASF-2016 Pose, Ranking, Scoring, AND DUD-E-Z-style Enrichment (ROC-AUC, adj logAUC, BEDROC, EF1/5/10%, Size-Controlled).
+Paper targets: Table 1, Figure 2A–C, Figure 3A, Extended Tables E1–E2 (see benchmarks/README.md).
 
 Metrics match official CASF-2016 (Su et al., JCIM 2019) alongside DUD-E-Z-style enrichment and decoy-fitted size-controlled residuals:
   1. Docking (Pose) Power : Symmetry-corrected heavy-atom RMSD (RDKit CalcRMS, crystal connectivity, no alignment)

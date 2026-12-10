@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Compute exact tie-averaged CASF-2016 forward-screening metrics and paired 57-target CIs.
+Paper targets: Table 2, Figure 3B–C, Extended Table E2 (see benchmarks/README.md).
 
 Reads benchmarks/casf2016/runs/screening_pocket_e8_t1/*/scores.tsv and inputs/prep_timings.tsv,
-writes benchmarks/casf2016/results/screening_pocket_e8_t1_paired.tsv, and prints Table 2 / E2 values.
+writes benchmarks/casf2016/results/screening_pocket_e8_t1_paired.tsv and results/SCREENING_POST_ANALYSIS.md.
 """
 from pathlib import Path
 import numpy as np

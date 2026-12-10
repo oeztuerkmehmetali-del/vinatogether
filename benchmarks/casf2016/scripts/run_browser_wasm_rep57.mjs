@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * Paper target: Section 2.6 & Extended Methods E2 (57-complex browser wd-st.wasm f32-grid parity).
  * Reproduces benchmarks/casf2016/results/browser_wasm_rep57_pocket_e8.tsv
  * using the exact production browser WebAssembly engine (wd-st.wasm) on single-precision
  * (f32) grids across the 57 official CASF-2016 cluster representatives (pocket, exhaustiveness 8,

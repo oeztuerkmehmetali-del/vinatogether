@@ -1,5 +1,5 @@
 """Build Figure 4 (fig_sessionmerged.pdf, fig_sessionmerged.svg, fig_sessionmerged.png).
-Data source: sweep300_20261205_{quick,normal}_{1..5}.log (300/300 ChEMBL+ZINC ligands docked across 5 devices, rho=0.951)."""
+Paper target: Figure 4A–B (reads benchmarks/browser_p2p/results/sweep300_20261205_{quick,normal}_{1..5}.log and scores300_20261205_*_5.json; 300/300 ChEMBL+ZINC ligands docked across 5 devices, rho=0.951)."""
 import os, shutil, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))

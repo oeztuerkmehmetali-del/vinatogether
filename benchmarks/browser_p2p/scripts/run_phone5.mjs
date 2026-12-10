@@ -1,3 +1,4 @@
+// Paper target: Figure 4A–B, Section 2.6 & Extended Methods E4 (live 1->5 device WebRTC scaling on PDB 3PTB).
 // 5-device live browser session harness: Host + optional SSH remotes (REMOTE="host1,host2,...") connect and wait for an interactive peer (e.g. smartphone).
 // Fires all desktop/server browsers when the interactive peer sends its first WebRTC claim (or when /tmp/go_phone5_<preset> is created).
 import { spawn } from 'node:child_process';
