@@ -12,21 +12,18 @@ Complete preparation, execution, and statistical evaluation suite for all 5 nati
   - `qvw`: Upstream `QuickVina-W` compiled on the same GCC 15 + Boost toolchain as VinaTogether (MD5 `9f649cea`).
   - `vt_std`, `vt_w`, `vt_std_quick`, `vt_w_quick`: VinaTogether C++ binary (`engine/build/qvina2`, built with GCC 15 `-O3 -DNDEBUG -flto -ffp-contract=off`).
 
-## Directory Structure
+## Labeled Directory Layout
 
-| Path | Purpose |
-| :--- | :--- |
-| `EXTERNAL.md` | Instructions for downloading the official CASF-2016 Core Set archive (`> 50 MB`) |
-| `inputs/prep_meta.json`, `prep_timings.tsv` | Preparation metadata, SHA-256 of `CoreSet.dat`, per-complex heavy-atom and rotatable-bond counts |
-| `scripts/prep_casf2016.py` | Prepares all 285 receptors (`obabel -xr`), ligands (RDKit + Meeko `rigid_macrocycles=True`), boxes, and manifests (plus `--make-smoke` fixture) |
-| `scripts/run_casf2016.py` | Crash-safe, interleaved per-complex 6-engine docking runner with kernel `wait4()` CPU/RSS and stage timings |
-| `scripts/run_campaign.py` | Multi-track campaign orchestrator and live progress monitor |
-| `scripts/launch_local.sh` | Turnkey launcher (`start [paper\|phase1\|rep57]`, `status`, `stop`, `eval`) |
-| `scripts/eval_casf2016.py` | Symmetry-corrected pose RMSD, scoring $R$, cluster ranking $\rho$, and per-track JSON/TSV evaluation |
-| `scripts/eval_tieavg.py` | Exact tie-averaged forward-screening metrics (ROC-AUC, BEDROC$_{80.5}$, EF$_{1\%}$, EF$_{5\%}$, Hit Rate, size-controlled residuals), paired 57-target 5,000-resample bootstrap CIs, and `results/SCREENING_POST_ANALYSIS.md` |
-| `scripts/run_browser_wasm_rep57.mjs` | Runs production `wd-st.wasm` (`f32` grids) across the 57 official CASF-2016 representatives to regenerate `results/browser_wasm_rep57_pocket_e8.tsv` |
-| `runs/` | Archived per-complex and per-pair raw `scores.tsv`, `rmsds.tsv`, `progress.tsv`, and `run_meta.json` across all 5 tracks × 6 engines |
-| `results/` | Aggregated JSON/TSV evaluation reports, paired bootstrap tables, browser Wasm parity TSV, and `SCREENING_POST_ANALYSIS.md` |
+| Role | Path | Purpose |
+| :--- | :--- | :--- |
+| **[DOCS]** | `EXTERNAL.md` | Instructions for downloading the official CASF-2016 Core Set archive (`> 50 MB`) |
+| **[INPUTS]** | `inputs/prep_meta.json`, `inputs/prep_timings.tsv` | Preparation metadata, SHA-256 of `CoreSet.dat`, per-complex heavy-atom and rotatable-bond counts |
+| **[SCRIPTS]** | `scripts/prep_casf2016.py` | Prepares all 285 receptors (`obabel -xr`), ligands (RDKit + Meeko `rigid_macrocycles=True`), boxes, and manifests (plus `--make-smoke` fixture) |
+| **[SCRIPTS]** | `scripts/run_casf2016.py`, `scripts/run_campaign.py`, `scripts/launch_local.sh` | Crash-safe, interleaved per-complex 6-engine docking runner, multi-track orchestrator, and turnkey launcher |
+| **[SCRIPTS]** | `scripts/eval_casf2016.py`, `scripts/eval_tieavg.py` | Symmetry-corrected pose RMSD, scoring $R$, cluster ranking $\rho$, exact tie-averaged forward-screening metrics, paired 57-target bootstrap CIs, and `results/SCREENING_POST_ANALYSIS.md` |
+| **[SCRIPTS]** | `scripts/run_browser_wasm_rep57.mjs` | Runs production `wd-st.wasm` (`f32` grids) across the 57 official CASF-2016 representatives to regenerate `results/browser_wasm_rep57_pocket_e8.tsv` |
+| **[RUNS]** | `runs/` | Archived per-complex and per-pair raw `scores.tsv`, `rmsds.tsv`, `progress.tsv`, and `run_meta.json` across all 5 tracks × 6 engines |
+| **[RESULTS]** | `results/` | Aggregated JSON/TSV evaluation reports, exact tie-averaged paired CIs, browser Wasm parity TSV, and `SCREENING_POST_ANALYSIS.md` |
 
 ## Reproducing All Metrics & Tables
 

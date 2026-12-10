@@ -1,6 +1,15 @@
 # VinaTogether Native Docking Engine (`engine/`)
 
-Unified, overhead-free C++ molecular docking engine for **VinaTogether**, derived from the Apache-2.0 Quantori fork of QuickVina 2 (`scip-qvina`, commit `a75c260`), AutoDock Vina (Trott & Olson, 2010), QuickVina 2 (Alhossary et al., 2015), and QuickVina-W (Hassan et al., 2017).
+Unified, refactored C++ molecular docking engine for **VinaTogether**, derived from the Apache-2.0 Quantori fork of QuickVina 2 (`scip-qvina`, commit `a75c260`), AutoDock Vina (Trott & Olson, 2010), QuickVina 2 (Alhossary et al., 2015), and QuickVina-W (Hassan et al., 2017).
+
+## Labeled Directory Layout
+
+| Role | Path | Description |
+| :--- | :--- | :--- |
+| **[SOURCE]** | `src/lib/`, `src/main/main.cpp` | Refactored C++14/17 docking core, AVX2 grid interpolation, lock-striped global octree, and CLI |
+| **[BUILD]** | `CMakeLists.txt` | Portable CMake Release build (`-O3 -DNDEBUG -ffp-contract=off -flto=auto`) |
+| **[TEST]** | `test_batch_wide.sh` | Determinism self-test verifying `--batch --wide --cpu 8` matches `--cpu 1` bit-for-bit |
+| **[OUTPUT]** | `build/qvina2` (gitignored) | Compiled native CLI executable used by `benchmarks/casf2016/` |
 
 ## Key Additions Over Upstream
 - **Exact Vina torsional-entropy scoring:** Restored active-rotor registration in PDBQT parsing so `--score_only` matches AutoDock Vina, QuickVina 2.1, and QuickVina-W to 5 decimal places.

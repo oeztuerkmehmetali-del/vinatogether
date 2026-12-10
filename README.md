@@ -89,24 +89,15 @@ vinatogether/
     deploy/bwcloud-user-data.yaml Hardened production nginx + UFW + systemd configuration (COOP/COEP/CORP/CSP)
     deploy/nostr-relay.py         Zero-retention institutional WebRTC signaling relay (ephemeral kinds 20000-29999)
   benchmarks/
-    casf2016/
-      README.md                   Workstation hardware provenance, directory guide & reproduction steps
-      EXTERNAL.md                 Instructions to obtain the official CASF-2016 raw structure archive (>50 MB)
-      inputs/                     CASF-2016 preparation metadata & per-complex prep timings (prep_meta.json, prep_timings.tsv)
-      scripts/                    Input prep, interleaved docking runner, tie-averaged evaluator (eval_tieavg.py) & 57-complex Wasm validator
-      runs/                       Pre-analysis per-complex/per-pair raw engine outputs across all 5 tracks × 6 engines (101,574 dockings)
-      results/                    Post-analysis JSON/TSV reports, exact tie-averaged paired CIs, browser Wasm parity TSV & SCREENING_POST_ANALYSIS.md
-    browser_p2p/
-      README.md                   5-device hardware inventory & multi-device/Wasm reproduction guide
-      inputs/                     Exact 3PTB trypsin receptor (3PTB.pdb) and 300-compound ChEMBL + ZINC library (zinc300.sdf, zinc300.smi)
-      scripts/                    Live 1→5 device WebRTC scaling harness (run_phone5.mjs) & 300-compound Wasm affinity script
-      results/                    Live 1→5 device 300/300 sweep logs, rank JSONs, and paired 300-compound Wasm affinity TSV
+    README.md                     Top-level benchmark index & quick offline verification commands
+    casf2016/                     [INPUTS] inputs/ · [SCRIPTS] scripts/ · [RUNS] runs/ · [RESULTS] results/ (101,574 dockings + 57-complex Wasm parity)
+    browser_p2p/                  [INPUTS] inputs/ · [SCRIPTS] scripts/ · [RESULTS] results/ (live 1→5 device sweep + 300-ligand Wasm affinities)
   paper/
     README.md                     Manuscript & figure regeneration guide
-    main.tex, numbers.tex         LaTeX manuscript source & measured benchmark macros
-    VinaTogether_paper.pdf        Compiled 10-page manuscript PDF
-    fig_*.py, fig_*.{pdf,png}     Figure generation scripts & rendered outputs
-    schematics/                   Vector schematic source definitions (Fig 1 & Fig 4)
+    main.tex, numbers.tex         [SOURCE] LaTeX manuscript & measured benchmark macros
+    fig_*.py, schematics/         [SCRIPTS] Figure generators & vector schematic sources (Figs 1–4)
+    fig_*.{svg,pdf,png}           [OUTPUT] Publication-ready figures
+    VinaTogether_paper.pdf        [OUTPUT] Compiled 10-page manuscript PDF
 ```
 
 ---
@@ -131,7 +122,7 @@ Requires Node.js ≥ 20 and npm.
 ```bash
 cd web
 npm install
-npx vitest run          # Runs all 258 unit, physics, export, and zero-trust security tests
+npx vitest run          # Runs all 259 unit, physics, export, and zero-trust security tests
 npm run build           # Produces static production bundle in web/dist/
 npm run preview         # Local COOP/COEP preview server
 ```

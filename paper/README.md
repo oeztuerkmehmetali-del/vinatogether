@@ -2,17 +2,15 @@
 
 LaTeX source, measured benchmark macros, figure-generation scripts, and compiled 10-page publication PDF (`VinaTogether_paper.pdf`, mirrored to `web/public/VinaTogether_paper.pdf`).
 
-## Contents
+## Labeled Directory Layout
 
-| File | Description |
-| :--- | :--- |
-| `main.tex` | Full manuscript and Extended Methods E1–E4 (`10` pages, two-column, sequential references 1–39) |
-| `numbers.tex` | Verified CASF-2016 numeric macros imported by `main.tex` |
-| `fig_design.py`, `fig_design.{svg,pdf,png}` | Figure 1 architecture overview (`schematics/figure/fig_design.js`) |
-| `fig_costpose.py`, `fig_costpose.{pdf,png}` | Figure 2 pocket speed–accuracy Pareto, flexibility strata, and 6-core blind grid breakdown |
-| `fig_screening.py`, `fig_screening.{pdf,png}` | Figure 3 CASF-2016 scoring, cluster ranking, and exact tie-averaged 57-target cross-docking screening |
-| `fig_sessionmerged.py`, `fig_sessionmerged.{svg,pdf,png}` | Figure 4 live 1-to-5 device browser pooling (`schematics/figure/fig_session.js`) |
-| `VinaTogether_paper.pdf` | Final compiled 10-page PDF (0 Type 3 fonts, 0 overfull boxes) |
+| Role | Path | Description |
+| :--- | :--- | :--- |
+| **[SOURCE]** | `main.tex`, `numbers.tex` | Full LaTeX manuscript & Extended Methods E1–E4 (`10` pages, sequential references 1–39) plus measured CASF-2016 macros |
+| **[SOURCE]** | `schematics/figure/fig_{design,session}.js` | Declarative vector schematic definitions for Figures 1 & 4 |
+| **[SCRIPTS]** | `fig_design.py`, `fig_costpose.py`, `fig_screening.py`, `fig_sessionmerged.py` | Reproducible figure generators for Figures 1–4 reading directly from `../benchmarks/` |
+| **[OUTPUT]** | `fig_*.{svg,pdf,png}` | Rendered publication-ready vector/raster figures embedded by `main.tex` |
+| **[OUTPUT]** | `VinaTogether_paper.pdf` | Final compiled 10-page manuscript PDF (0 Type 3 fonts, 0 overfull boxes; mirrored to `../web/public/VinaTogether_paper.pdf`) |
 
 ## Rebuilding Figures & PDF
 
