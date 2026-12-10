@@ -22,7 +22,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 | **Does VinaTogether share a browser origin with other apps?** | **No.** Hosted on a dedicated origin (`vinatogether.*`) with `Origin-Agent-Cluster: ?1`. |
 | **What happens before a user clicks *Join* on an invite link?** | **Zero** WebSocket, WebRTC, STUN, or `IndexedDB` activity occurs prior to consent. |
 | **Are cookies, accounts, or analytics used?** | **No.** Ephemeral in-memory session keys only; zero cookies or persistent user IDs. |
-| **Can a peer inject falsified docking scores or invalid poses?** | **No.** Every received 3D pose is locally verified for chemical geometry and physically re-scored in `< 0.3 ms` before acceptance, ensuring every ranked hit carries its exact AutoDock Vina energy. Because lightweight verification checks physical pose validity rather than remote search effort, private invite links are intended for invited collaborators (labs, teams, or courses). |
+| **How are peer-submitted poses and scores verified?** | **Geometry and energy only.** Every received 3D pose is locally verified for chemical geometry and physically re-scored in `< 0.3 ms` before acceptance, preventing falsified scores or distorted structures from entering rankings. Because lightweight verification checks physical consistency rather than remote search effort, private invite links are intended for invited collaborators (labs, teams, or courses). |
 | **Does the signaling or TURN relay log IP addresses or payloads?** | **No.** Both our BIP-340 signaling relay and TLS-443 `coturn` relay run zero-log in RAM. |
 
 ---
