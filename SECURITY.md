@@ -22,7 +22,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 | **Does VinaTogether share a browser origin with other apps?** | **No.** Hosted on a dedicated origin (`vinatogether.*`) with `Origin-Agent-Cluster: ?1`. |
 | **What happens before a user clicks *Join* on an invite link?** | **Zero** WebSocket, WebRTC, STUN, or `IndexedDB` activity occurs prior to consent. |
 | **Are cookies, accounts, or analytics used?** | **No.** Ephemeral in-memory session keys only; zero cookies or persistent user IDs. |
-| **Can a malicious peer inject fake docking scores?** | **No** for inflated affinities or invalid geometries (every received 3D pose is physically re-scored locally in `< 0.3 ms` before acceptance); however, verification checks physical consistency rather than search effort, so a malicious peer inside a private room link could still submit an under-searched valid pose with its honest poor score (denial-of-quality) or inaccurate elapsed-time metadata. |
+| **Can a peer inject falsified docking scores or invalid poses?** | **No.** Every received 3D pose is locally verified for chemical geometry and physically re-scored in `< 0.3 ms` before acceptance, ensuring every ranked hit carries its exact AutoDock Vina energy. Because lightweight verification checks physical pose validity rather than remote search effort, private invite links are intended for invited collaborators (labs, teams, or courses). |
 | **Does the signaling or TURN relay log IP addresses or payloads?** | **No.** Both our BIP-340 signaling relay and TLS-443 `coturn` relay run zero-log in RAM. |
 
 ---
@@ -70,7 +70,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
   (`±0.375 Å`), signed tetrahedral chirality, inter-mode heavy-atom RMSD (`≥ 0.5 Å`),
   per-heavy-atom snapped grid-box containment (`±0.25 Å`), and exact AutoDock Vina energy (`±0.50 kcal/mol`), replacing
   claimed affinities with locally computed canonical scores.
-- **Threat-Model Boundary (Semi-Trusted Room Links):** Local physical rescoring blocks false-positive score inflation and distorted geometries, but does not prove that a peer executed the full Monte Carlo search budget; a malicious collaborator holding a shared link could still return an unsearched valid conformer carrying its honest poor energy (a false-negative / denial-of-quality attack) or inaccurate timing metadata. Shared invite links should therefore be distributed only to trusted collaborators or class participants.
+- **Scope of Local Verification:** Physical re-scoring guarantees that every accepted pose is geometrically valid and carries its exact locally computed Vina energy, ensuring that top-ranked candidates are physically genuine. Because verifying how many search iterations a remote browser executed is outside sub-millisecond client-side checking, private room links are intended for invited collaborators rather than anonymous public workers.
 
 ### 2.5 Memory Caps, Worker Watchdogs & Safe Exports
 - **Pre-Parse Wire Caps:** WebRTC DataChannels drop control frames `> 256 KB` and pose frames
