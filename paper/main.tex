@@ -167,9 +167,9 @@ Early stopping separated the two Quick modes along a clear speed--accuracy trade
 
 \subsection{Browser validation and five-device pooling}
 
-Before testing distributed sessions, we verified that compiling the engine to WebAssembly on single-precision (\texttt{f32}) browser grids preserves native accuracy across all 57 official CASF-2016 cluster representatives (pocket exhaustiveness 8, seed \texttt{20260101}): browser \texttt{wd-st.wasm} matched native double-precision C++ in Standard (Top-1 64.9\% vs 63.2\%, identical 73.7\% Top-3 and 1.05~\AA{} median RMSD; affinity $R=0.971$, $\text{MAE}=0.27$~kcal/mol), Wide-Quick (63.2\% vs 61.4\%, 1.15~\AA{} median RMSD, $R=0.952$), and Quick (59.6\% vs 50.9\%, $R=0.936$; Extended Methods~E2).
+Moving our accelerated engine into web browsers introduces two technical changes: compiling the core to WebAssembly and evaluating single-precision receptor grids to stay within browser memory limits. Across all 57 CASF-2016 cluster representatives, browser WebAssembly matched native double-precision C++ in both pose recovery and affinity scoring, reaching 64.9\% vs 63.2\% Top-1 accuracy (identical 73.7\% Top-3 and 1.05~\AA{} median RMSD) and $R=0.971$ ($\text{MAE}=0.27$~kcal/mol) in Standard mode, with similar agreement in Wide-Quick ($R=0.952$) and Quick ($R=0.936$; full mode breakdown in Extended Methods~E2).
 
-To test whether zero-install pooling overcomes the single-machine ceiling across mismatched hardware, we prepared 300 molecules (24 ChEMBL, 276 ZINC) at $\text{pH}~7.4$ in-browser and docked them into trypsin (PDB~3PTB) over our live server while adding five devices sequentially: a host laptop, home desktop PC, workstation, cloud VM, and smartphone (Figure~\ref{fig:sessionresults}).
+With browser accuracy confirmed, we next tested whether peer-to-peer pooling scales virtual screening across everyday heterogeneous hardware. We prepared 300 molecules (24 ChEMBL and 276 ZINC compounds) at $\text{pH}~7.4$ directly in the browser and docked them into trypsin (PDB~3PTB) over our live server while adding five devices one by one: a host laptop, home desktop PC, workstation, cloud VM, and smartphone (Figure~\ref{fig:sessionresults}).
 
 \begin{figure*}[!t]
 \centering
