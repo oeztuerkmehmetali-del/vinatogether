@@ -43,21 +43,16 @@ TLS certificates (replacing the first-boot snakeoil placeholders in `deploy/bwcl
 Security headers (HSTS, CSP, COOP, COEP, CORP, Referrer-Policy, X-Frame-Options) are applied centrally via `/etc/nginx/snippets/vinatogether-security-headers.conf`, which is included in every `location` block (including `/assets/`, `/turn`, and `/relay`). `coturn` runs on loopback `127.0.0.1:3478` (`no-tls`, `no-dtls`, zero-log) behind Nginx stream TLS termination (`:443` SNI -> `127.0.0.1:5350` -> `127.0.0.1:3478`), while `/turn` mints 15-minute HMAC-SHA1 credentials via `vinatogether-relay.service`.
 
 ## Shared runs across networks (TURN relay)
-Phones on mobile data and machines behind strict NAT need a TURN relay to join a shared run. Users set nothing: the
-deployer bakes the relay into the build.
+Phones on mobile data and machines behind strict NAT need a TURN relay to join a shared run. Users set nothing:
+
+**Short-lived credentials (default & recommended):** On HTTPS hosts (including the Freiburg bwCloud deployment), the app automatically fetches ephemeral 15-minute HMAC-SHA1 credentials on each join from same-origin `./turn` (or a custom `VITE_TURN_ENDPOINT` returning a list of ICE servers or `{ "iceServers": ... }`), so zero long-lived TURN secrets ever appear in the JavaScript bundle. Set `VITE_TURN_ENDPOINT=none` to disable dynamic fetches.
+
+**Static fallback (optional, static-only hosts without a `/turn` endpoint):** Deployers without a token-minting endpoint may bake domain-restricted credentials into a private build (`sync-all.sh` explicitly clears `VITE_TURN_*` so public bundles never leak local credentials):
 
     VITE_TURN_URLS="turn:relay.example.org:3478,turns:relay.example.org:443" \
     VITE_TURN_USERNAME="..." VITE_TURN_CREDENTIAL="..." npm run build
 
-The values end up in the public JavaScript, so anyone can read them: use credentials restricted to this site's
-domain, rate-limited, or short-lived. All three variables are required; a URL without username and credential is
-ignored. Without them the build only connects peers directly.
-
-Short-lived credentials (preferred): set `VITE_TURN_ENDPOINT` to a URL that returns either a list of ICE servers
-(Metered credentials API) or `{ "iceServers": ... }` (a small Cloudflare Worker that calls Cloudflare's TURN key API
-with its secret). The page fetches it on each join, so no long-lived secret sits in the bundle. The endpoint must
-send CORS headers for the site's origin. If it fails or takes over 5 s, the static variables above (or direct
-connections) are used.
+All three variables are required; a URL without username and credential is ignored. If no TURN endpoint or credentials are configured, peers connect directly over STUN.
 
 ## Check
 `npm run check:isolation` (headless Chrome against the preview server) prints `crossOriginIsolated = true`.

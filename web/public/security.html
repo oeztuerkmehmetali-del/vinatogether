@@ -86,7 +86,7 @@
 
       <h3>2.5 Memory Caps, Worker Watchdogs &amp; Safe Exports</h3>
       <ul>
-        <li><strong>Pre-Parse Wire Caps:</strong> WebRTC DataChannels drop control messages <code>&gt; 256 KB</code> and pose payloads <code>&gt; 2 MB</code> before allocation or JSON parsing, with nesting depth (<code>&le; 32</code>) and typed-array caps (<code>&le; 2,000,000</code>).</li>
+        <li><strong>Pre-Parse Wire Caps &amp; Flood Controls:</strong> WebRTC DataChannels drop control messages <code>&gt; 256 KB</code> and pose payloads <code>&gt; 2 MB</code> before allocation or JSON parsing, with nesting depth (<code>&le; 32</code>), typed-array caps (<code>&le; 2,000,000</code>), bounded large-input windows during join (<code>&le; 4</code> per 15 s), and per-peer <code>want</code>/<code>have</code> rate limits (<code>1</code>/<code>2</code> per 10 s).</li>
         <li><strong>Bounded Wasm Sandboxes:</strong> All five Wasm modules compile with <code>-sSTACK_OVERFLOW_CHECK=1</code>, <code>1–4 MB</code> stacks, strict memory ceilings (<code>1 GB</code> preparation, <code>4 GB</code> docking), and a <code>60 s</code> Web Worker watchdog.</li>
         <li><strong>Safe Exports:</strong> Self-contained PyMOL <code>.p1m</code> sessions run in PyMOL's restricted non-Python safe mode with whitelisted PDB records and sanitized object names; tabular/structure helpers neutralize spreadsheet formula triggers (OWASP CWE-1236) and escape record delimiters.</li>
       </ul>

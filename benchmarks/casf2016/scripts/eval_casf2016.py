@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Evaluate CASF-2016 Pose, Ranking, Scoring, AND DUD-E-Z-style Enrichment (ROC-AUC, adj logAUC, BEDROC, EF1/5/10%, Size-Controlled).
 
-Metrics match BOTH official CASF-2016 (Su et al., JCIM 2019) AND the project's DUD-E-Z analysis (c9/scripts/analyze_campaign.py):
+Metrics match official CASF-2016 (Su et al., JCIM 2019) alongside DUD-E-Z-style enrichment and decoy-fitted size-controlled residuals:
   1. Docking (Pose) Power : Symmetry-corrected heavy-atom RMSD (RDKit CalcRMS, crystal connectivity, no alignment)
                             Top-1 / Top-2 / Top-3 % <= 2.0 A (+ 95% bootstrap CI), median RMSD.
   2. Ranking Power        : Mean within-cluster Spearman rho, Kendall tau, Predictive Index (PI) across 5-ligand clusters,
@@ -226,7 +226,7 @@ def eval_screening(rows, run_dir: Path, n_boot: int = 500, seed: int = 20260101)
         succ5 = 100.0 if rank_best <= max(1, int(round(0.05 * n_tot))) else 0.0
         succ10 = 100.0 if rank_best <= max(1, int(round(0.10 * n_tot))) else 0.0
 
-        # Size-controlled residuals (identical to c9/scripts/analyze_campaign.py: fit linear trend on decoys only)
+        # Size-controlled residuals (fit linear score-vs-heavy-atom trend on decoys only)
         h = np.array([r["n_heavy"] for r in trs_sorted], dtype=np.float64)
         s = np.array([-r["score"] for r in trs_sorted], dtype=np.float64)  # higher = better
         if np.std(h[~is_lig]) > 0:

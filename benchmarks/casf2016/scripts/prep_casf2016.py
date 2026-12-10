@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Prepare CASF-2016 (285 complexes = 57 clusters x 5 ligands) for pocket, blind, and cross-docking.
 
-Matches project prep conventions (c9/scripts/prep_target.sh & redock_gate.py):
+CASF-2016 preparation protocol:
 - Receptors: obabel -xr (Gasteiger + nonpolar-H merge), filtered to ATOM/HETATM/TER/REMARK.
 - Ligands: RDKit + Meeko PDBQT (preserving exact crystal coordinates for symmetry-corrected RMSD).
 - Pocket box: crystal ligand heavy-atom bbox + 8 A pad per side (min 22.5 A).
 - Blind box: whole receptor heavy-atom bbox + 6 A pad per side (purely receptor-derived; guarantees >= 2.7 A margin for surface-bound crystal ligands across all 285 CASF-2016 complexes).
 
-Also supports `--make-smoke` using local qvina/bench/ (2P3U) to verify the entire pipeline without CASF-2016.tar.gz.
+Also supports `--make-smoke` using bundled `web/src/prep/__fixtures__` (2P3U) to verify the pipeline without CASF-2016.tar.gz.
 """
 import argparse
 import concurrent.futures
@@ -61,7 +61,7 @@ def write_box(path: Path, pts: np.ndarray, pad: float, min_size: float = 0.0, as
     c = (lo + hi) / 2.0
     sz = np.maximum(hi - lo, min_size)
     if assert_inside is not None:
-        # c9 control: assert every crystal-ligand heavy atom sits inside the box with >= 2.0 A margin
+        # Assert every crystal-ligand heavy atom sits inside the box with >= 2.0 A margin
         margin = np.min((sz / 2.0) - np.abs(assert_inside - c))
         if margin < 2.0:
             raise ValueError(f"crystal ligand within {margin:.2f} A of box edge (< 2.0 A)")
@@ -135,7 +135,7 @@ def prep_ligand(src_lig: Path, dst_pdbqt: Path, obabel: str) -> tuple[int, str]:
         raise ValueError(f"RDKit failed to parse {src_lig.name}")
 
     mol_h = Chem.AddHs(mol, addCoords=True)
-    # Match c9/scripts/smi_to_pdbqt.py: rigid_macrocycles=True avoids Vina-incompatible CG0/G0 glue atoms on 12/285 macrocycles
+    # rigid_macrocycles=True avoids Vina-incompatible CG0/G0 glue atoms on 12/285 macrocycles
     mk = MoleculePreparation(rigid_macrocycles=True)
     setups = mk(mol_h)
     pdbqt, ok, err = PDBQTWriterLegacy.write_string(setups[0])
@@ -292,7 +292,7 @@ def write_manifests(rows, out_dir: Path, heavy_map: dict, include_screening: boo
 
 
 def make_smoke(bench_dir: Path, out_dir: Path):
-    """Create a 1-cluster (5-entry) smoke fixture from local qvina/bench/ (2P3U) to verify end-to-end harness mechanics."""
+    """Create a 1-cluster (5-entry) smoke fixture from bundled web/src/prep/__fixtures__ (2P3U) to verify harness mechanics."""
     rec_src = bench_dir / "rec.pdbqt"
     lig_src = bench_dir / "lig.pdbqt"
     if not rec_src.exists() or not lig_src.exists():

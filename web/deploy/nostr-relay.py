@@ -42,19 +42,20 @@ TURN_SHARED_SECRET = os.environ.get("TURN_SHARED_SECRET", "").strip()
 TURN_URLS = [u.strip() for u in os.environ.get("TURN_URLS", "").split(",") if u.strip()]
 TURN_TTL_S = int(os.environ.get("TURN_TTL_S", "900"))
 
-MAX_FRAME_BYTES = 65_536
-MAX_CONTENT_CHARS = 32_768
+MAX_FRAME_BYTES = 32_768
+MAX_CONTENT_CHARS = 16_384
 MAX_JSON_DEPTH = 16
-MAX_CLIENTS = 512
-MAX_PER_IP = 64
+MAX_CLIENTS = 1024
+MAX_PER_IP = 16
 MAX_SUBS_PER_CLIENT = 8
 MAX_TOPICS_PER_FILTER = 250
 MIN_TOPIC_LEN = 16
 MAX_FILTERS_PER_REQ = 4
+MAX_FANOUT_PER_EVENT = 64
 RATE_WINDOW_S = 10.0
-RATE_MAX_MSGS = 240
-IP_RATE_MAX_MSGS = 1200
-IP_RATE_MAX_EVENTS = 400
+RATE_MAX_MSGS = 120
+IP_RATE_MAX_MSGS = 600
+IP_RATE_MAX_EVENTS = 120
 IP_RATE_MAX_TURN = 64
 CACHE_TTL_S = 90
 CACHE_MAX_ITEMS = 1024
@@ -524,6 +525,8 @@ async def handle_client(ws: Any) -> None:
                         if match_filters(flts, clean["kind"], clean["created_at"], topics):
                             fanout.append(safe_send(peer.ws, ["EVENT", sub_id, clean]))
                             break
+                    if len(fanout) >= MAX_FANOUT_PER_EVENT:
+                        break
                 if fanout:
                     await asyncio.gather(*fanout, return_exceptions=True)
     except Exception:
@@ -567,7 +570,7 @@ async def handle_turn_http(reader: asyncio.StreamReader, writer: asyncio.StreamW
         host_origin = f"https://{host}" if host else ""
         if not (
             (origin and origin in ALLOWED_ORIGINS)
-            or (not origin and sfs in ("same-origin", "") and host_origin in ALLOWED_ORIGINS and sfs != "cross-site")
+            or (not origin and sfs == "same-origin" and host_origin in ALLOWED_ORIGINS)
             or (not origin and ALLOW_EMPTY_ORIGIN)
         ):
             writer.write(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")

@@ -36,8 +36,9 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 - Legacy URLs on shared lab servers return an immediate HTTP `301` redirect so no co-hosted
   application shares VinaTogether's browser origin (`RFC 6454`) or `IndexedDB` storage.
 - Nginx serves static assets (`GET`/`HEAD` only) and proxies two loopback endpoints: WebSocket
-  signaling (`/relay`) and short-lived TURN token minting (`/turn`). No server-side file uploads,
-  databases, or CGI/PHP/Python web workers exist on the VinaTogether origin.
+  signaling (`/relay`) and short-lived TURN token minting (`/turn`), both served in-RAM by
+  `nostr-relay.py`. No server-side file uploads, databases, or docking compute backends exist on
+  the VinaTogether origin.
 
 ### 2.2 Fixed Physics Compute Only (Zero Code Exchange)
 - Every browser executes its own same-origin AutoDock Vina / QuickVina WebAssembly binaries
@@ -73,9 +74,10 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 - **Scope of Local Verification:** Physical re-scoring guarantees that every accepted pose is geometrically valid and carries its exact locally computed Vina energy, ensuring that top-ranked candidates are physically genuine. Because verifying how many search iterations a remote browser executed is outside sub-millisecond client-side checking, an adversarial link holder could still submit valid, poorly docked poses to occupy ligand slots and degrade campaign recall; private room links are therefore intended for invited collaborators rather than anonymous public workers.
 
 ### 2.5 Memory Caps, Worker Watchdogs & Safe Exports
-- **Pre-Parse Wire Caps:** WebRTC DataChannels drop control frames `> 256 KB` and pose frames
-  `> 2 MB` *before* buffer allocation or JSON parsing, with single-pass depth (`≤ 32`) and
-  typed-array element caps (`≤ 2,000,000`).
+- **Pre-Parse Wire Caps & Flood Controls:** WebRTC DataChannels drop control frames `> 256 KB`
+  and pose frames `> 2 MB` *before* buffer allocation or JSON parsing, with single-pass depth
+  (`≤ 32`), typed-array element caps (`≤ 2,000,000`), bounded large-input windows during initial
+  join (`≤ 4` transfers per 15 s), and per-peer `want`/`have` rate limiters (`1`/`2` per 10 s).
 - **Bounded WebAssembly Sandboxes:** All five Wasm modules are compiled with
   `-sSTACK_OVERFLOW_CHECK=1`, `1–4 MB` stacks, explicit memory ceilings (`1 GB` preparation,
   `4 GB` docking, `1 GiB` grid-map cap), and a `60 s` Web Worker watchdog (`Worker.terminate()`).
@@ -153,7 +155,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 ```bash
 cd web
 npm ci
-npx vitest run   # Runs 256 unit, cryptographic, parser & Wasm security tests
+npx vitest run   # Runs 258 unit, cryptographic, parser & Wasm security tests
 VITE_NOSTR_RELAYS="wss://vinatogether.uni-example.edu/relay" \
 VITE_STUN_URLS="stun:stun.uni-example.edu:3478" \
 VITE_CSP_CONNECT_SRC="wss://vinatogether.uni-example.edu" \

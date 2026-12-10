@@ -12,7 +12,7 @@ const turnOrigin = (() => {
   } catch { return ''; }
 })();
 const extraConnect = [process.env.VITE_CSP_CONNECT_SRC ?? DEFAULT_CONNECT, turnOrigin].map((s) => s.trim()).filter(Boolean).join(' ');
-const metaConnect = process.env.VITE_CSP_CONNECT_SRC !== undefined ? extraConnect : ['wss:', turnOrigin].filter(Boolean).join(' ');
+const metaConnect = extraConnect;
 const commonHeaders = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Embedder-Policy': 'require-corp',

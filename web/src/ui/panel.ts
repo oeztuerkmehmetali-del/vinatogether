@@ -962,7 +962,8 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     if (!isMine) sharedDocking.get(i)?.(); // another computer delivered it first: this computer's copy would only hold up the finish
     if (!bulk) { renderRows(); refresh(); autosave(); }
   };
-  const leaveRoom = () => { left = true; clearTimeout(aloneTimer); alone = false; clearInterval(beatTimer); room?.leave(); room = null; sh = null; signer = null; verifier = null; shareHold?.(); shareHold = null; $('joinconsent').hidden = true; location.hash = ''; $('sharelink').hidden = true; refresh(); }; // the hash goes too: a reload must not join and ask again
+  const clearHash = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch { location.hash = ''; } };
+  const leaveRoom = () => { left = true; clearTimeout(aloneTimer); alone = false; clearInterval(beatTimer); room?.leave(); room = null; sh = null; signer = null; verifier = null; shareHold?.(); shareHold = null; $('joinconsent').hidden = true; clearHash(); $('sharelink').hidden = true; refresh(); }; // the hash goes too: a reload must not join and ask again
   /** Starts this browser's side of the campaign; `n` = ligand count when it holds the inputs, null when it must ask for them. */
   function start(r: Room, j: Join, n: number | null) {
     clearInterval(beatTimer);
@@ -1135,7 +1136,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
       };
       $('join-cancel').onclick = () => {
         banner.hidden = true;
-        location.hash = '';
+        clearHash();
         shareMsg('');
         void checkSavedRun();
       };

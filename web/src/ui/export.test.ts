@@ -87,4 +87,25 @@ describe('result & pose exporters (.csv, .sdf, .pdbqt, .p1m)', () => {
     expect(counts).toHaveLength(2);
     expect(sdf).not.toContain('  1  4  1');
   });
+
+  it('clamps extreme PDBQT charges (|q| >= 100 or NaN) to strict 6-character column widths', () => {
+    const extreme: ExportRow = {
+      ...SAMPLE_ROW,
+      ligand: {
+        name: 'EXT',
+        atoms: [
+          { x: 0, y: 0, z: 0, type: 'C_H', ad: 'C', charge: 150.5 },
+          { x: 1.5, y: 0, z: 0, type: 'O_A', ad: 'OA', charge: -150.5 },
+          { x: 3.0, y: 0, z: 0, type: 'N_D', ad: 'N', charge: Number.NaN },
+        ],
+        rotatableBonds: [],
+      },
+    };
+    const lines = buildPosesPdbqt([extreme]).split('\n').filter((l) => l.startsWith('HETATM'));
+    expect(lines).toHaveLength(3);
+    expect(lines[0].slice(70, 76)).toBe('99.999');
+    expect(lines[1].slice(70, 76)).toBe('-9.999');
+    expect(lines[2].slice(70, 76)).toBe(' 0.000');
+    for (const l of lines) expect(l.length).toBe(79);
+  });
 });

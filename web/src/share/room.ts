@@ -171,6 +171,31 @@ export const allowWireBytes = (kind: 'ctrl' | 'bulk', byteLength: number, accept
   return byteLength <= (acceptLargeInputs ? MAX_INPUTS_WIRE_BYTES : MAX_RESULT_WIRE_BYTES);
 };
 
+/** Per-peer inbound rate & byte gate: throttles `want`/`have` amplification floods and bounds >2 MB input frames while joining. */
+export function createInboundGate(acceptLargeInputs: () => boolean = () => true, now: () => number = () => Date.now()) {
+  const inCtrl = peerLimiter(120, 5000, now);
+  const inBulk = peerLimiter(40, 5000, now);
+  const inWant = peerLimiter(1, 10_000, now);
+  const inHave = peerLimiter(2, 10_000, now);
+  const inLarge = peerLimiter(4, 15_000, now);
+  const allowKind = (peer: string, data: unknown) => {
+    const t = (data as { t?: unknown } | null)?.t;
+    if (t === 'want' && !inWant.allow(peer)) return false;
+    if (t === 'have' && !inHave.allow(peer)) return false;
+    return true;
+  };
+  return {
+    allowBytes: (kind: 'ctrl' | 'bulk', byteLength: number): boolean => {
+      const acceptLarge = kind === 'bulk' && acceptLargeInputs();
+      if (!allowWireBytes(kind, byteLength, acceptLarge)) return false;
+      return kind === 'ctrl' || byteLength <= MAX_RESULT_WIRE_BYTES || inLarge.allow('inputs');
+    },
+    allowCtrl: (peer: string, data: unknown) => inCtrl.allow(peer) && allowKind(peer, data),
+    allowBulk: (peer: string, data: unknown) => inBulk.allow(peer) && allowKind(peer, data),
+    drop: (peer: string) => { inCtrl.drop(peer); inBulk.drop(peer); inWant.drop(peer); inHave.drop(peer); },
+  };
+}
+
 export const openRoom: OpenRoom = async (id, secret, on, opts) => {
   // Purge any legacy persistent Trystero IndexedDB identity and enforce ephemeral in-memory identity ('none') for GDPR zero-tracking.
   await clearUserIdentity('webdock-shared-campaign').catch(() => {});
@@ -192,28 +217,24 @@ export const openRoom: OpenRoom = async (id, secret, on, opts) => {
   // Split control plane ('m' kept for backwards compatibility with small control msgs) from bulk data ('d') so heartbeats/claims never stall behind multi-MB transfers.
   const ctrl = room.makeAction<JsonValue>('m');
   const bulk = room.makeAction<JsonValue>('d');
-  ctrl.onReceive(({ byteLength }) => allowWireBytes('ctrl', byteLength));
-  bulk.onReceive(({ byteLength }) => allowWireBytes('bulk', byteLength, opts?.acceptLargeInputs ? opts.acceptLargeInputs() : true));
+  const gate = createInboundGate(opts?.acceptLargeInputs);
+  ctrl.onReceive(({ byteLength }) => gate.allowBytes('ctrl', byteLength));
+  bulk.onReceive(({ byteLength }) => gate.allowBytes('bulk', byteLength));
   const onErr = (e: unknown) => on.error(e instanceof Error ? e.message : String(e));
   const outCtrl = perPeer<JsonValue>((to, msg) => ctrl.send(msg, { target: to }).catch(onErr), 16, ctrlKey);
   const outBulk = perPeer<JsonValue>((to, msg) => bulk.send(msg, { target: to }).catch(onErr), 4, bulkKey);
-  const inCtrl = peerLimiter(120, 5000);
-  const inBulk = peerLimiter(40, 5000);
-  const inWant = peerLimiter(2, 5000);
   ctrl.onMessage((data, ctx) => {
-    if (!inCtrl.allow(ctx.peerId)) return;
-    if ((data as { t?: unknown } | null)?.t === 'want' && !inWant.allow(ctx.peerId)) return;
+    if (!gate.allowCtrl(ctx.peerId, data)) return;
     on.message(ctx.peerId, data);
   });
   bulk.onMessage((data, ctx) => {
-    if (!inBulk.allow(ctx.peerId)) return;
-    if ((data as { t?: unknown } | null)?.t === 'want' && !inWant.allow(ctx.peerId)) return;
+    if (!gate.allowBulk(ctx.peerId, data)) return;
     on.message(ctx.peerId, data);
   });
   room.onPeerJoin((ctx) => on.joined(ctx.peerId));
   room.onPeerLeave((ctx) => {
     outCtrl.drop(ctx.peerId); outBulk.drop(ctx.peerId);
-    inCtrl.drop(ctx.peerId); inBulk.drop(ctx.peerId); inWant.drop(ctx.peerId);
+    gate.drop(ctx.peerId);
     on.left(ctx.peerId);
   });
   room.onError((e) => on.error(e.message));

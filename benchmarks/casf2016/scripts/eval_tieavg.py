@@ -12,6 +12,7 @@ from scipy import stats
 ROOT = Path(__file__).resolve().parent.parent
 RUNS = ROOT / "runs" / "screening_pocket_e8_t1"
 OUT_PAIRED = ROOT / "results" / "screening_pocket_e8_t1_paired.tsv"
+OUT_MD = ROOT / "results" / "SCREENING_POST_ANALYSIS.md"
 ENGS = ["qv21", "qvw", "vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
 METRICS = [
     "AUC", "BEDROC", "EF1", "EF5", "Succ1", "Succ5",
@@ -74,8 +75,10 @@ def main():
     heavy = dict(zip(pt["pdb"], pt["n_heavy"].astype(int)))
 
     per_eng = {}
+    wall_by_eng = {}
     for eng in ENGS:
         df = pd.read_csv(RUNS / eng / "scores.tsv", sep="\t")
+        wall_by_eng[eng] = (float(df["wall_s"].mean()), float(df["wall_s"].median()))
         df["n_heavy"] = df["lig_pdb"].map(heavy)
         per_t = {}
         for rec, g in df.groupby("rec_pdb"):
@@ -114,7 +117,41 @@ def main():
             )
     OUT_PAIRED.write_text("\n".join(lines) + "\n")
 
-    print(f"Wrote {OUT_PAIRED} ({len(lines) - 1} rows)")
+    # Sync SCREENING_POST_ANALYSIS.md directly from the exact tie-averaged results
+    qv_w, qvw_w = wall_by_eng["qv21"][0], wall_by_eng["qvw"][0]
+    md = [
+        "# CASF-2016 Screening Post-Analysis Report (Exact Tie-Averaged)",
+        "",
+        "Generated automatically by `benchmarks/casf2016/scripts/eval_tieavg.py` from `runs/screening_pocket_e8_t1/*/scores.tsv` (57 targets × 285 ligands = 16,245 pairs per engine; 97,470 total, 0 failures; 5,000-resample 57-target bootstrap, seed `20260101`, single-seed unadjusted).",
+        "",
+        "## Primary & Size-Controlled Enrichment (Exact Tie-Averaged)",
+        "",
+        "| Engine | ROC-AUC (%) | BEDROC (80.5) | EF1% | EF5% | Hit Rate 1% / 5% | AUC_SC | BEDROC_SC | EF1%_SC | Mean Wall (s) | Speed vs QV2.1 | Speed vs QVW |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for eng in ENGS:
+        m = lambda k: float(np.mean([per_eng[eng][t][k] for t in targets]))
+        wm = wall_by_eng[eng][0]
+        md.append(
+            f"| **{eng}** | {m('AUC'):.2f} | {m('BEDROC'):.2f} | {m('EF1'):.2f} | {m('EF5'):.2f} "
+            f"| {m('Succ1'):.1f}% / {m('Succ5'):.1f}% | {m('AUC_sizecorr'):.2f} | {m('BEDROC_sizecorr'):.2f} "
+            f"| {m('EF1_sizecorr'):.2f} | {wm:.2f} | {qv_w / wm:.2f}x | {qvw_w / wm:.2f}x |"
+        )
+    md += [
+        "",
+        "## Paired Differences vs QuickVina 2.1 (5,000-Resample 57-Target Bootstrap 95% CI)",
+        "",
+        "| Arm | Metric | Mean Base | Mean Arm | Mean Diff | 95% CI Lower | 95% CI Upper |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for row in lines[1:]:
+        _b, arm, met, _n, mb, ma, diff, lo, hi = row.split("\t")
+        if met in ("AUC", "BEDROC", "EF1", "EF5"):
+            md.append(f"| `{arm}` | {met} | {mb} | {ma} | {diff} | {lo} | {hi} |")
+    md.append("")
+    OUT_MD.write_text("\n".join(md))
+
+    print(f"Wrote {OUT_PAIRED} ({len(lines) - 1} rows) and {OUT_MD}")
     print(f"{'Engine':14s} | {'AUC':6s} {'BED':6s} {'EF1':5s} {'EF5':5s} | {'AUC_SC':6s} {'BED_SC':6s} {'EF1_SC':6s} | {'Succ1':6s} {'Succ5':6s}")
     for eng in ENGS:
         m = lambda k: np.mean([per_eng[eng][t][k] for t in targets])

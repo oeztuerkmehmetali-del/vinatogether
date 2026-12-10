@@ -97,6 +97,23 @@ describe('WasmEngine wideMode integration', () => {
       expect(qChains).toBeLessThan(512);
       expect(qSteps).toBeGreaterThanOrEqual(2 * (2 + flexTables.ntors));
       expect(qChains * qSteps).toBeLessThan(512 * stepsPerChain(flexTables, 512) * 0.35);
+
+      // Fail-closed GPU bounds (>32 torsions and high-exhaustiveness buffer/texture overflow) fall back cleanly to Wasm
+      const manyTorsLig = {
+        ...lig,
+        rotatableBonds: Array.from({ length: 33 }, () => ({ a: 0, b: 1, moves: new Uint32Array([1]) })),
+      };
+      expect(() => buildLigandTables(manyTorsLig, grids)).toThrow(/max 32/);
+      const { withEngineFallback } = await import('../../ui/engine');
+      const fallback = await withEngineFallback('webgpu', async (backend) => {
+        if (backend === 'webgpu') throw new Error('WebGPU: 65536 chains need > maxStorageBufferBindingSize; lower exhaustiveness');
+        if (backend === 'webgl') throw new Error('WebGL: texture 16x65536 exceeds MAX_TEXTURE_SIZE 16384');
+        if (backend === 'wasm-mt') throw new Error('no SharedArrayBuffer');
+        return eng.dock({ grids, ligand: lig, box, exhaustiveness: 2, seed: 42, numModes: 3, quickShare: 0.2, wideMode: false });
+      });
+      expect(fallback.backend).toBe('wasm-st');
+      expect(fallback.failed.map((f) => f.backend)).toEqual(['webgpu', 'webgl', 'wasm-mt']);
+      expect(fallback.value.poses.length).toBeGreaterThan(0);
     } finally {
       eng.dispose();
     }

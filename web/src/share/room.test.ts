@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fetchTurn, perPeer, turnFromEnv } from './room';
+import { createInboundGate, fetchTurn, MAX_RESULT_WIRE_BYTES, perPeer, turnFromEnv } from './room';
 
 const reply = (body: unknown, ok = true) => (async () => ({ ok, json: async () => body })) as unknown as typeof fetch;
 const s = { urls: 'turn:t.example:3478', username: 'u', credential: 'p' };
@@ -62,5 +62,31 @@ describe('perPeer', () => {
     open[1]();
     await Promise.resolve();
     expect(sent).toHaveLength(4); // a4 was waiting when a left
+  });
+});
+
+describe('createInboundGate', () => {
+  it('throttles want/have amplification floods per peer and bounds >2 MB input frames while joining', () => {
+    let t = 1000;
+    let awaitingInputs = true;
+    const gate = createInboundGate(() => awaitingInputs, () => t);
+
+    // Per-peer `want`: 1 per 10 s; per-peer `have`: 2 per 10 s
+    expect(gate.allowCtrl('evil', { t: 'want', id: 'x' })).toBe(true);
+    expect(gate.allowCtrl('evil', { t: 'want', id: 'x' })).toBe(false);
+    expect(gate.allowCtrl('other', { t: 'want', id: 'x' })).toBe(true);
+    expect(gate.allowCtrl('evil', { t: 'have', id: 'x', peers: [] })).toBe(true);
+    expect(gate.allowCtrl('evil', { t: 'have', id: 'x', peers: [] })).toBe(true);
+    expect(gate.allowCtrl('evil', { t: 'have', id: 'x', peers: [] })).toBe(false);
+
+    // Large >2 MB frames allowed at most 4 times per 15 s while awaiting inputs, then blocked once loaded
+    const big = MAX_RESULT_WIRE_BYTES + 1024;
+    for (let k = 0; k < 4; k++) expect(gate.allowBytes('bulk', big)).toBe(true);
+    expect(gate.allowBytes('bulk', big)).toBe(false);
+    t += 16_000;
+    expect(gate.allowCtrl('evil', { t: 'want', id: 'x' })).toBe(true);
+    awaitingInputs = false;
+    expect(gate.allowBytes('bulk', big)).toBe(false);
+    expect(gate.allowBytes('bulk', MAX_RESULT_WIRE_BYTES)).toBe(true);
   });
 });

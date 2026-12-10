@@ -1,25 +1,22 @@
 #!/usr/bin/env bash
 # Launch, monitor, pause/stop, or evaluate the resumable 6-engine CASF-2016 paper benchmark.
 #
-# Default profile (`paper` — full VinaTogether manuscript replacement for DUD-E-Z):
-#   Phase 1 — Pinned strictly to the 8 physical Zen 5c cores (CPUs 4-11, NO SMT noise!)
-#             at nice 19 + ionice idle (all 4 Zen 5 P-cores 0-3,12-15 + SMT 16-23 stay 100% free):
-#     1. rep57:pocket:8:1     (57 official cluster reps, 8 jobs x --cpu 1)
-#     2. rep57:pocket:8:8     (57 official cluster reps, 1 job  x --cpu 8 -> live latency & scaling)
-#     3. rep57:blind:16:1     (57 official cluster reps, blind exh=16, 8 jobs x --cpu 1)
-#     4. rep57:blind:16:8     (57 official cluster reps, blind exh=16, 1 job  x --cpu 8)
-#     5. cognate:pocket:8:1   (all 285 complexes = 57x5 -> Ranking rho/tau/PI, Scoring R/SD, 285 Pose)
-#     6. cognate:blind:16:1   (all 285 complexes -> 285 Whole-Protein Blind Pose + 95% CIs)
-#     -> Auto-evaluates Phase 1 into reports/
+# Default profile (`paper` — full 5-track VinaTogether CASF-2016 manuscript suite):
+#   Phase 1 — Pinned to dedicated physical cores without SMT noise (`CORES_P1`, default 6;
+#             set `TASKSET_P1` e.g. `4,6,8,10,12,14` to pin specific physical P-cores):
+#     1. cognate:pocket:8:1   (all 285 complexes, 1 thread/job -> Pose, Scoring R, Ranking rho)
+#     2. cognate:blind:16:1   (all 285 complexes, whole-protein blind, 1 thread/job)
+#     3. rep57:pocket:8:6     (57 official cluster reps, MT_THREADS=6 -> 1T vs 6T scaling)
+#     4. rep57:blind:16:6     (57 official cluster reps, blind exh=16, MT_THREADS=6 -> blind grid scaling)
+#     -> Evaluates Phase 1 into results/
 #
-#   Phase 2 — Pinned to all 16 Zen 5c threads (CPUs 4-11,16-23, nice 19 + ionice idle;
-#             all 4 Zen 5 P-cores 0-3,12-15 remain 100% free):
-#     7. screening:pocket:8:1 (official 57x285 = 16,245 cross-docking pairs -> ROC-AUC, adj logAUC,
-#                              BEDROC a=80.5, EF1/5/10%, size-controlled residuals, paired bootstrap CIs)
-#     -> Auto-evaluates Phase 2 into reports/
+#   Phase 2 — Single-threaded workers across `CORES_P2` threads (default 12; optional `TASKSET_P2`):
+#     5. screening:pocket:8:1 (official 57x285 = 16,245 cross-docking pairs -> exact tie-averaged ROC-AUC,
+#                              BEDROC a=80.5, EF1/5%, Hit Rate, size-controlled residuals, paired bootstrap CIs)
+#     -> Evaluates Phase 2 into results/ via eval_casf2016.py and eval_tieavg.py
 #
 # Profiles:
-#   bash launch_local.sh start [paper|rep57|phase1]
+#   bash launch_local.sh start [paper|phase1|rep57]
 #   bash launch_local.sh status
 #   bash launch_local.sh stop
 #   bash launch_local.sh eval
@@ -30,6 +27,11 @@ ROOT="$(cd "$DIR/.." && pwd)"
 cd "$ROOT"
 
 SEED="${SEED:-20260101}"
+CORES_P1="${CORES_P1:-6}"
+CORES_P2="${CORES_P2:-12}"
+MT_THREADS="${MT_THREADS:-6}"
+TASKSET_P1="${TASKSET_P1:-}"
+TASKSET_P2="${TASKSET_P2:-}"
 PIDFILE="$ROOT/runs/campaign.pid"
 LOGFILE="$ROOT/runs/campaign.log"
 ENGINES=(qv21 qvw vt_std_quick vt_std vt_w_quick vt_w)
@@ -55,23 +57,20 @@ run_eval() {
         --paired-tsv "$ROOT/results/${tr}_paired.tsv"
     fi
   done
-  for base in rep57_pocket_e8 rep57_blind_e16; do
-    if [[ -d "$ROOT/runs/${base}_t1" && -d "$ROOT/runs/${base}_t8" ]]; then
-      comb=()
-      for eng in "${ENGINES[@]}"; do
-        [[ -f "$ROOT/runs/${base}_t1/$eng/scores.tsv" ]] && comb+=("$ROOT/runs/${base}_t1/$eng")
-        [[ -f "$ROOT/runs/${base}_t8/$eng/scores.tsv" ]] && comb+=("$ROOT/runs/${base}_t8/$eng")
-      done
-      if [[ "${#comb[@]}" -ge 2 ]]; then
-        echo ""
-        echo "=== Combined 1T vs 8T Scaling Report: $base ==="
-        python3 "$DIR/eval_casf2016.py" \
-          --prep-dir "$ROOT/inputs/prep" \
-          --runs "${comb[@]}" \
-          --out-json "$ROOT/results/${base}_scaling.json"
-      fi
-    fi
-  done
+  if [[ -d "$ROOT/runs/screening_pocket_e8_t1" ]]; then
+    echo ""
+    echo "=== Exact Tie-Averaged Forward Screening & Paired Bootstrap CIs ==="
+    python3 "$DIR/eval_tieavg.py"
+  fi
+}
+
+pin_cmd() {
+  local mask="$1"; shift
+  if [[ -n "$mask" ]]; then
+    taskset -c "$mask" nice -n 19 ionice -c 3 "$@"
+  else
+    nice -n 19 ionice -c 3 "$@"
+  fi
 }
 
 case "$cmd" in
@@ -85,38 +84,38 @@ case "$cmd" in
     if [[ "$profile" == "rep57" ]]; then
       setsid bash -c '
         set -euo pipefail
-        taskset -c 4-11 nice -n 19 ionice -c 3 python3 "'"$DIR"'/run_campaign.py" \
+        '"$(declare -f pin_cmd)"'
+        pin_cmd "'"$TASKSET_P1"'" python3 "'"$DIR"'/run_campaign.py" \
           --prep-dir "'"$ROOT"'/inputs/prep" --runs-dir "'"$ROOT"'/runs" \
-          --total-cores 8 --seed "'"$SEED"'" --engines '"${ENGINES[*]}"' \
-          --tracks rep57:pocket:8:1 rep57:pocket:8:8 rep57:blind:16:1 rep57:blind:16:8
+          --total-cores "'"$CORES_P1"'" --seed "'"$SEED"'" --engines '"${ENGINES[*]}"' \
+          --tracks rep57:pocket:8:'"$MT_THREADS"' rep57:blind:16:'"$MT_THREADS"'
         bash "'"$DIR"'/launch_local.sh" eval
       ' >> "$LOGFILE" 2>&1 < /dev/null &
     elif [[ "$profile" == "phase1" ]]; then
       setsid bash -c '
         set -euo pipefail
-        taskset -c 4-11 nice -n 19 ionice -c 3 python3 "'"$DIR"'/run_campaign.py" \
+        '"$(declare -f pin_cmd)"'
+        pin_cmd "'"$TASKSET_P1"'" python3 "'"$DIR"'/run_campaign.py" \
           --prep-dir "'"$ROOT"'/inputs/prep" --runs-dir "'"$ROOT"'/runs" \
-          --total-cores 8 --seed "'"$SEED"'" --engines '"${ENGINES[*]}"' \
-          --tracks rep57:pocket:8:1 rep57:pocket:8:8 rep57:blind:16:1 rep57:blind:16:8 cognate:pocket:8:1 cognate:blind:16:1
+          --total-cores "'"$CORES_P1"'" --seed "'"$SEED"'" --engines '"${ENGINES[*]}"' \
+          --tracks cognate:pocket:8:1 cognate:blind:16:1 rep57:pocket:8:'"$MT_THREADS"' rep57:blind:16:'"$MT_THREADS"'
         bash "'"$DIR"'/launch_local.sh" eval
       ' >> "$LOGFILE" 2>&1 < /dev/null &
     else
-      # Full paper suite: Phase 1 (zero-SMT CPUs 4-11) -> eval -> Phase 2 screening (16 Zen 5c threads CPUs 4-11,16-23) -> eval
       setsid bash -c '
         set -euo pipefail
-        echo "=== [PHASE 1] Pose + Blind + 1T/8T Scaling + Full-285 Ranking & Scoring (CPUs 4-11, zero SMT) ==="
-        taskset -c 4-11 nice -n 19 ionice -c 3 python3 "'"$DIR"'/run_campaign.py" \
+        '"$(declare -f pin_cmd)"'
+        echo "=== [PHASE 1] Cognate Pocket/Blind (285) + 6-Core Scaling (57) ==="
+        pin_cmd "'"$TASKSET_P1"'" python3 "'"$DIR"'/run_campaign.py" \
           --prep-dir "'"$ROOT"'/inputs/prep" --runs-dir "'"$ROOT"'/runs" \
-          --total-cores 8 --seed "'"$SEED"'" --engines '"${ENGINES[*]}"' \
-          --tracks rep57:pocket:8:1 rep57:pocket:8:8 rep57:blind:16:1 rep57:blind:16:8 cognate:pocket:8:1 cognate:blind:16:1
-        echo "=== [PHASE 1 EVAL] ==="
+          --total-cores "'"$CORES_P1"'" --seed "'"$SEED"'" --engines '"${ENGINES[*]}"' \
+          --tracks cognate:pocket:8:1 cognate:blind:16:1 rep57:pocket:8:'"$MT_THREADS"' rep57:blind:16:'"$MT_THREADS"'
         bash "'"$DIR"'/launch_local.sh" eval
-        echo "=== [PHASE 2] Official 57x285 Forward Screening AUC/EF/BEDROC (CPUs 4-11,16-23, 16 Zen 5c threads) ==="
-        taskset -c 4-11,16-23 nice -n 19 ionice -c 3 python3 "'"$DIR"'/run_campaign.py" \
+        echo "=== [PHASE 2] Official 57x285 Cross-Docking Screening (16,245 pairs/engine) ==="
+        pin_cmd "'"$TASKSET_P2"'" python3 "'"$DIR"'/run_campaign.py" \
           --prep-dir "'"$ROOT"'/inputs/prep" --runs-dir "'"$ROOT"'/runs" \
-          --total-cores 16 --seed "'"$SEED"'" --engines '"${ENGINES[*]}"' \
+          --total-cores "'"$CORES_P2"'" --seed "'"$SEED"'" --engines '"${ENGINES[*]}"' \
           --tracks screening:pocket:8:1
-        echo "=== [PHASE 2 EVAL] ==="
         bash "'"$DIR"'/launch_local.sh" eval
       ' >> "$LOGFILE" 2>&1 < /dev/null &
     fi

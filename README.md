@@ -90,16 +90,19 @@ vinatogether/
     deploy/nostr-relay.py         Zero-retention institutional WebRTC signaling relay (ephemeral kinds 20000-29999)
   benchmarks/
     casf2016/
-      inputs/                     CASF-2016 preparation metadata & per-complex prep timings (prep_meta.json, prep_timings.tsv)
-      scripts/                    CASF-2016 input prep, interleaved docking runner, and paired cluster-bootstrap evaluator
-      runs/                       Pre-analysis per-complex/per-pair raw engine outputs across all 5 tracks × 6 engines (101,574 dockings: scores.tsv, rmsds.tsv, progress.tsv, enrichment_per_target.tsv, run_meta.json)
-      results/                    Post-analysis aggregated JSON/TSV/MD evaluation reports & paired 95% bootstrap CIs
+      README.md                   Workstation hardware provenance, directory guide & reproduction steps
       EXTERNAL.md                 Instructions to obtain the official CASF-2016 raw structure archive (>50 MB)
+      inputs/                     CASF-2016 preparation metadata & per-complex prep timings (prep_meta.json, prep_timings.tsv)
+      scripts/                    Input prep, interleaved docking runner, tie-averaged evaluator (eval_tieavg.py) & 57-complex Wasm validator
+      runs/                       Pre-analysis per-complex/per-pair raw engine outputs across all 5 tracks × 6 engines (101,574 dockings)
+      results/                    Post-analysis JSON/TSV reports, exact tie-averaged paired CIs, browser Wasm parity TSV & SCREENING_POST_ANALYSIS.md
     browser_p2p/
-      inputs/                     Exact 3PTB trypsin receptor (3PTB.pdb) and 300-compound ChEMBL + ZINC drug-like library (zinc300.sdf, zinc300.smi)
-      scripts/                    Live 1→5 device multi-browser WebRTC scaling harness (run_phone5.mjs)
-      results/                    Live 1→5 device 300/300 sweep logs and Quick/Standard score JSONs
+      README.md                   5-device hardware inventory & multi-device/Wasm reproduction guide
+      inputs/                     Exact 3PTB trypsin receptor (3PTB.pdb) and 300-compound ChEMBL + ZINC library (zinc300.sdf, zinc300.smi)
+      scripts/                    Live 1→5 device WebRTC scaling harness (run_phone5.mjs) & 300-compound Wasm affinity script
+      results/                    Live 1→5 device 300/300 sweep logs, rank JSONs, and paired 300-compound Wasm affinity TSV
   paper/
+    README.md                     Manuscript & figure regeneration guide
     main.tex, numbers.tex         LaTeX manuscript source & measured benchmark macros
     VinaTogether_paper.pdf        Compiled 10-page manuscript PDF
     fig_*.py, fig_*.{pdf,png}     Figure generation scripts & rendered outputs
@@ -128,7 +131,7 @@ Requires Node.js ≥ 20 and npm.
 ```bash
 cd web
 npm install
-npx vitest run          # Runs all 256 unit, physics, export, and zero-trust security tests
+npx vitest run          # Runs all 258 unit, physics, export, and zero-trust security tests
 npm run build           # Produces static production bundle in web/dist/
 npm run preview         # Local COOP/COEP preview server
 ```
@@ -154,18 +157,25 @@ python3 fig_costpose.py
 python3 fig_screening.py
 ```
 
-### Re-run the full CASF-2016 benchmark from raw structures
+### Re-run the full CASF-2016 & browser Wasm benchmarks
 
-Follow [`benchmarks/casf2016/EXTERNAL.md`](benchmarks/casf2016/EXTERNAL.md) to prepare the 285 CASF-2016 complexes (and build `engine/build/qvina2` above; to include external `qv21` and `qvw` baselines, place `qvina2.1` and `qvina-w` on `PATH` or pass `--bin-dir`), then run:
+See [`benchmarks/casf2016/README.md`](benchmarks/casf2016/README.md) and [`benchmarks/browser_p2p/README.md`](benchmarks/browser_p2p/README.md) for hardware provenance and step-by-step instructions. Quick offline verification from archived runs:
+
+```bash
+# Recompute exact tie-averaged Table 2, Extended Table E2, paired CIs, and SCREENING_POST_ANALYSIS.md (< 3 s):
+python3 benchmarks/casf2016/scripts/eval_tieavg.py
+
+# Re-run the 300-compound 3PTB browser Wasm Standard vs Quick affinity check (--limit 3 for a fast smoke test):
+node benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs --limit 3 --out /tmp/smoke_3ptb.tsv
+```
+
+To re-run all 5 native CASF-2016 tracks from raw structures (after fetching CASF-2016 per [`benchmarks/casf2016/EXTERNAL.md`](benchmarks/casf2016/EXTERNAL.md) and building `engine/build/qvina2`):
 
 ```bash
 cd benchmarks/casf2016
-# Run all four VinaTogether modes (omit --engines to include qv21 and qvw when installed on PATH):
-python3 scripts/run_campaign.py --prep-dir inputs/prep --runs-dir runs --engines vt_std vt_w vt_std_quick vt_w_quick
-python3 scripts/eval_casf2016.py --prep-dir inputs/prep --skip-rmsd \
-  --runs runs/screening_pocket_e8_t1/{vt_std,vt_w,vt_std_quick,vt_w_quick} \
-  --out-json results/screening_pocket_e8_t1.json \
-  --paired-tsv results/screening_pocket_e8_t1_paired.tsv
+python3 scripts/prep_casf2016.py --casf-dir /path/to/CASF-2016 --out-dir inputs/prep --screening
+bash scripts/launch_local.sh start paper
+node scripts/run_browser_wasm_rep57.mjs
 ```
 
 ---
