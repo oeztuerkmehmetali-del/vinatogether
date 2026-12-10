@@ -32,14 +32,15 @@ Ubuntu 24.04, p1.tiny, network public-nat + floating IP 192.52.42.129. Provision
 Build and deploy the static bundle: `DEPLOY_TARGET="bwcloud-tools:/srv/vinatogether/dist/" bash scripts/sync-all.sh [--watch]`
 builds `dist/` (syncing `LICENSE`, `SECURITY.md`, `THIRD_PARTY_LICENSES.md`, and `VinaTogether_paper.pdf` into `public/`) and mirrors it atomically to the server.
 URL: `https://vinatogether.192-52-42-129.sslip.io/` (dedicated Browser Origin vhost `vinatogether-isolated`, with legacy `/vinatogether/` and `https://192-52-42-129.sslip.io/vinatogether/` 301-redirected; for permanent campus branding, point a university DNS `A`/`AAAA` record such as `vinatogether.biologie.uni-freiburg.de` at `192.52.42.129` / `2001:7c0:2300:1048:f816:3eff:fe1c:5950`). Let's Encrypt cert renewed automatically by `certbot.timer`.
-TLS is a manual step after first boot (needs the floating IP attached), then HSTS by hand:
+TLS certificates (replacing the first-boot snakeoil placeholders in `deploy/bwcloud-user-data.yaml`) are provisioned once after the floating IP is attached using Let's Encrypt webroot validation for both the web origin and the TURN SNI hostname:
 
-    sudo certbot --nginx -n --agree-tos -m <mail> --redirect \
-      -d 192-52-42-129.sslip.io -d tools.fr-03760a70.vm.2.fr.bwcloud-os-instance.de
-    # /assets/ has its own add_header lines, which cancel server-level ones, so it needs HSTS too
-    sudo sed -i -e '/ssl_dhparam/a\    add_header Strict-Transport-Security "max-age=31536000" always;' \
-      -e '/immutable" always;/a\    add_header Strict-Transport-Security "max-age=31536000" always;' \
-      /etc/nginx/sites-available/vinatogether && sudo nginx -t && sudo systemctl reload nginx
+    sudo certbot certonly --webroot -w /var/www/html -n --agree-tos -m <mail> \
+      -d vinatogether.192-52-42-129.sslip.io -d turn.192-52-42-129.sslip.io
+    # Point /etc/nginx/sites-available/vinatogether-isolated (:8443) and the :5350 TURN stream block
+    # at /etc/letsencrypt/live/vinatogether.192-52-42-129.sslip.io/{fullchain,privkey}.pem,
+    # then: sudo nginx -t && sudo systemctl reload nginx
+
+Security headers (HSTS, CSP, COOP, COEP, CORP, Referrer-Policy, X-Frame-Options) are applied centrally via `/etc/nginx/snippets/vinatogether-security-headers.conf`, which is included in every `location` block (including `/assets/`, `/turn`, and `/relay`). `coturn` runs on loopback `127.0.0.1:3478` (`no-tls`, `no-dtls`, zero-log) behind Nginx stream TLS termination (`:443` SNI -> `127.0.0.1:5350` -> `127.0.0.1:3478`), while `/turn` mints 15-minute HMAC-SHA1 credentials via `vinatogether-relay.service`.
 
 ## Shared runs across networks (TURN relay)
 Phones on mobile data and machines behind strict NAT need a TURN relay to join a shared run. Users set nothing: the

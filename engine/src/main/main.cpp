@@ -490,7 +490,7 @@ int batch_procedure(const model& receptor, const std::vector<std::string>& ligan
 		? (std::min)(sz(cpu), ligand_names.size())
 		: (std::max)(sz(1), (std::min)(sz(cpu / (std::min)(cpu, exhaustiveness)), ligand_names.size()));
 	const int search_threads = (wide_mode && ligand_names.size() > 1)
-		? (std::max)(1, (std::min)(exhaustiveness, int(sz(cpu) / workers)))
+		? 1
 		: (std::min)(cpu, exhaustiveness);
 	boost::mutex grid_mutex, log_mutex;
 	sz next = 0, failed = 0; // both guarded by log_mutex

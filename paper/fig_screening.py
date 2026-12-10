@@ -125,12 +125,40 @@ for sp in ("top", "right"):
     axA.spines[sp].set_visible(False)
 
 # ==========================================
-# Panel B: Forward screening (anchored at 50% random ROC-AUC baseline; 57-target 95% bootstrap CIs)
+# Panel B: Forward screening (anchored at 50% random ROC-AUC baseline; exact tie-averaged 57-target metrics & 95% CIs)
 # ==========================================
-aucs = [screening_map[e]["enrichment"]["AUC"] for e in engines_order]
+def tie_avg_per_target(scores_tsv: Path):
+    df = pd.read_csv(scores_tsv, sep="\t")
+    out = {}
+    for rec, g in df.groupby("rec_pdb"):
+        s = g["score"].to_numpy(float)
+        a = g["is_native"].to_numpy(int)
+        n = len(s); na = int(a.sum()); nd = n - na
+        ranks = stats.rankdata(s, method="average")
+        auc = 100.0 * (na * nd + na * (na + 1) / 2.0 - ranks[a == 1].sum()) / (na * nd)
+        order = np.argsort(s); ss = s[order]; as_ = a[order]
+        th = ss[2]; sb = ss < th; td = ss == th
+        ef1 = ((as_[sb].sum() + (3 - sb.sum()) * (as_[td].sum() / td.sum())) / 3.0) / (na / n)
+        alpha = 80.5; ra = na / n
+        w_exp = np.zeros(n); i = 0
+        while i < n:
+            j = i + 1
+            while j < n and ss[j] == ss[i]: j += 1
+            w_exp[i:j] = np.exp(-alpha * (np.arange(i + 1, j + 1) / n)).mean()
+            i = j
+        rie = w_exp[as_ == 1].sum() / na / ((1 - np.exp(-alpha)) / (np.exp(alpha / n) - 1) / n)
+        bed = (rie * ra * np.sinh(alpha / 2) / (np.cosh(alpha / 2) - np.cosh(alpha / 2 - alpha * ra))
+               + 1 / (1 - np.exp(alpha * (1 - ra)))) * 100.0
+        out[rec] = (auc, bed, ef1)
+    return out
+
+ta_by_eng = {e: tie_avg_per_target(RUNS_DIR / "screening_pocket_e8_t1" / e / "scores.tsv") for e in engines_order}
+targets_sorted = sorted(ta_by_eng["qv21"].keys())
+
+aucs = [float(np.mean([ta_by_eng[e][t][0] for t in targets_sorted])) for e in engines_order]
 auc_sc = [screening_map[e]["enrichment"]["AUC_sizecorr"] for e in engines_order]
-ef1s = [screening_map[e]["enrichment"]["EF1"] for e in engines_order]
-bedrocs = [screening_map[e]["enrichment"]["BEDROC"] for e in engines_order]
+ef1s = [float(np.mean([ta_by_eng[e][t][2] for t in targets_sorted])) for e in engines_order]
+bedrocs = [float(np.mean([ta_by_eng[e][t][1] for t in targets_sorted])) for e in engines_order]
 auc_err_lo, auc_err_hi = [], []
 sc_err_lo, sc_err_hi = [], []
 
@@ -140,8 +168,9 @@ for idx_e, e in enumerate(engines_order):
         sdir = RUNS_DIR / Path(screening_map[e]["name"])
     edf = pd.read_csv(sdir / "enrichment_per_target.tsv", sep="\t")
     rng_t = np.random.default_rng(20260101)
-    t_idx = rng_t.integers(0, len(edf), size=(5000, len(edf)))
-    a_lo, a_hi = np.percentile(edf["AUC"].to_numpy()[t_idx].mean(axis=1), [2.5, 97.5])
+    t_idx = rng_t.integers(0, len(targets_sorted), size=(5000, len(targets_sorted)))
+    a_arr = np.array([ta_by_eng[e][t][0] for t in targets_sorted])
+    a_lo, a_hi = np.percentile(a_arr[t_idx].mean(axis=1), [2.5, 97.5])
     s_lo, s_hi = np.percentile(edf["AUC_sizecorr"].to_numpy()[t_idx].mean(axis=1), [2.5, 97.5])
     auc_err_lo.append(aucs[idx_e] - a_lo)
     auc_err_hi.append(a_hi - aucs[idx_e])
@@ -174,12 +203,8 @@ for sp in ("top", "right"):
     axB.spines[sp].set_visible(False)
 
 # ==========================================
-# Panel C: Separate-unit paired difference forest plots vs QV 2.1 (all 5 arms incl. QV-W)
+# Panel C: Separate-unit paired difference forest plots vs QV 2.1 (exact tie-averaged, 5,000-resample 57-target CIs)
 # ==========================================
-paired_df = pd.read_csv(REPORTS_DIR / "screening_pocket_e8_t1_paired.tsv", sep="\t")
-auc_paired = paired_df[(paired_df["metric"] == "AUC") & (paired_df["arm"] != "qv21")]
-ef1_paired = paired_df[(paired_df["metric"] == "EF1") & (paired_df["arm"] != "qv21")]
-
 arm_order = ["qvw", "vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
 arm_labels = ["QV-W (0.6×)", "VT Standard (1.7×)", "VT Wide (1.4×)", "VT Quick (4.5×)", "VT Wide-Quick (3.9×)"]
 y_c = np.arange(len(arm_order))
@@ -190,17 +215,24 @@ for ax in (axC1, axC2):
     for sp in ("top", "right"):
         ax.spines[sp].set_visible(False)
 
+rng_c = np.random.default_rng(20260101)
+c_idx = rng_c.integers(0, len(targets_sorted), size=(5000, len(targets_sorted)))
+ref_auc = np.array([ta_by_eng["qv21"][t][0] for t in targets_sorted])
+ref_ef1 = np.array([ta_by_eng["qv21"][t][2] for t in targets_sorted])
+
 for idx, arm in enumerate(arm_order):
-    r_auc = auc_paired[auc_paired["arm"] == arm].iloc[0]
-    r_ef1 = ef1_paired[ef1_paired["arm"] == arm].iloc[0]
+    d_auc = np.array([ta_by_eng[arm][t][0] for t in targets_sorted]) - ref_auc
+    d_ef1 = np.array([ta_by_eng[arm][t][2] for t in targets_sorted]) - ref_ef1
+    m_auc = float(d_auc.mean()); a_lo, a_hi = np.percentile(d_auc[c_idx].mean(axis=1), [2.5, 97.5])
+    m_ef1 = float(d_ef1.mean()); e_lo, e_hi = np.percentile(d_ef1[c_idx].mean(axis=1), [2.5, 97.5])
     axC1.errorbar(
-        r_auc["mean_diff"], idx,
-        xerr=[[r_auc["mean_diff"] - r_auc["ci_lo"]], [r_auc["ci_hi"] - r_auc["mean_diff"]]],
+        m_auc, idx,
+        xerr=[[m_auc - a_lo], [a_hi - m_auc]],
         fmt="o", markersize=4.5, color=BLUE, ecolor=BLUE, elinewidth=1.15, capsize=2.6, zorder=3,
     )
     axC2.errorbar(
-        r_ef1["mean_diff"], idx,
-        xerr=[[r_ef1["mean_diff"] - r_ef1["ci_lo"]], [r_ef1["ci_hi"] - r_ef1["mean_diff"]]],
+        m_ef1, idx,
+        xerr=[[m_ef1 - e_lo], [e_hi - m_ef1]],
         fmt="^", markersize=4.8, color=ORANGE, ecolor=ORANGE, elinewidth=1.15, capsize=2.6, zorder=3,
     )
 
@@ -215,8 +247,8 @@ axC1.set_title("C   Paired diff. vs QV 2.1", loc="left", fontweight="bold", font
 axC2.set_yticks(y_c)
 axC2.set_yticklabels([])
 axC2.invert_yaxis()
-axC2.set_xlim(-4.3, 2.2)
-axC2.set_xticks([-4, -2, 0, 2])
+axC2.set_xlim(-4.9, 1.5)
+axC2.set_xticks([-4, -2, 0])
 axC2.set_xlabel("Δ EF1% (fold)")
 
 axC1.plot([], [], "o", markersize=4.5, color=BLUE, label="Δ ROC-AUC (pp)")

@@ -30,14 +30,14 @@ Structure-based virtual screening helps researchers prioritise candidate ligands
 
 Each engine was evaluated head-to-head via the native C++ CLI on identical prepared CASF-2016 inputs, boxes, and random seeds (16,245 cross-target screening pairs per engine).
 
-| Engine | Pocket Top-1 (≤ 2 Å) | Pocket Speed | Blind Top-1 (≤ 2 Å) | Screening EF₁% | Flexible (10+ bonds) | Take-home |
+| Engine | Pocket Top-1 (≤ 2 Å) | Pocket Speed | Blind Top-1 (≤ 2 Å) | Screening EF₁% (tie-avg.) | Flexible (10+ bonds, *n*=45) | Take-home |
 |---|---:|---:|---:|---:|---:|---|
-| **QuickVina 2.1** (baseline) | **62.8%** | 1.00× | 23.2% | 7.89 | **35.6%** | Reference pocket baseline |
-| **QuickVina-W** (baseline) | 61.1% | 0.57× | **29.1%** | **8.19** | 31.1% | Reference blind baseline |
-| **VinaTogether Standard** (ours) | 61.1% | 1.67× | 25.6% | 7.94 | 33.3% | Drop-in full-budget pocket search at 1.7× speed |
-| **VinaTogether Wide** (ours) | 61.1% | 1.28× | **29.1%** | **8.19** | 31.1% | Single-thread bit-for-bit QuickVina-W parity at 1.6× blind / 2.2–2.3× pocket speed |
-| **VinaTogether Wide-Quick** (ours) | 58.9% | 3.60× | 18.6% | 7.37 | 33.3% | **Best screening sweet spot:** 3.6–3.9× faster, protects flexible ligands & top-1% hits |
-| **VinaTogether Quick** (ours) | 55.4% | **4.40×** | 20.0% | 6.34 | 22.2% | Maximum throughput (4.4–4.5×) for rigid/moderate libraries |
+| **QuickVina 2.1** (baseline) | **62.8%** | 1.00× | 23.2% | **8.05** | **35.6%** | Reference pocket baseline |
+| **QuickVina-W** (baseline) | 61.1% | 0.57× | **29.1%** | 7.69 | 31.1% | Reference blind baseline |
+| **VinaTogether Standard** (ours) | 61.1% | 1.67× | 25.6% | 7.82 | 33.3% | Full-budget pocket search at 1.67–1.73× speed |
+| **VinaTogether Wide** (ours) | 61.1% | 1.28× | **29.1%** | 7.69 | 31.1% | Single-thread bit-for-bit QuickVina-W parity at 1.60× blind / 2.26× pocket speed |
+| **VinaTogether Wide-Quick** (ours) | 58.9% | 3.60× | 18.6% | 7.10 | 33.3% | Rapid pocket triage (3.60–3.89× faster) with modest accuracy trade-off (−3.9 pp Top-1, −1.39 pp AUC) |
+| **VinaTogether Quick** (ours) | 55.4% | **4.40×** | 20.0% | 5.83 | 22.2% | Maximum throughput (4.40–4.52×) trading higher accuracy loss for peak speed |
 
 *External published CASF-2016 baselines:* Official AutoDock Vina ensemble-rescoring `EF₁% = 7.70` (Su et al., 2019), `52.3%` pocket Top-1 (Cai et al., 2024, RDKit 3D), `34–47%` blind Top-1 (Che & Zhang, 2025, homomer-stripped chains, `+2 Å` box, exh 8 & 64); SMINA `47.3%`, QuickVina 2 `35.8%`, QuickVina-W `35.5%` (Lacour et al., 2026, single SMILES-rebuilt conformers).
 
@@ -48,7 +48,7 @@ Each engine was evaluated head-to-head via the native C++ CLI on identical prepa
 | **VinaTogether Standard** (ours) | 336 s (5.6 min) | **78 s (1.3 min)** | **4.3×** | ρ = 0.951 | Identical top-5 ranked compounds (`CHEMBL354419` #1) |
 | **VinaTogether Quick** (ours) | 100 s | **34 s** | **2.9×** | ρ = 0.951 | Identical top-5 ranked compounds (`CHEMBL354419` #1) |
 
-All **300/300** compounds prepared cleanly at pH 7.4 across x86 CPU, WebGPU, and mobile ARM peers with **0 pose verification rejections**.
+All **300/300** compounds prepared cleanly at pH 7.4 across x86 CPU, WebGPU, and mobile ARM peers with **0 pose verification rejections**. Separately, compiling the engine to browser WebAssembly on single-precision (`f32`) grids matched native double-precision C++ across all 57 official CASF-2016 cluster representatives (`benchmarks/casf2016/results/browser_wasm_rep57_pocket_e8.tsv`: Standard Top-1 `64.9%` vs `63.2%`, identical `73.7%` Top-3 and `1.05 Å` median RMSD, affinity Pearson `R = 0.971`).
 
 ---
 
@@ -58,13 +58,13 @@ All **300/300** compounds prepared cleanly at pH 7.4 across x86 CPU, WebGPU, and
 
 ### Flexibility-scaled early stopping & six-core blind grid scaling
 
-Scaling stagnation patience to 20% of each ligand's degree-of-freedom budget accelerates known-pocket docking **3.6–4.4×**, while **Wide-Quick** preserves flexible-ligand accuracy (10+ rotatable bonds). Combining single-thread spatial neighbour-list refactoring (2.1×, 3.02 s → 1.42 s) with row-parallel Boost.Thread grid construction (4.0× across 6 cores) cuts six-core blind grid setup **8.5×** overall (3.02 s → 0.35 s), lifting end-to-end six-core parallel efficiency to **89.5%**.
+Scaling stagnation patience to 20% of each ligand's degree-of-freedom budget accelerates known-pocket docking **3.6–4.4×** with a measurable speed–accuracy trade-off (−3.9 pp pocket Top-1 in **Wide-Quick**, −7.4 pp in **Quick**; on 10+ rotatable bonds, *n*=45, Wide-Quick recovered 15/45 vs 10/45 for Quick). Combining single-thread spatial neighbour-list refactoring (2.1×, 3.02 s → 1.42 s) with row-parallel Boost.Thread grid construction (4.0× across 6 cores) cuts six-core blind grid setup **8.5×** overall (3.02 s → 0.35 s), lifting end-to-end six-core parallel efficiency to **89.5%**.
 
 ![Figure 2. Runtime vs pose accuracy, flexible-ligand recovery, and six-core blind grid scaling.](paper/fig_costpose.png)
 
-### Virtual screening across 57 protein families (16,245 pairs per engine)
+### Cross-docking virtual screening across 57 protein families (16,245 pairs per engine)
 
-**VinaTogether Standard** matches QuickVina 2.1 early hit enrichment in 1.73× less time, **VinaTogether Wide** reproduces QuickVina-W identically in single-threaded runs at 2.24× its speed, and **Wide-Quick** accelerates screening **3.89×** with 5,000-resample bootstrap 95% confidence intervals spanning zero on `EF₁%` (`-0.51 [-2.51, +1.17]`).
+**VinaTogether Standard** runs 1.73× faster than QuickVina 2.1 (tie-averaged `EF₁%` 7.82 vs 8.05, `−0.23 [−1.41, +0.91]`; `ΔROC-AUC −0.95 [−1.96, −0.08]`), **VinaTogether Wide** reproduces QuickVina-W identically in single-threaded runs at 2.24× its speed (`EF₁%` 7.69), and **Wide-Quick** accelerates screening **3.89×** while trading modest full-list discrimination (`ΔROC-AUC −1.39 [−2.77, −0.25]`, tie-averaged `ΔEF₁% −0.96 [−2.83, +0.42]`).
 
 ![Figure 3. CASF-2016 scoring, cluster ranking, and 57-target forward screening enrichment.](paper/fig_screening.png)
 
@@ -128,7 +128,7 @@ Requires Node.js ≥ 20 and npm.
 ```bash
 cd web
 npm install
-npx vitest run          # Runs all 254 unit, physics, export, and zero-trust security tests
+npx vitest run          # Runs all 256 unit, physics, export, and zero-trust security tests
 npm run build           # Produces static production bundle in web/dist/
 npm run preview         # Local COOP/COEP preview server
 ```

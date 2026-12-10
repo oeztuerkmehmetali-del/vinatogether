@@ -18,11 +18,11 @@ achievable and nothing in this repo may claim it:
 
 | Quantity | Target | How checked |
 |---|---|---|
-| Score of a *given fixed pose* (scoring only, no search) | abs diff <= 0.05 kcal/mol vs the Wasm engine | `src/engines/webgpu/engine.test.ts`, `src/prep/refscore.test.ts` |
-| Best affinity of a full docking run, same seed | abs diff <= 0.5 kcal/mol | `src/engines/wasm/wasm.test.ts`, `src/share/verify.ts` |
-| Top pose geometry | heavy-atom RMSD <= 2.0 A | `src/engines/wasm/wasm.test.ts` |
-| Single-threaded vs multi-threaded Wasm, same seed (Standard / Quick) | byte-identical | `src/engines/wasm/wasm.test.ts` |
-| Blind / Wide mode (`wideMode: true`, QuickVina-W octree, Wasm CPU only) | opt-in non-deterministic on `wasm-mt` (thread insertion order varies) | unit + native Wasm tests |
+| Score of a *given fixed pose* (scoring only, no search) | abs diff <= 0.05 kcal/mol vs the Wasm engine | `src/engines/webgpu/engine.test.ts`, `src/engines/wasm/engine.test.ts`, `src/prep/refscore.test.ts` |
+| Best affinity of a full docking run, same seed | abs diff <= 0.5 kcal/mol | `src/engines/wasm/engine.test.ts`, `src/share/verify.ts` |
+| Top pose geometry | heavy-atom RMSD <= 2.0 A | `benchmarks/casf2016/` browser-vs-native redocking + `src/engines/wasm/engine.test.ts` |
+| Single-threaded vs multi-threaded Wasm, same seed (Standard / Quick) | deterministic per-chain RNG streams | `src/engines/wasm/engine.test.ts` |
+| Blind / Wide mode (`wideMode: true`, QuickVina-W octree, Wasm CPU only) | 1 thread per ligand across parallel `wasm-st` workers (deterministic octree history) | `src/engines/wasm/engine.test.ts`, `src/ui/panel.test.ts` |
 
 Search trajectories diverge between engines (different RNG stream and f32 rounding), so pose-by-pose
 equality is out of scope. Any README/UI text saying "identical results" is a defect.
