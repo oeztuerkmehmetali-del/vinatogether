@@ -250,18 +250,17 @@ export class WebGPUEngine implements DockingEngine {
     const t0 = performance.now();
     if (req.receptor) this.receptor = normaliseReceptor(req.receptor);
     const t = buildLigandTables(req.ligand, req.grids);
-    const wg = this.opts.workgroupSize ?? 64;
-    const p = await this.getPipelines(t, wg);
-    const st = this.upload(req.grids, t);
     const baseChainsPerExh = this.opts.chainsPerExhaustiveness ?? 512;
     const chainsPerExh = this.opts.stepsPerChain !== undefined ? baseChainsPerExh : gpuChainsPerExh(baseChainsPerExh, req.quickShare);
     const chains = Math.max(1, req.exhaustiveness) * chainsPerExh;
     const ss = 2 * (7 + t.ntors) + 4;
     const stateBytes = chains * ss * 4, outBytes = chains * (3 * t.natoms + 2) * 4;
     if (stateBytes > device.limits.maxStorageBufferBindingSize || outBytes > device.limits.maxStorageBufferBindingSize) {
-      for (const b of [st.atoms, st.frames, st.pairs]) b.destroy();
       throw new Error(`WebGPU: ${chains} chains need ${Math.max(stateBytes, outBytes)} B > maxStorageBufferBindingSize; lower exhaustiveness`);
     }
+    const wg = this.opts.workgroupSize ?? 64;
+    const p = await this.getPipelines(t, wg);
+    const st = this.upload(req.grids, t);
     const S = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
     const state = this.buf(stateBytes, S), out = this.buf(outBytes, S);
     const paramsBuf = this.buf(WG_BYTES, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);

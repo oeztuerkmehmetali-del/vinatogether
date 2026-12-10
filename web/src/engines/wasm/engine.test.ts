@@ -98,21 +98,43 @@ describe('WasmEngine wideMode integration', () => {
       expect(qSteps).toBeGreaterThanOrEqual(2 * (2 + flexTables.ntors));
       expect(qChains * qSteps).toBeLessThan(512 * stepsPerChain(flexTables, 512) * 0.35);
 
-      // Fail-closed GPU bounds (>32 torsions and high-exhaustiveness buffer/texture overflow) fall back cleanly to Wasm
+      // Real WebGPUEngine and WebGLEngine fail closed before shader compile on >32 torsions or exh=128 buffer/texture overflow, falling back cleanly to Wasm
+      vi.stubGlobal('GPUShaderStage', { COMPUTE: 4 });
+      const { WebGPUEngine } = await import('../webgpu/engine');
+      const { WebGLEngine } = await import('../webgl/engine');
+      const fakeGpu = {
+        requestAdapter: async () => ({
+          info: { vendor: 'test' },
+          limits: { maxStorageBufferBindingSize: 16 * 1024 * 1024 },
+          requestDevice: async () => ({
+            limits: { maxStorageBufferBindingSize: 16 * 1024 * 1024 },
+            lost: new Promise(() => {}),
+            createBindGroupLayout: () => ({}),
+          }),
+        }),
+      } as unknown as GPU;
+      const glCtx = { MAX_TEXTURE_SIZE: 0x0d33, isContextLost: () => false, getParameter: (p: number) => (p === 0x0d33 ? 16384 : 0) } as unknown as WebGL2RenderingContext;
+      const gpuEng = new WebGPUEngine({ gpu: fakeGpu });
+      const glEng = new WebGLEngine({ gl: glCtx });
+      await gpuEng.init();
+      await glEng.init();
       const manyTorsLig = {
         ...lig,
         rotatableBonds: Array.from({ length: 33 }, () => ({ a: 0, b: 1, moves: new Uint32Array([1]) })),
       };
-      expect(() => buildLigandTables(manyTorsLig, grids)).toThrow(/max 32/);
+      await expect(gpuEng.dock({ grids, ligand: manyTorsLig, box, exhaustiveness: 8, seed: 42, numModes: 3 })).rejects.toThrow(/max 32/);
+      await expect(glEng.dock({ grids, ligand: manyTorsLig, box, exhaustiveness: 8, seed: 42, numModes: 3 })).rejects.toThrow(/max 32/);
       const { withEngineFallback } = await import('../../ui/engine');
       const fallback = await withEngineFallback('webgpu', async (backend) => {
-        if (backend === 'webgpu') throw new Error('WebGPU: 65536 chains need > maxStorageBufferBindingSize; lower exhaustiveness');
-        if (backend === 'webgl') throw new Error('WebGL: texture 16x65536 exceeds MAX_TEXTURE_SIZE 16384');
+        if (backend === 'webgpu') return gpuEng.dock({ grids, ligand: lig, box, exhaustiveness: 128, seed: 42, numModes: 3 });
+        if (backend === 'webgl') return glEng.dock({ grids, ligand: lig, box, exhaustiveness: 128, seed: 42, numModes: 3 });
         if (backend === 'wasm-mt') throw new Error('no SharedArrayBuffer');
         return eng.dock({ grids, ligand: lig, box, exhaustiveness: 2, seed: 42, numModes: 3, quickShare: 0.2, wideMode: false });
       });
       expect(fallback.backend).toBe('wasm-st');
       expect(fallback.failed.map((f) => f.backend)).toEqual(['webgpu', 'webgl', 'wasm-mt']);
+      expect(fallback.failed[0].error).toContain('maxStorageBufferBindingSize');
+      expect(fallback.failed[1].error).toContain('MAX_TEXTURE_SIZE');
       expect(fallback.value.poses.length).toBeGreaterThan(0);
     } finally {
       eng.dispose();

@@ -77,7 +77,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 - **Pre-Parse Wire Caps & Flood Controls:** WebRTC DataChannels drop control frames `> 256 KB`
   and pose frames `> 2 MB` *before* buffer allocation or JSON parsing, with single-pass depth
   (`≤ 32`), typed-array element caps (`≤ 2,000,000`), bounded large-input windows during initial
-  join (`≤ 4` transfers per 15 s), and per-peer `want`/`have` rate limiters (`1`/`2` per 10 s).
+  join (`≤ 4` transfers per 15 s), and per-peer `want`/`have` rate limiters (`1`/`4` per 10 s).
 - **Bounded WebAssembly Sandboxes:** All five Wasm modules are compiled with
   `-sSTACK_OVERFLOW_CHECK=1`, `1–4 MB` stacks, explicit memory ceilings (`1 GB` preparation,
   `4 GB` docking, `1 GiB` grid-map cap), and a `60 s` Web Worker watchdog (`Worker.terminate()`).

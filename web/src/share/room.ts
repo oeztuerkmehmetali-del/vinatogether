@@ -176,7 +176,7 @@ export function createInboundGate(acceptLargeInputs: () => boolean = () => true,
   const inCtrl = peerLimiter(120, 5000, now);
   const inBulk = peerLimiter(40, 5000, now);
   const inWant = peerLimiter(1, 10_000, now);
-  const inHave = peerLimiter(2, 10_000, now);
+  const inHave = peerLimiter(4, 10_000, now);
   const inLarge = peerLimiter(4, 15_000, now);
   const allowKind = (peer: string, data: unknown) => {
     const t = (data as { t?: unknown } | null)?.t;

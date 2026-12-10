@@ -71,13 +71,15 @@ describe('createInboundGate', () => {
     let awaitingInputs = true;
     const gate = createInboundGate(() => awaitingInputs, () => t);
 
-    // Per-peer `want`: 1 per 10 s; per-peer `have`: 2 per 10 s
+    // Per-peer `want`: 1 per 10 s; per-peer `have`: 4 per 10 s (covers hello + two 5 s heartbeats + rejoin burst without starving catch-up)
     expect(gate.allowCtrl('evil', { t: 'want', id: 'x' })).toBe(true);
     expect(gate.allowCtrl('evil', { t: 'want', id: 'x' })).toBe(false);
     expect(gate.allowCtrl('other', { t: 'want', id: 'x' })).toBe(true);
-    expect(gate.allowCtrl('evil', { t: 'have', id: 'x', peers: [] })).toBe(true);
-    expect(gate.allowCtrl('evil', { t: 'have', id: 'x', peers: [] })).toBe(true);
+    for (let k = 0; k < 4; k++) expect(gate.allowCtrl('evil', { t: 'have', id: 'x', peers: [] })).toBe(true);
     expect(gate.allowCtrl('evil', { t: 'have', id: 'x', peers: [] })).toBe(false);
+    // Dropping a disconnected peer resets its bucket cleanly so rejoin never starves
+    gate.drop('evil');
+    expect(gate.allowCtrl('evil', { t: 'have', id: 'x', peers: [] })).toBe(true);
 
     // Large >2 MB frames allowed at most 4 times per 15 s while awaiting inputs, then blocked once loaded
     const big = MAX_RESULT_WIRE_BYTES + 1024;

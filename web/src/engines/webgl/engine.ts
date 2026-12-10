@@ -324,11 +324,13 @@ export class WebGLEngine implements DockingEngine {
     const gl = this.ctx();
     const t0 = performance.now();
     const t = buildLigandTables(req.ligand, req.grids);
-    const progs = await this.getPrograms(t);
-    const cs = 7 + t.ntors, ss = progs.ss;
     const baseChainsPerExh = this.opts.chainsPerExhaustiveness ?? 512;
     const chainsPerExh = this.opts.stepsPerChain !== undefined ? baseChainsPerExh : gpuChainsPerExh(baseChainsPerExh, req.quickShare);
     const chains = Math.max(1, req.exhaustiveness) * chainsPerExh;
+    const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+    if (chains > maxTex) throw new Error(`WebGL: ${chains} chains exceed MAX_TEXTURE_SIZE ${maxTex}; lower exhaustiveness`);
+    const progs = await this.getPrograms(t);
+    const cs = 7 + t.ntors, ss = progs.ss;
     if (req.receptor) this.receptor = normaliseReceptor(req.receptor);
     const texs = this.upload(gl, req.grids, t);
     const state = this.tex(gl, UNIT.state, gl.R32F, gl.RED, gl.FLOAT, ss, chains, null);
