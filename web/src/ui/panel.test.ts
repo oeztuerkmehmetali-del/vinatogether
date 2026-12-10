@@ -1393,4 +1393,35 @@ describe('each result as it arrives', () => {
       clickSpy.mockRestore();
     }
   });
+
+  it('keeps #stage calm and progress monotonic when multiple lanes report interleaved progress', async () => {
+    det.backend = 'webgpu';
+    const root = document.createElement('div');
+    const ligand: Ligand = { name: 'L', atoms: [{ type: 'C_H', ad: 'C', charge: 0, x: 1, y: 2, z: 3 }], rotatableBonds: [] };
+    const doneRes = (backend: Backend): DockResult => ({ backend, poses: [{ coords: new Float32Array([1, 2, 3]), affinity: -7.5, rmsdLower: 0, rmsdUpper: 0 }], elapsedMs: 10 });
+    const cbs: Array<{ onProgress?: (f: number, s: string) => void; resolve: () => void }> = [];
+    const client: DockingClient = {
+      run: (_rec, _lig, _p, backend, onProgress) => new Promise((res) => {
+        cbs.push({ onProgress, resolve: () => res({ ligand, result: doneRes(backend) }) });
+      }),
+      dispose: () => {},
+    };
+    mountPanel(root, brokenViewer([]), client);
+    upload(root, 'rec', new File([PDB], 'rec.pdb'));
+    upload(root, 'lig', [new File([LIG], 'ZINC_LONG_ALPHA.pdbqt'), new File([LIG], 'ZINC_LONG_BETA.pdbqt')]);
+    await readyToRun(root);
+    root.querySelector<HTMLButtonElement>('#run')!.click();
+    await vi.waitFor(() => expect(cbs).toHaveLength(2));
+    const progEl = root.querySelector<HTMLProgressElement>('#prog')!;
+    const stageEl = root.querySelector<HTMLElement>('#stage')!;
+    cbs[0].onProgress?.(0.8, 'docking');
+    const firstVal = progEl.value;
+    cbs[1].onProgress?.(0.1, 'docking');
+    expect(progEl.value).toBeGreaterThanOrEqual(firstVal);
+    expect(stageEl.textContent).toBe('Docking 0 / 2 (2 active)');
+    cbs[0].onProgress?.(0.9, 'docking');
+    expect(stageEl.textContent).toBe('Docking 0 / 2 (2 active)');
+    cbs.forEach((c) => c.resolve());
+    await vi.waitFor(() => expect(stageEl.textContent).toContain('Done: 2 docked'));
+  });
 });

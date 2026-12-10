@@ -179,6 +179,27 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
   /** 3D drawing must never break docking: a WebGL/3Dmol error is logged and dropped. */
   const view = <T>(draw: () => T): T | null => { try { return draw(); } catch (e) { log(`3D view error: ${msg(e)}`); return null; } };
   const prog = $<HTMLProgressElement>('prog'), stage = (s: string) => { $('stage').textContent = s; };
+  /** Aggregates concurrent lane progress monotonically and avoids multi-lane status-line flicker. */
+  const createProgressTracker = (total: number, doneCount: () => number) => {
+    const active = new Map<string, { f: number; name: string; st: string }>();
+    let peak = 0;
+    const paint = () => {
+      const done = doneCount();
+      let sum = 0;
+      for (const v of active.values()) sum += v.f;
+      peak = Math.min(1, Math.max(peak, (done + sum) / Math.max(1, total)));
+      prog.value = peak;
+      if (active.size > 1) stage(`Docking ${done} / ${total} (${active.size} active)`);
+      else if (active.size === 1) {
+        const only = active.values().next().value!;
+        stage(`Docking ${done} / ${total}: ${only.name} (${only.st})`);
+      }
+    };
+    return {
+      update(key: string, f: number, name: string, st: string) { active.set(key, { f: Math.max(0, Math.min(1, f)), name, st }); paint(); },
+      done(key: string) { active.delete(key); paint(); },
+    };
+  };
 
   /** Ligand jobs for Prepare: uploaded molecules, uploaded SMILES, then the SMILES text. */
   function jobs(): LigandJob[] {
@@ -806,7 +827,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
       for (const m of queue) { const r = rows.find((x) => x.mol === m); if (r) r.t1 = null; } // unfinished until its own result lands, also a ligand that failed in the earlier run
       n = queue.length;
       laneEngine.gpu = gpuB ?? 'wasm-st'; laneEngine.cpu = cpuB; // both lanes take their share at the same time; an idle lane takes over the other's ligands
-      const lanes = effShare() > 0 && effShare() < 100 ? { gpu: laneEngine.gpu, cpu: laneEngine.cpu } : null;
+      const tracker = createProgressTracker(n, () => rows.filter((r) => r.t1).length);
       // a fresh run drops every old result first, so a save made part-way never files old poses under the new settings
       if (!todo.length) for (const r of rows) if (r.mol) { r.poses = []; r.ligand = null; r.secs = null; r.lag = null; r.t0 = r.t1 = null; r.shown = 0; r.status = 'queued'; }
       const tries = new Map<Row, number>(); // searches running per ligand: 2 while the idle CPU also docks the one the GPU is still on
@@ -826,7 +847,8 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
         if (lane === 'cpu') cpuSlot.set(row, slot);
         if (rescue === 'stuck' && gpuOn(laneEngine.gpu)) client.cancel?.(laneEngine.gpu); // the ligand is the CPU's now: the GPU drops it and takes its next one
         const t0 = performance.now();
-        const onProgress = (f: number, s: string) => { prog.value = (rows.filter((r) => r.t1).length + f) / n; stage(`ligand ${i + 1} of ${n}: ${m.name} - ${lanes ? `${lane} - ` : ''}${s}`); };
+        const key = `${lane}:${slot}`;
+        const onProgress = (f: number, s: string) => tracker.update(key, f, m.name, s);
         let search: number | null = null; // the engine's own time for the search; null when it failed
         try {
           const { result, ligand, backend } = await dock(m, lastRun!, lane, onProgress, () => !!row.t1 || (lane === 'gpu' && tries.get(row)! > 1), slot); // a GPU search the CPU took over is not retried down the ladder
@@ -838,7 +860,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
         } catch (e) {
           if (row.t1 || tries.get(row)! > 1) return; // already delivered, or the other side is still on it and decides
           row.status = `failed: ${msg(e)}`;
-        } finally { tries.set(row, tries.get(row)! - 1); }
+        } finally { tries.set(row, tries.get(row)! - 1); tracker.done(key); }
         const el = (performance.now() - t0) / 1000;
         row.secs = search ?? el; row.lag = search === null ? null : Math.max(0, el - search); row.t1 = new Date().toISOString();
         if (lane === 'cpu' && row.poses.length) cpuRate.push(el / size(m)); // the stuck rule compares against the whole time a ligand takes here
@@ -1067,10 +1089,12 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
         return i;
       };
       // each lane claims its ligands one after the other; the two lanes work at the same time
+      const tracker = createProgressTracker(c.done.length, () => c.done.length - campaignLeft(c));
       const cpuW = cpuPlan(run.exhaustiveness, Boolean(run.wideMode)).w;
       await Promise.all(['gpu', ...Array<string>(cpuW).fill('cpu')].map(async (l, k) => { // the CPU claims as many ligands at once as this device can dock side by side
         const lane = l as Lane;
         const slot = lane === 'gpu' ? cpuW : k - 1; // dedicated fallback slot cpuW prevents colliding with cpu0 (k=1) if GPU steps down mid-run
+        const key = `${lane}:${slot}`;
         for (let i = take(lane); i !== null; i = take(lane)) {
         const m = ligands[i], row = rows.find((r) => r.mol === m);
         if (!row) { skip.add(i); busyNow.delete(i); continue; }
@@ -1078,12 +1102,13 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
         const t0 = performance.now();
         sharedDocking.set(i, () => client.cancel?.(laneEngine[lane], slot));
         try {
-          const { result, ligand, backend } = await dock(m, run, lane, (f, st) => { prog.value = (c.done.length - campaignLeft(c) + f) / c.done.length; stage(`${both ? `${lane} - ` : ''}${m.name} - ${st}`); }, () => !!c.done[i], slot); // done meanwhile = stopped on purpose: not an engine failure, so no retry on a slower engine
+          const { result, ligand, backend } = await dock(m, run, lane, (f, st) => tracker.update(key, f, m.name, st), () => !!c.done[i], slot); // done meanwhile = stopped on purpose: not an engine failure, so no retry on a slower engine
           const secs = result.elapsedMs / 1000, packed = pack({ engine: backend, secs, lag: Math.max(0, (performance.now() - t0) / 1000 - secs), ligand, poses: result.poses } satisfies SharedResult); // the engine that really ran (a fallback changes it); secs = the search alone
           // a result the other computers would refuse must not enter the run: the copies could never agree on it
           if (!okShared(i, packed)) throw new Error('the engine returned an unusable result');
           await s.finish(i, packed); row.t1 = new Date().toISOString();
         } catch (e) { if (!c.done[i]) { skip.add(i); s.fail(i); row.status = `failed on this computer: ${msg(e)}`; } renderRows(); } // done meanwhile: another computer's result arrived (and stopped this search), its row stays and nothing failed
+        finally { tracker.done(key); }
         sharedDocking.delete(i); busyNow.delete(i);
         }
       }));
