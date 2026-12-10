@@ -1,3 +1,9 @@
+/*
+   Copyright 2026 Mehmet Ali Ozturk and Simon J. Elsasser (University of Freiburg).
+   Ported and lock-striped from QuickVina 2 / QuickVina-W (Alhossary et al., 2015;
+   Hassan et al., 2017; Apache License, Version 2.0).
+   Licensed under the Apache License, Version 2.0 (see ../../../../engine/LICENSE).
+*/
 #include "visited.h"
 #include <cstring>
 

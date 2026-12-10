@@ -1,5 +1,5 @@
 PREPARED 8 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
-READY_FOR_PHONE https://192-52-42-129.sslip.io/#join=eab69e58ae1eed8911c1ac962ca1f694b6554eca1b7b6cb724ab8b4934be2b14.345661b77bcab324f2a47e319f76cefc
+READY_FOR_PHONE https://192-52-42-129.sslip.io/#join=eab69e58ae1eed8911c1ac962ca1f694b6554eca1b7b6cb724ab8b4934be2b14.<REDACTED_EPHEMERAL_SECRET>
 PHONE_CONNECTED 4 other computer(s) connected
 START_TRIGGERED by_phone_claim
 END 78 s | shared run finished: 300 ligand(s) | 4 other computer(s) connected

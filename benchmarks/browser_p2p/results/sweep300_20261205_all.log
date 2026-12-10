@@ -1,6 +1,6 @@
 === [02:10:23] START 300-mol preset=quick devices=1 remotes='' ===
 PREPARED 7 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
-SHARE_LINK https://192-52-42-129.sslip.io/#join=8d3d0375b3f494723d65bf2bc7d9d5a0afcb223eb0f504de92368202c9fbf217.f04397fc8010025df8cdb8b59042c137
+SHARE_LINK https://192-52-42-129.sslip.io/#join=8d3d0375b3f494723d65bf2bc7d9d5a0afcb223eb0f504de92368202c9fbf217.<REDACTED_EPHEMERAL_SECRET>
 JOINED host: 0 other computer(s) connected
 JOINED joiners: {}
 GUESTS-READY 0 of 0 | button: 
@@ -18,7 +18,7 @@ EXC 0
 === [02:12:27] DONE 300-mol preset=quick devices=1 rc=0 ===
 === [02:12:30] START 300-mol preset=quick devices=2 remotes='home' ===
 PREPARED 8 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
-SHARE_LINK https://192-52-42-129.sslip.io/#join=8846cf39025c7fc4405c0c04bd2d5e742e32f0d7b7de78b55b383ee98a1d914c.afd5e58d28b8bfce4b068d3ef9fdadbc
+SHARE_LINK https://192-52-42-129.sslip.io/#join=8846cf39025c7fc4405c0c04bd2d5e742e32f0d7b7de78b55b383ee98a1d914c.<REDACTED_EPHEMERAL_SECRET>
 JOINED host: 1 other computer(s) connected
 JOINED joiners: {"1 other computer(s) connected":1}
 GUESTS-READY 1 of 1 | button: Dock for the shared run (300 left)
@@ -37,7 +37,7 @@ EXC 0
 === [02:14:42] DONE 300-mol preset=quick devices=2 rc=0 ===
 === [02:14:45] START 300-mol preset=quick devices=3 remotes='home,nikon' ===
 PREPARED 9 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
-SHARE_LINK https://192-52-42-129.sslip.io/#join=40460d414e41271ff719e779fc7ad15dfaaf74165fd055569a6647aa17aef3d7.5fbabb836df5f435d7a826ebde519984
+SHARE_LINK https://192-52-42-129.sslip.io/#join=40460d414e41271ff719e779fc7ad15dfaaf74165fd055569a6647aa17aef3d7.<REDACTED_EPHEMERAL_SECRET>
 JOINED host: 2 other computer(s) connected
 JOINED joiners: {"2 other computer(s) connected":2}
 GUESTS-READY 2 of 2 | button: Dock for the shared run (300 left)
@@ -83,7 +83,7 @@ Node.js v22.23.2
 === [02:17:13] DONE 300-mol preset=quick devices=4 rc=1 ===
 === [02:17:16] START 300-mol preset=normal devices=1 remotes='' ===
 PREPARED 9 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
-SHARE_LINK https://192-52-42-129.sslip.io/#join=8c77704a3086b69849df636d666f314cebc0f838ca285a85669dd99d0db71c6c.083abc58ad89751bbc4c02466204071a
+SHARE_LINK https://192-52-42-129.sslip.io/#join=8c77704a3086b69849df636d666f314cebc0f838ca285a85669dd99d0db71c6c.<REDACTED_EPHEMERAL_SECRET>
 JOINED host: 0 other computer(s) connected
 JOINED joiners: {}
 GUESTS-READY 0 of 0 | button: 
@@ -101,7 +101,7 @@ EXC 0
 === [02:23:20] DONE 300-mol preset=normal devices=1 rc=0 ===
 === [02:23:23] START 300-mol preset=normal devices=2 remotes='home' ===
 PREPARED 8 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
-SHARE_LINK https://192-52-42-129.sslip.io/#join=b1a1224336e7a3f98ca5cf62a414164263d55c32f1f16c826880d1728cf7b0f3.64c8857eda719549e3c4d1f3dc88fefd
+SHARE_LINK https://192-52-42-129.sslip.io/#join=b1a1224336e7a3f98ca5cf62a414164263d55c32f1f16c826880d1728cf7b0f3.<REDACTED_EPHEMERAL_SECRET>
 JOINED host: 1 other computer(s) connected
 JOINED joiners: {"1 other computer(s) connected":1}
 GUESTS-READY 1 of 1 | button: Dock for the shared run (300 left)
@@ -120,7 +120,7 @@ EXC 0
 === [02:29:20] DONE 300-mol preset=normal devices=2 rc=0 ===
 === [02:29:23] START 300-mol preset=normal devices=3 remotes='home,nikon' ===
 PREPARED 8 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
-SHARE_LINK https://192-52-42-129.sslip.io/#join=02eeac3acf9e59b6c0966157098aa969fdd1683e042444b940106d86d5810054.88f63ce6bee6c1378124aa939c03fc4c
+SHARE_LINK https://192-52-42-129.sslip.io/#join=02eeac3acf9e59b6c0966157098aa969fdd1683e042444b940106d86d5810054.<REDACTED_EPHEMERAL_SECRET>
 JOINED host: 2 other computer(s) connected
 JOINED joiners: {"2 other computer(s) connected":2}
 GUESTS-READY 2 of 2 | button: Dock for the shared run (300 left)
@@ -140,7 +140,7 @@ EXC 0
 === [02:31:50] DONE 300-mol preset=normal devices=3 rc=0 ===
 === [02:31:53] START 300-mol preset=normal devices=4 remotes='home,nikon,bwcloud-tools' ===
 PREPARED 7 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
-SHARE_LINK https://192-52-42-129.sslip.io/#join=bca65b5aca01db85e7dee624a9e2da18c5d1064f288b20df70457478169018ec.3addf87000d470f154993fcdd9c69f2d
+SHARE_LINK https://192-52-42-129.sslip.io/#join=bca65b5aca01db85e7dee624a9e2da18c5d1064f288b20df70457478169018ec.<REDACTED_EPHEMERAL_SECRET>
 JOINED host: 3 other computer(s) connected
 JOINED joiners: {"3 other computer(s) connected":3}
 GUESTS-READY 3 of 3 | button: Dock for the shared run (300 left)
@@ -161,7 +161,7 @@ EXC 0
 === [02:33:52] DONE 300-mol preset=normal devices=4 rc=0 ===
 === [02:33:55] ALL_8_300MOL_RUNS_FINISHED ===
 PREPARED 8 s Compute: GPU (WebGPU) + CPU, parallel (21 threads)
-SHARE_LINK https://192-52-42-129.sslip.io/#join=541cd3ec5bdcf62dc114cb133b93369d7dda57f2850b22ce0ef947330fb28764.3faa9c64eae3884a4dcc37444fafafc6
+SHARE_LINK https://192-52-42-129.sslip.io/#join=541cd3ec5bdcf62dc114cb133b93369d7dda57f2850b22ce0ef947330fb28764.<REDACTED_EPHEMERAL_SECRET>
 JOINED host: 3 other computer(s) connected
 JOINED joiners: {"3 other computer(s) connected":3}
 GUESTS-READY 3 of 3 | button: Dock for the shared run (300 left)

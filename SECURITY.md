@@ -22,7 +22,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 | **Does VinaTogether share a browser origin with other apps?** | **No.** Hosted on a dedicated origin (`vinatogether.*`) with `Origin-Agent-Cluster: ?1`. |
 | **What happens before a user clicks *Join* on an invite link?** | **Zero** WebSocket, WebRTC, STUN, or `IndexedDB` activity occurs prior to consent. |
 | **Are cookies, accounts, or analytics used?** | **No.** Ephemeral in-memory session keys only; zero cookies or persistent user IDs. |
-| **How are peer-submitted poses and scores verified?** | **Geometry and energy only.** Every received 3D pose is locally verified for chemical geometry and physically re-scored in `< 0.3 ms` before acceptance, preventing falsified scores or distorted structures from entering rankings. Because lightweight verification checks physical consistency rather than remote search effort, private invite links are intended for invited collaborators (labs, teams, or courses). |
+| **How are peer-submitted poses and scores verified?** | **Geometry and energy only.** Every received 3D pose is locally verified for chemical geometry and physically re-scored in `< 0.3 ms` before acceptance, preventing falsified scores or distorted structures from entering rankings. Because lightweight verification checks physical consistency rather than remote search effort, an adversarial link holder could still return valid, poorly docked poses to consume ligand slots; private invite links are therefore intended for invited collaborators (labs, teams, or courses). |
 | **Does the signaling or TURN relay log IP addresses or payloads?** | **No.** Both our BIP-340 signaling relay and TLS-443 `coturn` relay run zero-log in RAM. |
 
 ---
@@ -70,7 +70,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
   (`±0.375 Å`), signed tetrahedral chirality, inter-mode heavy-atom RMSD (`≥ 0.5 Å`),
   per-heavy-atom snapped grid-box containment (`±0.25 Å`), and exact AutoDock Vina energy (`±0.50 kcal/mol`), replacing
   claimed affinities with locally computed canonical scores.
-- **Scope of Local Verification:** Physical re-scoring guarantees that every accepted pose is geometrically valid and carries its exact locally computed Vina energy, ensuring that top-ranked candidates are physically genuine. Because verifying how many search iterations a remote browser executed is outside sub-millisecond client-side checking, private room links are intended for invited collaborators rather than anonymous public workers.
+- **Scope of Local Verification:** Physical re-scoring guarantees that every accepted pose is geometrically valid and carries its exact locally computed Vina energy, ensuring that top-ranked candidates are physically genuine. Because verifying how many search iterations a remote browser executed is outside sub-millisecond client-side checking, an adversarial link holder could still submit valid, poorly docked poses to occupy ligand slots and degrade campaign recall; private room links are therefore intended for invited collaborators rather than anonymous public workers.
 
 ### 2.5 Memory Caps, Worker Watchdogs & Safe Exports
 - **Pre-Parse Wire Caps:** WebRTC DataChannels drop control frames `> 256 KB` and pose frames
@@ -135,15 +135,16 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 - **VinaTogether First-Party License:** VinaTogether itself is open-source: the browser
   application, WebGPU/WebGL2 shaders, peer verification, signaling relay, and benchmark/paper
   scripts are licensed under the **MIT License** (`Copyright (c) 2026 Mehmet Ali Öztürk and
-  Simon J. Elsässer`, `./LICENSE.txt`), and the unified C++/Wasm docking engine (`engine/`,
-  `wd-st.wasm`, `wd-mt.wasm`) is licensed under **Apache-2.0**.
+  Simon J. Elsässer`, `LICENSE` in the repository; served at `./LICENSE.txt` on the web host),
+  and the unified C++/Wasm docking engine (`engine/`, `wd-st.wasm`, `wd-mt.wasm`) is licensed
+  under **Apache-2.0**.
 - **Complete Verbatim Third-Party Notices:** Full license texts for all third-party components
   (GPL-2.0 for standalone `obabel.wasm`, Apache-2.0, BSL-1.0, UCSF `libpdb`, MIT, BSD-3-Clause,
-  Qhull, and CC BY-SA 3.0) are shipped in `THIRD_PARTY_LICENSES.md` and served at
-  `./THIRD_PARTY_LICENSES.txt` and `./licenses.html`.
+  Qhull, and CC BY-SA 3.0) are shipped in `THIRD_PARTY_LICENSES.md` (`web/public/licenses.html`
+  in the repository; served at `./THIRD_PARTY_LICENSES.txt` and `./licenses.html` on the web host).
 - **Same-Server Corresponding Source:** Satisfying GPL-2.0 § 3(a) without external GitHub
   dependency, the complete buildable Open Babel 3.1.1 Wasm source archive is hosted directly
-  on the same server at `./source/obabel-3.1.1-vinatogether-src.tar.gz`.
+  on the live web server at `./source/obabel-3.1.1-vinatogether-src.tar.gz`.
 
 ---
 

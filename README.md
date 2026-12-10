@@ -17,7 +17,7 @@ Institute for Biology & Center for Integrative Biological Signalling Studies (CI
 Structure-based virtual screening helps researchers prioritise candidate ligands before wet-lab synthesis, yet widely used docking engines remain slow on a single computer and require command-line installation, external structure-preparation tools, or institutional clusters. Existing browser tools run slowly on a single CPU thread in one tab, leaving the collective GPU and CPU capacity of a laboratory's everyday laptops, desktops, and smartphones unused.
 
 **VinaTogether** solves both bottlenecks in one open platform:
-- **Accelerated unified engine:** An overhead-free C++ and WebAssembly docking core uniting QuickVina 2 pocket search, QuickVina-W whole-protein blind search, row-parallel multi-core grid setup, and flexibility-scaled early stopping, complemented by high-parallelism WebGPU pocket shaders in the browser.
+- **Accelerated unified engine:** A refactored C++ and WebAssembly docking core uniting QuickVina 2 pocket search, QuickVina-W whole-protein blind search, row-parallel multi-core grid setup, and flexibility-scaled early stopping, complemented by high-parallelism WebGPU pocket shaders in the browser.
 - **Zero-install multi-device browser sessions:** A self-contained web app that prepares receptors (PROPKA 3-inspired empirical pKa rules + `reduce.wasm`), detects pockets (`fpocket.wasm`), builds pH 7.4 3D ligands (`obabel.wasm`), exports docked poses (`.sdf`, `.pdbqt`, `.csv`, `.json`), and pools any laptops, desktops, or smartphones via a shared WebRTC link with real-time physical pose verification.
 
 ![Figure 1. VinaTogether architecture: zero-install browser pooling and unified accelerated docking core.](paper/fig_design.png)
@@ -35,7 +35,7 @@ Each engine was evaluated head-to-head via the native C++ CLI on identical prepa
 | **QuickVina 2.1** (baseline) | **62.8%** | 1.00× | 23.2% | **8.05** | **35.6%** | Reference pocket baseline |
 | **QuickVina-W** (baseline) | 61.1% | 0.57× | **29.1%** | 7.69 | 31.1% | Reference blind baseline |
 | **VinaTogether Standard** (ours) | 61.1% | 1.67× | 25.6% | 7.82 | 33.3% | Full-budget pocket search at 1.67–1.73× speed |
-| **VinaTogether Wide** (ours) | 61.1% | 1.28× | **29.1%** | 7.69 | 31.1% | Single-thread bit-for-bit QuickVina-W parity at 1.60× blind / 2.26× pocket speed |
+| **VinaTogether Wide** (ours) | 61.1% | 1.28× | **29.1%** | 7.69 | 31.1% | Single-thread bit-for-bit QuickVina-W parity at 1.60× blind (1.62× median) / 2.26× pocket (1.79× median) on the same GCC 15 toolchain |
 | **VinaTogether Wide-Quick** (ours) | 58.9% | 3.60× | 18.6% | 7.10 | 33.3% | Rapid pocket triage (3.60–3.89× faster) with modest accuracy trade-off (−3.9 pp Top-1, −1.39 pp AUC) |
 | **VinaTogether Quick** (ours) | 55.4% | **4.40×** | 20.0% | 5.83 | 22.2% | Maximum throughput (4.40–4.52×) trading higher accuracy loss for peak speed |
 
@@ -58,7 +58,7 @@ All **300/300** compounds prepared cleanly at pH 7.4 across x86 CPU, WebGPU, and
 
 ### Flexibility-scaled early stopping & six-core blind grid scaling
 
-Scaling stagnation patience to 20% of each ligand's degree-of-freedom budget accelerates known-pocket docking **3.6–4.4×** with a measurable speed–accuracy trade-off (−3.9 pp pocket Top-1 in **Wide-Quick**, −7.4 pp in **Quick**; on 10+ rotatable bonds, *n*=45, Wide-Quick recovered 15/45 vs 10/45 for Quick). Combining single-thread spatial neighbour-list refactoring (2.1×, 3.02 s → 1.42 s) with row-parallel Boost.Thread grid construction (4.0× across 6 cores) cuts six-core blind grid setup **8.5×** overall (3.02 s → 0.35 s), lifting end-to-end six-core parallel efficiency to **89.5%**.
+Scaling stagnation patience to 20% of each ligand's degree-of-freedom budget accelerates known-pocket docking **3.6–4.4×** with a measurable speed–accuracy trade-off (−3.9 pp pocket Top-1 in **Wide-Quick**, −7.4 pp in **Quick**; on 10+ rotatable bonds, *n*=45, Wide-Quick recovered 15/45 vs 10/45 for Quick). Combining single-thread spatial neighbour-list refactoring (2.3×, 3.32 s → 1.42 s) with row-parallel Boost.Thread grid construction (4.0× across 6 cores to 0.35 s) cuts six-core blind grid setup **8.5×** relative to six-thread QuickVina 2.1 (3.02 s → 0.35 s), lifting end-to-end six-core parallel efficiency to **89.5%**.
 
 ![Figure 2. Runtime vs pose accuracy, flexible-ligand recovery, and six-core blind grid scaling.](paper/fig_costpose.png)
 
