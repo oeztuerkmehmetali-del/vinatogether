@@ -1,25 +1,24 @@
-# QuickVina 2
-Accurately speed up AutoDock Vina, the famous molecular docking tool.
+# VinaTogether Native Docking Engine (`engine/`)
 
-This is the source code repository and the temporary website until I release a new version and build new nice website.
+Unified, overhead-free C++ molecular docking engine for **VinaTogether**, derived from the Apache-2.0 Quantori fork of QuickVina 2 (`scip-qvina`, commit `a75c260`), AutoDock Vina (Trott & Olson, 2010), QuickVina 2 (Alhossary et al., 2015), and QuickVina-W (Hassan et al., 2017).
 
-Quick Vina 2 is a fast and accurate molecular docking tool, attained at accurately accelerating AutoDock Vina. It was tested against 195 protein–ligand complexes that compose the core set of the 2014 release of the PDBbind using default exhaustiveness level of 8, QVina 2 successfully attained up to 20.49-fold acceleration over Vina. The Pearson’s correlation coefficient between Vina’s QVina 2’s binding energy was 0.967 for the first predicted mode and 0.911 for the sum of all predicted modes.
+## Key Additions Over Upstream
+- **Exact Vina torsional-entropy scoring:** Restored active-rotor registration in PDBQT parsing so `--score_only` matches AutoDock Vina, QuickVina 2.1, and QuickVina-W to 5 decimal places.
+- **Trajectory-preserving CPU optimisations:** Contiguous visited-pose ring buffer, zero-allocation BFGS optimiser, FMA-free AVX2 grid interpolation (`-ffp-contract=off`), and row-parallel Boost.Thread grid construction.
+- **Unified pocket & blind search:** Standard (`--wide` off) and QuickVina-W lock-striped global octree (`--wide` on, matching single-threaded QuickVina-W bit-for-bit and eliminating multi-thread crashes), paired with optional flexibility-scaled early stopping (`--early_stop_share 0.20`).
+- **Deterministic multi-ligand Wide batch mode:** `--batch ... --wide` builds the shared receptor grid across all CPUs and schedules strictly 1 thread per ligand across parallel workers so multi-core batch runs match `--cpu 1` bit-for-bit even when `--cpu` exceeds the ligand count.
 
-It is also witnessed that QVina 2 is more accurate than GOLD 5.2 and is only slightly less accurate than Dock 6.6. This shows that QVina 2 has paved the way for some high-throughput and sufficiently accurate virtual screening of molecular libraries. This in turn brings great value to the fragment-based computer-aided drug design.
+## Build & Self-Test
 
-to cite Quick Vina 2 please cite:
+```bash
+cd engine
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+./build/qvina2 --help
+bash test_batch_wide.sh ./build/qvina2
+```
 
-Amr Alhossary, Stephanus Daniel Handoko, Yuguang Mu, and Chee-Keong Kwoh. "Fast, Accurate, and Reliable Molecular Docking with QuickVina 2". Bioinformatics first published online February 24, 2015 doi:10.1093/bioinformatics/btv082
+## License & Upstream Attribution
+Licensed under the **Apache License, Version 2.0** (see [`../LICENSE`](../LICENSE) and [`../THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md)).
 
-## Bundle
-
-This fork of QuickVina 2 adds changes that allow it to run as a part of Quantori DockingFactory. The head project of DockingFactory is [DockingFactory Bundle](https://github.com/quantori/scip-dockingfactory-bundle). Other projects that are also parts of the bundle are:
-- [DockingFactory](https://github.com/quantori/scip-dockingfactory)
-- [DockingInterface](https://github.com/quantori/scip-dockinginterface)
-- [Vina](https://github.com/quantori/scip-vina)
-- [Smina](https://github.com/quantori/scip-smina)
-- [rDock](https://github.com/quantori/scip-rdock)
-
-## License
-
-Quick Vina 2 is released under [Apache License, Version 2.0](LICENSE)
+Please cite AutoDock Vina (Trott & Olson, *J Comput Chem* 31, 455–461, 2010), QuickVina 2 (Alhossary et al., *Bioinformatics* 31, 2214–2216, 2015), QuickVina-W (Hassan et al., *Sci Rep* 7, 15451, 2017), and VinaTogether.

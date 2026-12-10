@@ -1,3 +1,7 @@
+/*
+   Copyright 2026 Mehmet Ali Ozturk and Simon J. Elsasser (University of Freiburg)
+   Licensed under the Apache License, Version 2.0 (see ../../LICENSE).
+*/
 // AVX2 version of cache::eval_deriv. Every lane computes ((f*a)*b)*c with the same operands and the 8 corners are
 // summed in the same order as grid::evaluate_aux, so the result is bit-identical (multiplying by 1 and negating are
 // exact; no FMA is enabled). Selected at run time, the default build stays plain x86-64.

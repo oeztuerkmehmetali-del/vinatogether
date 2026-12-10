@@ -94,7 +94,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 
 ### 3.2 Transport, Firewall & Mandatory HTTP Headers
 - **TLS & Firewall:** HTTP/2 over TLS 1.2 / 1.3 (AEAD-only ECDHE/DHE GCM & CHACHA20-POLY1305,
-  `ssl_session_tickets off`); `ufw` permits only TCP `80` (301 to HTTPS), `443`, UDP `49152–65535`
+  `ssl_session_tickets off`); `ufw` permits only TCP `80` (301 to HTTPS), `443`, UDP `49152–49651`
   (for `coturn` media relays), and key-only SSH (`PermitRootLogin no`, `PasswordAuthentication no`,
   `AllowTcpForwarding no`, `AllowAgentForwarding no`), monitored by `fail2ban` (`sshd` and `nginx-limit-req`).
 - **Response Headers Applied Across the VinaTogether Origin:**
@@ -152,7 +152,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 ```bash
 cd web
 npm ci
-npx vitest run   # Runs 254 unit, cryptographic, parser & Wasm security tests
+npx vitest run   # Runs 256 unit, cryptographic, parser & Wasm security tests
 VITE_NOSTR_RELAYS="wss://vinatogether.uni-example.edu/relay" \
 VITE_STUN_URLS="stun:stun.uni-example.edu:3478" \
 VITE_CSP_CONNECT_SRC="wss://vinatogether.uni-example.edu" \

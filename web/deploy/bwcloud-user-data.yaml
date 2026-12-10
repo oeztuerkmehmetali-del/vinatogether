@@ -284,7 +284,7 @@ runcmd:
   - ufw allow 22/tcp
   - ufw allow 80/tcp
   - ufw allow 443/tcp
-  - ufw allow 49152:65535/udp
+  - ufw allow 49152:49651/udp
   - ufw --force enable
   - ln -sf /etc/nginx/sites-available/vinatogether-isolated /etc/nginx/sites-enabled/vinatogether-isolated
   - rm -f /etc/nginx/sites-enabled/default
