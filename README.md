@@ -97,7 +97,7 @@ vinatogether/
     main.tex, numbers.tex         [SOURCE] LaTeX manuscript & measured benchmark macros
     fig_*.py, schematics/         [SCRIPTS] Figure generators & vector schematic sources (Figs 1–4)
     fig_*.{svg,pdf,png}           [OUTPUT] Publication-ready figures
-    VinaTogether_paper.pdf        [OUTPUT] Compiled 11-page manuscript PDF (7 pp main + refs, 4 pp Extended Methods)
+    VinaTogether_paper.pdf        [OUTPUT] Compiled 12-page manuscript PDF (7 pp main + refs, 5 pp Extended Methods)
 ```
 
 ---
@@ -151,7 +151,7 @@ python3 benchmarks/casf2016/scripts/eval_tieavg.py
 # 2. Regenerate publication Figures 1–4 directly from archived benchmark data:
 python3 paper/fig_design.py && python3 paper/fig_costpose.py && python3 paper/fig_screening.py && python3 paper/fig_sessionmerged.py
 
-# 3. Compile the 11-page manuscript PDF (3 passes) and mirror to web/public/:
+# 3. Compile the 12-page manuscript PDF (3 passes) and mirror to web/public/:
 (cd paper && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && cp -f main.pdf VinaTogether_paper.pdf && cp -f main.pdf ../web/public/VinaTogether_paper.pdf && rm -f main.aux main.log main.out main.pdf)
 ```
 
