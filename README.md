@@ -45,8 +45,8 @@ Each engine was evaluated head-to-head via the native C++ CLI on identical prepa
 
 | VinaTogether Mode | 1 Device (Laptop, post-prep / total) | 5 Devices (4 PCs + Phone, post-prep / total) | Multi-Device Speed-up | Quick vs Standard Parity | Top-Hit Consistency |
 |---|---:|---:|---:|---:|---|
-| **VinaTogether Standard** (ours) | 336 s / 344 s | **78 s / 86 s** | **4.3×** (4.0× end-to-end) | ref. (Standard) | Top-5 led by `CHEMBL354419` |
-| **VinaTogether Quick** (ours) | 100 s / 108 s | **34 s / 42 s** | **2.9×** (2.6× end-to-end; 9.9× / 8.2× vs 1-device Standard) | **ρ = 0.951** vs Standard | Identical top-5 set (`5/5`, `CHEMBL354419` #1) |
+| **VinaTogether Standard** (ours) | 336 s / 345 s | **78 s / 86 s** | **4.3×** (4.0× end-to-end) | ref. (Standard) | Top-5 led by `CHEMBL354419` |
+| **VinaTogether Quick** (ours) | 100 s / 107 s | **34 s / 41 s** | **2.9×** (2.6× end-to-end; 9.9× / 8.4× vs 1-device Standard) | **ρ = 0.951** vs Standard | Identical top-5 set (`5/5`, `CHEMBL354419` #1) |
 
 All **300/300** compounds prepared cleanly at pH 7.4 across x86 CPU, WebGPU, and mobile ARM peers with **0 pose verification rejections**. Separately, compiling the engine to browser WebAssembly on single-precision (`f32`) grids matched native double-precision C++ across all 57 official CASF-2016 cluster representatives (`benchmarks/casf2016/results/browser_wasm_rep57_pocket_e8.tsv`: Standard Top-1 `64.9%` vs `63.2%`, identical `73.7%` Top-3 and `1.05 Å` median RMSD, affinity Pearson `R = 0.971`).
 
@@ -97,7 +97,7 @@ vinatogether/
     main.tex, numbers.tex         [SOURCE] LaTeX manuscript & measured benchmark macros
     fig_*.py, schematics/         [SCRIPTS] Figure generators & vector schematic sources (Figs 1–4)
     fig_*.{svg,pdf,png}           [OUTPUT] Publication-ready figures
-    VinaTogether_paper.pdf        [OUTPUT] Compiled 10-page manuscript PDF
+    VinaTogether_paper.pdf        [OUTPUT] Compiled 11-page manuscript PDF (7 pp main + refs, 4 pp Extended Methods)
 ```
 
 ---
@@ -139,19 +139,19 @@ Every figure, table, and Extended Methods check in the manuscript is mapped dire
 | **Table 1 & Figure 2** (285-complex pocket/blind & 6T blind grid) | [`benchmarks/casf2016/README.md`](benchmarks/casf2016/README.md), [`paper/fig_costpose.py`](paper/fig_costpose.py) | `benchmarks/casf2016/runs/cognate_*`, `runs/rep57_blind_e16_t6/`, `results/scaling_blind_e16.json` |
 | **Table 2 & Figure 3** (57 × 285 tie-averaged screening) | [`benchmarks/casf2016/scripts/eval_tieavg.py`](benchmarks/casf2016/scripts/eval_tieavg.py), [`paper/fig_screening.py`](paper/fig_screening.py) | `benchmarks/casf2016/runs/screening_pocket_e8_t1/`, `results/screening_pocket_e8_t1*` |
 | **Figure 4** (live 1→5 device 3PTB browser pooling) | [`benchmarks/browser_p2p/scripts/run_phone5.mjs`](benchmarks/browser_p2p/scripts/run_phone5.mjs), [`paper/fig_sessionmerged.py`](paper/fig_sessionmerged.py) | `benchmarks/browser_p2p/results/sweep300_20261205_*.log`, `scores300_20261205_*_5.json` |
-| **Extended Tables E1–E2** (6-core scaling & full statistics) | [`benchmarks/casf2016/scripts/eval_casf2016.py`](benchmarks/casf2016/scripts/eval_casf2016.py), [`eval_tieavg.py`](benchmarks/casf2016/scripts/eval_tieavg.py) | `benchmarks/casf2016/runs/rep57_*`, `results/scaling_*.json`, `results/SCREENING_POST_ANALYSIS.md` |
-| **Extended Methods E1–E4** (batch self-test, WebGPU/Wasm/prep parity, GCC 15/scip-qvina & 3-seed controls, 3PTB affinities) | [`engine/test_batch_wide.sh`](engine/test_batch_wide.sh), [`eval_qv21_gcc15_rep57.py`](benchmarks/casf2016/scripts/eval_qv21_gcc15_rep57.py), [`run_browser_webgpu_rep57.py`](benchmarks/casf2016/scripts/run_browser_webgpu_rep57.py), [`eval_browser_propka_rep57.py`](benchmarks/casf2016/scripts/eval_browser_propka_rep57.py), [`run_browser_wasm_rep57.mjs`](benchmarks/casf2016/scripts/run_browser_wasm_rep57.mjs), [`run_3ptb_wasm_affinities.mjs`](benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs) | `qv21_gcc15_rep57_pocket_e8.tsv`, `scip_qvina_gcc15_rep57_pocket_e8.tsv`, `multiseed_rep57_pocket_e8.tsv`, `browser_{wasm,webgpu,prep_e2e}_rep57_pocket_e8.tsv`, `browser_propka_rep57.tsv`, `scores300_3ptb_std_vs_quick_affinities.tsv` |
+| **Extended Tables E1 & E4–E5** (6-core scaling, full stats, compiler/fork & 3-seed controls) | [`benchmarks/casf2016/scripts/eval_casf2016.py`](benchmarks/casf2016/scripts/eval_casf2016.py), [`eval_tieavg.py`](benchmarks/casf2016/scripts/eval_tieavg.py), [`eval_qv21_gcc15_rep57.py`](benchmarks/casf2016/scripts/eval_qv21_gcc15_rep57.py) | `benchmarks/casf2016/runs/rep57_*`, `results/scaling_*.json`, `results/SCREENING_POST_ANALYSIS.md`, `qv21_gcc15_rep57_pocket_e8.tsv`, `scip_qvina_gcc15_rep57_pocket_e8.tsv`, `multiseed_rep57_pocket_e8.tsv` |
+| **Extended Tables E2–E3 & E6** (WebGPU/Wasm/prep parity, security spec, 5-device & 3PTB tables) | [`engine/test_batch_wide.sh`](engine/test_batch_wide.sh), [`run_browser_webgpu_rep57.py`](benchmarks/casf2016/scripts/run_browser_webgpu_rep57.py), [`eval_browser_propka_rep57.py`](benchmarks/casf2016/scripts/eval_browser_propka_rep57.py), [`run_browser_wasm_rep57.mjs`](benchmarks/casf2016/scripts/run_browser_wasm_rep57.mjs), [`run_3ptb_wasm_affinities.mjs`](benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs) | `browser_{wasm,webgpu,prep_e2e}_rep57_pocket_e8.tsv`, `browser_propka_rep57.tsv`, `scores300_20261205_*_5.json`, `scores300_3ptb_std_vs_quick_affinities.tsv` |
 
 ### Reproduce the full paper offline (under 1 minute, zero external downloads)
 
 ```bash
-# 1. Recompute exact tie-averaged Table 2, Extended Table E2, paired CIs, and SCREENING_POST_ANALYSIS.md (< 3 s):
+# 1. Recompute exact tie-averaged Table 2, Extended Table E4, paired CIs, and SCREENING_POST_ANALYSIS.md (< 3 s):
 python3 benchmarks/casf2016/scripts/eval_tieavg.py
 
 # 2. Regenerate publication Figures 1–4 directly from archived benchmark data:
 python3 paper/fig_design.py && python3 paper/fig_costpose.py && python3 paper/fig_screening.py && python3 paper/fig_sessionmerged.py
 
-# 3. Compile the exact 10-page manuscript PDF (3 passes) and mirror to web/public/:
+# 3. Compile the 11-page manuscript PDF (3 passes) and mirror to web/public/:
 (cd paper && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && cp -f main.pdf VinaTogether_paper.pdf && cp -f main.pdf ../web/public/VinaTogether_paper.pdf && rm -f main.aux main.log main.out main.pdf)
 ```
 

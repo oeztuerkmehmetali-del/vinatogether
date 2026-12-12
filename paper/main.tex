@@ -8,7 +8,7 @@
 \usepackage{tgtermes}
 \usepackage[scale=0.90]{tgheros}
 \usepackage[scale=0.88]{tgcursor}
-\usepackage{booktabs,xcolor,microtype,setspace,amsmath,titlesec}
+\usepackage{booktabs,array,xcolor,microtype,setspace,amsmath,titlesec}
 \usepackage[font={small},labelfont={bf,sf},labelsep=period]{caption}
 \usepackage{graphicx}
 \titleformat{\section}{\large\bfseries\sffamily}{\thesection}{0.6em}{}
@@ -36,7 +36,7 @@
 \maketitle
 
 \begin{abstract}
-Structure-based virtual screening prioritises small-molecule candidates before wet-lab synthesis, yet widely used docking programs run slowly on personal computers and require command-line pipelines or dedicated clusters. Here we introduce VinaTogether, an open browser platform that runs pocket detection, structure preparation, and pocket or whole-protein docking while pooling everyday devices through one shared URL without a compute server. Across 285 crystal complexes and 16{,}245 cross-docking pairs of CASF-2016, our refactored engine runs 1.7$\times$ faster than prebuilt QuickVina~2.1 (1.57$\times$ pure refactoring over upstream \texttt{scip-qvina} on GCC~15) and 1.6$\times$ faster than same-toolchain QuickVina-W on blind docking (matching single-threaded QuickVina-W bit-for-bit, and 2.3$\times$ on known pockets). With flexibility-scaled early stopping, single-core pocket screening accelerates up to 3.9$\times$ over QuickVina~2.1 with modest accuracy trade-offs (58.9\% vs 62.8\% Top-1; 62.8\% vs 64.2\% ROC-AUC). Inside the browser on a 300-molecule library, pooling five devices cuts full-budget docking 4.3$\times$ (5.6 to 1.3~min; 4.0$\times$ end-to-end) and finishes in 34~s with early stopping (9.9$\times$ post-prep; 8.2$\times$ end-to-end), closely matching both browser Standard ($\rho = 0.951$) and native QuickVina~2.1 ($\rho = 0.940$). VinaTogether thus turns everyday laboratory or classroom devices into a scalable, zero-install screening platform.
+Structure-based virtual screening prioritises small-molecule candidates before wet-lab synthesis, yet widely used docking programs run slowly on personal computers and require command-line pipelines or dedicated clusters. Here we introduce VinaTogether, an open browser platform that runs pocket detection, structure preparation, and pocket or whole-protein docking while pooling everyday devices through one shared URL without a compute server. Across 285 crystal complexes and 16{,}245 cross-docking pairs of CASF-2016, our refactored engine runs 1.7$\times$ faster than prebuilt QuickVina~2.1 (1.57$\times$ pure refactoring over upstream \texttt{scip-qvina} on GCC~15) and 1.6$\times$ faster than same-toolchain QuickVina-W on blind docking (matching single-threaded QuickVina-W bit-for-bit, and 2.3$\times$ on known pockets). With flexibility-scaled early stopping, single-core pocket screening accelerates up to 3.9$\times$ over QuickVina~2.1 with modest accuracy trade-offs (58.9\% vs 62.8\% Top-1; 62.8\% vs 64.2\% ROC-AUC). Inside the browser on a 300-molecule library, pooling five devices cuts full-budget docking 4.3$\times$ (5.6 to 1.3~min; 4.0$\times$ end-to-end) and finishes in 34~s with early stopping (9.9$\times$ post-prep; 8.4$\times$ end-to-end), closely matching both browser Standard ($\rho = 0.951$) and native QuickVina~2.1 ($\rho = 0.940$). VinaTogether thus turns everyday laboratory or classroom devices into a scalable, zero-install screening platform.
 \end{abstract}
 
 
@@ -103,7 +103,7 @@ QuickVina-W (lit.)~\cite{hassan2017,lacour2026,che2025} & 35.5\%$^{*}$ / --- & 3
 }
 \end{table*}
 
-Refactoring memory, grid, and line-search routines accelerated full-budget docking roughly 1.7$\times$ over prebuilt QuickVina~2.1 and 1.60$\times$ over same-toolchain GCC~15 QuickVina-W on its intended whole-protein blind task (Table~\ref{tab:phase1}; Extended Methods~\ref{sec:casf_proto}). Controlling for both compiler and fork lineage on the 57 cluster representatives (identical GCC~15 \texttt{-O3 -flto}) confirmed that compiler/LTO accounts for 1.08$\times$ over prebuilt QuickVina~2.1, the upstream \texttt{scip-qvina} base adds no speed-up (0.98$\times$), and pure C++ refactoring delivers 1.57$\times$ (1.56$\times$ median; Extended Methods~\ref{sec:casf_proto}). On known pockets, VinaTogether Standard cut mean time from 14.29~s to 8.55~s (1.67$\times$) within Monte Carlo seed variance (61.1\% vs 62.8\% Top-1 on seed~1; 63.2\% vs 62.6\% across three seeds with identical 84.2\% unanimous per-complex agreement). On whole-protein blind searches, single-threaded Wide reproduced QuickVina-W bit-for-bit across all seeds, lifting blind Top-1 recovery by 5.9~points over QuickVina~2.1 (29.1\% vs 23.2\%) while cutting QuickVina-W runtime from 27.79~s to 17.32~s (1.60$\times$ mean, 1.62$\times$ median; and 2.26$\times$ mean / 1.79$\times$ median on off-label known pockets where QuickVina-W runs 1.77$\times$ slower than QuickVina~2.1; Table~\ref{tab:phase1}).
+Refactoring memory, grid, and line-search routines accelerated full-budget docking roughly 1.7$\times$ over prebuilt QuickVina~2.1 and 1.60$\times$ over same-toolchain GCC~15 QuickVina-W on its intended whole-protein blind task (Table~\ref{tab:phase1}; Extended Methods~\ref{sec:casf_proto}). Controlling for both compiler and fork lineage on the 57 cluster representatives (identical GCC~15 \texttt{-O3 -flto}) confirmed that compiler/LTO accounts for 1.08$\times$ over prebuilt QuickVina~2.1, the upstream \texttt{scip-qvina} base adds no speed-up (0.98$\times$), and pure C++ refactoring delivers 1.57$\times$ (1.56$\times$ median; Extended Table~\ref{tab:controls}). On known pockets, VinaTogether Standard cut mean time from 14.29~s to 8.55~s (1.67$\times$) within Monte Carlo seed variance (61.1\% vs 62.8\% Top-1 on seed~1; 63.2\% vs 62.6\% across three seeds with identical 84.2\% unanimous per-complex agreement). On whole-protein blind searches, single-threaded Wide reproduced QuickVina-W bit-for-bit across all seeds, lifting blind Top-1 recovery by 5.9~points over QuickVina~2.1 (29.1\% vs 23.2\%) while cutting QuickVina-W runtime from 27.79~s to 17.32~s (1.60$\times$ mean, 1.62$\times$ median; and 2.26$\times$ mean / 1.79$\times$ median on off-label known pockets where QuickVina-W runs 1.77$\times$ slower than QuickVina~2.1; Table~\ref{tab:phase1}).
 
 Placing our local baselines alongside published \emph{de novo} CASF-2016 studies also explains why absolute redocking percentages differ across the literature (Table~\ref{tab:phase1}). Vina-family search randomises ligand position, orientation, and rotatable torsions while holding covalent bond lengths, bond angles, and non-aromatic ring puckers rigid. Converting CASF-2016's curated 3D ligand structures directly (61.1--62.8\% pocket Top-1) therefore avoids the ring-pucker and protonation mismatches introduced when rebuilding single 3D conformers from 1D SMILES with Gypsum-DL (35.5--47.3\%~\cite{lacour2026}) or 10-conformer ETKDG ensembles with RDKit (51.2--52.3\%~\cite{cai2024}). Conversely, stripping multimeric receptors to single monomer chains at higher exhaustiveness raises blind Top-1 recovery (34--47\%~\cite{che2025}) relative to searching intact biological assemblies at exhaustiveness 16 (23.2--29.1\%). Engine refactoring alone therefore delivers 1.6--2.3$\times$ faster full-budget docking on the same toolchain (and 1.7$\times$ over prebuilt QuickVina~2.1) without altering the search budget; pushing per-device throughput further requires halting unproductive trajectories before they exhaust their full step count.
 
@@ -167,7 +167,7 @@ Early stopping separated the two Quick presets along the same speed--accuracy cu
 
 \subsection{Browser validation and five-device pooling}
 
-Running the workflow in web browsers requires validating single-precision WebAssembly, lock-step WebGPU search, and in-browser preparation on the 57 CASF-2016 cluster reps (single-seed differences sit within $\pm 2.7\text{--}5.6$~pp seed noise; Extended Methods~E2). WebAssembly matched native C++ across Standard (64.9\% vs 63.2\% Top-1, $R=0.971$), Wide-Quick, and Quick modes. Using its lock-step GPU schedule (512 chains/exhaustiveness) with Wasm fallback on GPU-capped peptides, WebGPU reached 70.2\% vs 63.2\% Top-1 across all 57/57 complexes in Standard ($R=0.973$; 74.0\% on 50 GPU-completed) and 64.9\% vs 50.9\% in Quick (66.1\% on 56 GPU-completed). Browser $\text{p}K_a$ prediction matched PROPKA~3.5.1 across 7{,}306 ionizable residues ($\text{MAE}=0.47$, $R=0.976$, 98.6\% $\text{pH}~7.4$ agreement), and end-to-end browser preparation plus docking recovered 68.4\% Top-1 from 3D ligands (57/57 clean, 1.9~s prep) and 36.5\% of embedded ligands from 1D SMILES, matching published single-conformer baselines.
+Running the workflow in web browsers requires validating single-precision WebAssembly, lock-step WebGPU search, and in-browser preparation on the 57 CASF-2016 cluster reps (single-seed differences sit within $\pm 2.7\text{--}5.6$~pp seed noise; Extended Table~\ref{tab:browser_val}). WebAssembly matched native C++ across Standard (64.9\% vs 63.2\% Top-1, $R=0.971$), Wide-Quick, and Quick modes. Using its lock-step GPU schedule (512 chains/exhaustiveness) with Wasm fallback on GPU-capped peptides, WebGPU reached 70.2\% vs 63.2\% Top-1 across all 57/57 complexes in Standard ($R=0.973$; 74.0\% on 50 GPU-completed) and 64.9\% vs 50.9\% in Quick (66.1\% on 56 GPU-completed). Browser $\text{p}K_a$ prediction matched PROPKA~3.5.1 across 7{,}306 ionizable residues ($\text{MAE}=0.47$, $R=0.976$, 98.6\% $\text{pH}~7.4$ agreement), and end-to-end browser preparation plus docking recovered 68.4\% Top-1 from 3D ligands (57/57 clean, 1.9~s prep) and 36.5\% of embedded ligands from 1D SMILES, matching published single-conformer baselines.
 
 With browser parity established, we tested how peer-to-peer pooling scales across everyday heterogeneous devices. Using the live web app, we prepared 300 ChEMBL and ZINC molecules in the browser and docked them into trypsin (PDB~3PTB) while adding five machines sequentially from a laptop and desktop to a workstation, cloud VM, and smartphone (Figure~\ref{fig:sessionresults}).
 
@@ -178,7 +178,7 @@ With browser parity established, we tested how peer-to-peer pooling scales acros
 \label{fig:sessionresults}
 \end{figure*}
 
-Adding four peers cut post-preparation Standard docking 4.3$\times$, from 5.6 to 1.3~min (344 to 86~s, 4.0$\times$ end-to-end with 7--8~s prep), and Quick 2.9$\times$, from 100 to 34~s (108 to 42~s, 2.6$\times$ end-to-end), combining 3.4$\times$ early stopping with 2.9$\times$ pooling for 9.9$\times$ post-prep (8.2$\times$ end-to-end) over one laptop in single-trial ($n=1$) runs (Figure~\ref{fig:sessionresults}B; Extended Methods~E4). Pulling one ligand at a time let faster peers handle most compounds while the smartphone (19/15) and throttled desktop (5/4) contributed without stragglers (Figure~\ref{fig:sessionresults}A). Because this 300-compound set lacks trypsin activity labels, it tests cross-hardware ranking agreement: all 300 remote poses passed local Vina rescoring (zero rejections), five-device Quick matched Standard ($\rho = 0.951$, identical top-five led by \texttt{CHEMBL354419}), and both five-device runs tracked native QuickVina~2.1 closely ($\rho = 0.940$ Standard, 4/5 top-five, 9/10 top-ten; $\rho = 0.925$ Quick, 4/5, 8/10; Extended Methods~E4).
+Adding four peers cut post-preparation Standard docking 4.3$\times$, from 5.6 to 1.3~min (345 to 86~s, 4.0$\times$ end-to-end with 7--9~s prep), and Quick 2.9$\times$, from 100 to 34~s (107 to 41~s, 2.6$\times$ end-to-end), combining 3.4$\times$ early stopping with 2.9$\times$ pooling for 9.9$\times$ post-prep (8.4$\times$ end-to-end) over one laptop in single-trial ($n=1$) runs (Figure~\ref{fig:sessionresults}B and Extended Table~\ref{tab:p2p_devices}). Pulling one ligand at a time let faster peers handle most compounds while the smartphone (19/15) and throttled desktop (5/4) contributed without stragglers (Figure~\ref{fig:sessionresults}A). Because this 300-compound set lacks trypsin activity labels, it tests cross-hardware ranking agreement: all 300 remote poses passed local Vina rescoring (zero rejections), five-device Quick matched Standard ($\rho = 0.951$, identical top-five led by \texttt{CHEMBL354419}), and both five-device runs tracked native QuickVina~2.1 closely ($\rho = 0.940$ Standard, 4/5 top-five, 9/10 top-ten; $\rho = 0.925$ Quick, 4/5, 8/10; Extended Table~\ref{tab:p2p_devices}).
 
 
 \section{Discussion}
@@ -319,19 +319,75 @@ Blind (16) & QuickVina~2.1          & 57 & 39.07~s & 9.39~s & 3.02~s & 4.16$\tim
 
 \section{Browser architecture, preparation, and zero-trust security}
 
-The web client runs across four automatically selected backends: WebGPU compute shaders, WebGL2 transform-feedback shaders, multi-threaded SIMD128 WebAssembly~\cite{haas2017} (\texttt{wd-mt.wasm} under \texttt{COOP/COEP}), and single-threaded WebAssembly (\texttt{wd-st.wasm}) fallback. To fit browser memory limits ($\le 220$~MB), backends evaluate \texttt{f32} grids at 0.375~\AA{} spacing up to $65^3~\text{\AA}^3$ ($\le 0.65$~\AA{} on larger blind boxes) and finish with exact direct-sum receptor rescoring. Non-\texttt{Wide} pockets pair GPU and Wasm workers, whereas \texttt{Wide} runs one Wasm thread per ligand across parallel workers (memory-capped on blind boxes). Across the 57 CASF-2016 cluster reps, \texttt{wd-st.wasm} (\texttt{f32} grids) matched native \texttt{f64} C++ (Standard 64.9\% vs 63.2\% Top-1, 73.7\% Top-3, 1.05~\AA{} median RMSD, $R=0.971$, $\text{MAE}=0.27$~kcal/mol; Wide-Quick 63.2\% vs 61.4\%, $R=0.952$; Quick 59.6\% vs 50.9\%, $R=0.936$). On the same 57 reps in Chrome (Radeon~890M), WebGPU's distinct lock-step GPU search schedule (512 chains/exhaustiveness) with automatic Wasm fallback achieved 70.2\% vs 63.2\% Top-1 across all 57/57 complexes in Standard (75.4\% vs 73.7\% Top-3, 1.02 vs 1.05~\AA{}, $R=0.973$, $\text{MAE}=0.24$~kcal/mol; 50/57 direct GPU: 74.0\% vs 66.0\%, 0.87 vs 0.91~\AA{}, 1 ligand $>32$ torsions and 6 peptides hitting Linux Vulkan timeouts) and 64.9\% vs 50.9\% across 57/57 in Quick (56/57 direct GPU: 66.1\% vs 51.8\% CPU Quick, 75.0\% vs 62.5\% Top-3, 1.14 vs 1.65~\AA{}, 6.78~s GPU wall); note single-seed 57-complex variations lie within Monte Carlo seed noise (Extended Methods~\ref{sec:casf_proto}). Against PROPKA~3.5.1 across 7{,}306 ionizable residues in the 57 proteins, \texttt{propka.ts} achieved $\text{MAE}=0.47$~$\text{p}K_a$ ($\text{RMSE}=0.92$, $R=0.976$, 98.6\% $\text{pH}~7.4$ state agreement: 96.5\% Cys to 100\% Tyr/Arg). Full in-browser prep (\texttt{propka.ts}, \texttt{reduce.wasm}, \texttt{obabel.wasm}) plus \texttt{wd-st.wasm} achieved 57/57 clean runs and 68.4\% Top-1 (71.9\% Top-3, 0.84~\AA{}, $R=0.920$, 1.91~s prep) from 3D \texttt{.mol2}, and 52/57 embeddings (5 bridged polycycles rejected fail-closed on zero-coordinate output) with 36.5\% Top-1 of embedded ligands (33.3\% overall, 49.1\% Top-3, 3.32~\AA{}) from 1D SMILES, matching published single-conformer SMILES QuickVina~2~\cite{lacour2026}. Unlike Webina~1.0.2~\cite{kochnev2020} (single-ligand CPU Wasm Vina~1.1.2 without prep, GPU, or pooling), VinaTogether integrates all three. 260 automated Vitest unit, physics, crypto, and Wasm tests validate the platform; Safari/iOS WebKit steps down from 4~GB.
+The web client selects automatically among four local backends: WebGPU compute shaders, WebGL2 transform-feedback shaders, multi-threaded SIMD128 WebAssembly~\cite{haas2017} (\texttt{wd-mt.wasm} under \texttt{COOP/COEP}), and single-threaded WebAssembly (\texttt{wd-st.wasm}) fallback. To stay within browser memory limits ($\le 220$~MB), backends evaluate \texttt{f32} grids (0.375~\AA{} up to $65^3~\text{\AA}^3$, $\le 0.65$~\AA{} on larger blind boxes) followed by exact direct-sum receptor rescoring. Non-\texttt{Wide} pockets combine GPU and Wasm workers, whereas \texttt{Wide} schedules one Wasm thread per ligand across parallel workers. Unlike Webina~1.0.2~\cite{kochnev2020} (single-ligand CPU-only WebAssembly Vina~1.1.2 without structure preparation, GPU shaders, or peer pooling), VinaTogether integrates all three inside one tab; 260 automated Vitest unit, physics, cryptographic, and Wasm tests validate the platform (Safari/iOS WebKit steps memory pools down from 4~GB).
+
+Extended Table~\ref{tab:browser_val} summarises our 57-complex browser validation across three layers: single-precision Wasm parity, lock-step WebGPU search with automatic Wasm fallback on GPU-capped peptides, and full in-browser structure preparation compared against desktop Open Babel/Meeko and official PROPKA~3.5.1. Single-seed 57-complex differences lie within the $\pm 2.7\text{--}5.6$~pp Monte Carlo seed variance quantified in Extended Table~\ref{tab:controls}.
+
+\begin{table*}[!t]
+\centering
+\caption{Browser docking backend and in-browser structure-preparation validation across the 57 CASF-2016 cluster representatives (pocket exhaustiveness 8, seed \texttt{20260101}) and 7{,}306 paired ionizable receptor residues at $\text{pH}~7.4$. WebGPU uses a distinct lock-step GPU search schedule (512 parallel chains per exhaustiveness unit); values in parentheses report the GPU-only subset before automatic Wasm fallback (1 ligand $>32$ torsions; 6 large peptides hitting Linux Vulkan timeouts in Standard). For 1D SMILES, 5 complex bridged polycycles were caught fail-closed on zero-coordinate \texttt{obabel {-}{-}gen3d} output (parentheses show $N=57$ overall rates; cf.\ 35.8\% Top-1 published for single-conformer QuickVina~2~\cite{lacour2026}).}
+\label{tab:browser_val}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\multicolumn{7}{@{}l}{\textbf{A. Docking backend and end-to-end browser preparation redocking ($N=57$ cluster reps)}} \\
+\midrule
+\textbf{Pipeline / Backend} & \textbf{Completed} & \textbf{Top-1 ($\le 2$~\AA)} & \textbf{Top-3 ($\le 2$~\AA)} & \textbf{Med.\ RMSD} & \textbf{Affinity $R$ (MAE)} & \textbf{Reference / Protocol} \\
+\midrule
+Native C++ Standard (\texttt{f64})      & 57/57 & 63.2\% & 73.7\% & 1.05~\AA & ref. & Desktop Open Babel + Meeko \\
+Browser Wasm Standard (\texttt{f32})    & 57/57 & 64.9\% & 73.7\% & 1.05~\AA & 0.971 (0.27) & Desktop PDBQTs (\texttt{wd-st.wasm}) \\
+Browser Wasm Wide-Quick (\texttt{f32})  & 57/57 & 63.2\% & 75.4\% & 1.15~\AA & 0.952 (0.30) & vs 61.4\% native Top-1 \\
+Browser Wasm Quick (\texttt{f32})       & 57/57 & 59.6\% & 68.4\% & 1.16~\AA & 0.936 (0.40) & vs 50.9\% native Top-1 \\
+\addlinespace[2pt]
+WebGPU Standard + Wasm fallback         & 57/57 (50 GPU) & 70.2\% (74.0\%) & 75.4\% (80.0\%) & 1.02~\AA{} (0.87) & 0.973 (0.24) & Radeon~890M; 512 chains/exh \\
+WebGPU Quick + Wasm fallback            & 57/57 (56 GPU) & 64.9\% (66.1\%) & 73.7\% (75.0\%) & 1.22~\AA{} (1.14) & 0.888 (0.56) & vs 50.9\% CPU Quick (6.78~s GPU) \\
+\addlinespace[2pt]
+In-browser prep (3D \texttt{.mol2}) $\to$ Wasm & 57/57 & 68.4\% & 71.9\% & 0.84~\AA & 0.920 (0.51) & \texttt{propka.ts}+\texttt{reduce}+\texttt{obabel} (1.91~s) \\
+In-browser prep (1D SMILES) $\to$ Wasm  & 52/57 & 36.5\% (33.3\%) & 53.8\% (49.1\%) & 3.32~\AA & 0.850 (0.70) & 5 polycycles fail-closed (1.54~s) \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{B. In-browser \texttt{propka.ts} vs official PROPKA~3.5.1 across 57 crystal receptors (7{,}306 paired residues, $\text{pH}~7.4$)}} \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Overall ($N=7{,}306$):} MAE 0.47~$\text{p}K_a$, RMSE 0.92~$\text{p}K_a$, Pearson $R=0.976$, \textbf{98.6\%} exact $\text{pH}~7.4$ protonation-state agreement.} \\
+\multicolumn{7}{@{}l}{\textbf{Per residue:} ASP 97.7\% ($n\!=\!1{,}414$) $\cdot$ GLU 97.7\% ($1{,}529$) $\cdot$ HIS 96.8\% ($646$) $\cdot$ CYS 96.5\% ($202$) $\cdot$ TYR 100\% ($985$) $\cdot$ LYS 99.3\% ($1{,}257$) $\cdot$ ARG 100\% ($1{,}273$)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
 
 \paragraph{In-browser preparation and post-docking re-ranking.}
-Three 1~GB-capped WebAssembly modules and a TypeScript $\text{p}K_a$ estimator prepare structures in Web Workers:
+Three 1~GB-capped WebAssembly modules and a pure-TypeScript $\text{p}K_a$ estimator prepare structures inside Web Workers:
 \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
-  \item \emph{Receptor protonation:} a PROPKA~3-inspired $\text{p}K_a$ estimator~\cite{olsson2011,sondergaard2011} predicts $\text{p}K_a$ shifts from desolvation, H-bonding, Coulombic coupling, and metal coordination, while \texttt{reduce.wasm}~\cite{word1999} (60 ion, cofactor, and PTM entries) optimises hydrogens and Asn/Gln/His flips.
+  \item \emph{Receptor protonation:} a PROPKA~3-inspired $\text{p}K_a$ estimator~\cite{olsson2011,sondergaard2011} models desolvation, H-bonding, Coulombic coupling, and metal shifts, while \texttt{reduce.wasm}~\cite{word1999} (60 ion, cofactor, and PTM entries) places hydrogens and Asn/Gln/His flips.
   \item \emph{Binding-site detection:} \texttt{fpocket.wasm}~\cite{leguilloux2009} ranks receptor cavities alongside whole-protein blind boxes.
-  \item \emph{Ligand 3D embedding and typing:} \texttt{obabel.wasm}~\cite{oboyle2011} embeds SMILES/2D inputs in 3D and assigns $\text{p}K_a$ states informed by Dimorphite-DL~\cite{ropp2019}, keeping cyclic/macrocyclic rings rigid and sulfonamide (\texttt{-SO2-}) torsions rotatable.
-  \item \emph{Size-correction ranking:} finished tables and CSV exports switch view-only between raw affinity (\texttt{N0}) and seven size normalisations (\texttt{N1} LE $\Delta G/N_{\text{HA}}$~\cite{pan2003,hopkins2004}, \texttt{N2} SILE $\Delta G/N_{\text{HA}}^{0.3}$~\cite{nissink2009}, \texttt{N3}/\texttt{N4} $\Delta G/N_{\text{HA}}^{1/2,\,1/3}$~\cite{jacobsson2006}, \texttt{N5} fit quality~\cite{reynolds2007,reynolds2008}, \texttt{N6} carbon efficiency $\Delta G/N_{\text{C}}$~\cite{garciasosa2010}, and \texttt{N7} heavy-atom regression residuals following~\cite{carta2007}) without altering affinities or poses.
+  \item \emph{Ligand 3D embedding and typing:} \texttt{obabel.wasm}~\cite{oboyle2011} embeds SMILES/2D inputs and assigns $\text{p}K_a$ states informed by Dimorphite-DL~\cite{ropp2019}, keeping cyclic/macrocyclic rings rigid and sulfonamide (\texttt{-SO2-}) torsions rotatable.
+  \item \emph{Size-correction ranking:} finished tables and CSV exports switch view-only between raw affinity (\texttt{N0}) and seven size normalisations (\texttt{N1} LE $\Delta G/N_{\text{HA}}$~\cite{pan2003,hopkins2004}, \texttt{N2} SILE $\Delta G/N_{\text{HA}}^{0.3}$~\cite{nissink2009}, \texttt{N3}/\texttt{N4} $\Delta G/N_{\text{HA}}^{1/2,\,1/3}$~\cite{jacobsson2006}, \texttt{N5} fit quality~\cite{reynolds2007,reynolds2008}, \texttt{N6} carbon efficiency $\Delta G/N_{\text{C}}$~\cite{garciasosa2010}, and \texttt{N7} heavy-atom regression residuals~\cite{carta2007}) without altering affinities or poses.
 \end{itemize}
 
-\paragraph{Cryptographic room integrity and zero-trust pose verification.}
-Shared sessions open WebRTC channels only after explicit join consent (disclosing IP and molecule exchange with link holders), with zero prior network or \texttt{IndexedDB} activity. Peers discover each other via an origin-restricted, zero-retention relay verifying ephemeral BIP-340 \texttt{secp256k1} Schnorr signatures in RAM. Invite links carry a 128-bit room secret and SHA-256 input digest in the URL fragment (\texttt{\#join=...}, never sent over HTTP); joiners verify bundle size ($<32$~MB), SHA-256 digest, absence of pre-computed poses, and bounds (exhaustiveness $1\text{--}128$, modes $1\text{--}20$, box $\le 60$~\AA{} pocket or $\le 100$~\AA{} Wide). Results carry ephemeral WebCrypto ECDSA P-256 signatures bound to authenticated channels and key fingerprints (up to 256 authors, reserved direct-peer slots, $2.0$~kcal/mol tier tie-breaking). Local 3D Vina rescoring ($<0.3$~ms; $<0.4$~ms with ECDSA) fails closed on parse errors, verifying atom counts, X-Score types, grid bounds ($\pm 0.25$~\AA{}), 1--2 bonds ($\pm 0.25$~\AA{}), 1--3 angles ($\pm 0.375$~\AA{}), rigid segments ($\pm 0.15$~\AA{}), chiral volumes, inter-mode RMSD ($\ge 0.5$~\AA{}), monotonic non-clashing affinities, and claimed scores ($\pm 0.50$~kcal/mol) before storing the locally rescored energy. Because lightweight rescoring checks physical validity rather than remote search effort, an adversarial link holder could still return valid under-searched poses to occupy slots; invite links are therefore intended for invited collaborators.
+\paragraph{Zero-trust pose verification and network security.}
+Shared sessions open WebRTC channels only after explicit join consent (with zero prior network or \texttt{IndexedDB} activity) and verify every remote pose locally via 3D Vina rescoring ($<0.3$~ms; $<0.4$~ms with ECDSA) before accepting it. Key cryptographic, physical, rate-limiting, and transport controls are summarised in Extended Table~\ref{tab:security_spec}. Because lightweight rescoring verifies physical validity rather than remote search effort, an adversarial link holder could return valid under-searched poses to occupy slots; invite links therefore target invited collaborators.
+
+\begin{table}[!t]
+\centering
+\caption{Zero-trust room integrity, physical pose verification, and browser sandboxing specifications.}
+\label{tab:security_spec}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lp{5.8cm}@{}}
+\toprule
+\textbf{Security Layer} & \textbf{Enforced Bound / Mechanism} \\
+\midrule
+Signaling \& invite link & \raggedright\arraybackslash Zero-retention RAM relay (ephemeral BIP-340 Schnorr); 128-bit secret + SHA-256 input digest in URL fragment (\texttt{\#join=...}, never sent over HTTP). \\
+Join validation & \raggedright\arraybackslash Bundle $<32$~MB, exact SHA-256 match, zero pre-computed poses, exh $1\text{--}128$, modes $1\text{--}20$, box $\le 60$~\AA{} (pocket) or $\le 100$~\AA{} (Wide). \\
+Peer authenticity & \raggedright\arraybackslash Ephemeral WebCrypto ECDSA P-256 per channel ($\le 256$ authors, reserved direct-peer slots, $2.0$~kcal/mol tier tie-breaking). \\
+Physical pose rescoring & \raggedright\arraybackslash Fail-closed local 3D Vina rescore ($<0.3$~ms): atom counts, X-Score types, box ($\pm 0.25$~\AA{}), 1--2 bonds ($\pm 0.25$~\AA{}), 1--3 angles ($\pm 0.375$~\AA{}), rigid segments ($\pm 0.15$~\AA{}), chirality, inter-mode RMSD ($\ge 0.5$~\AA{}), monotonic non-clashing energies, claimed score ($\pm 0.50$~kcal/mol). \\
+Rate limits \& TURN & \raggedright\arraybackslash Pre-parse caps (256~KB control, 2~MB results), bounded join windows, per-peer \texttt{want}/\texttt{have} limiters, 60~s worker watchdogs, zero-log TLS-443 TURN (15-min HMAC). \\
+HTTP isolation headers & \raggedright\arraybackslash HTTP/2 + TLS~1.2/1.3 + HSTS, \texttt{COOP/COEP/CORP}, \texttt{Origin-Agent-Cluster:\ ?1}, \texttt{X-Frame-Options:\ DENY}, default-deny CSP (\texttt{script-src 'self' 'wasm-unsafe-eval'}). \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
 \begin{table*}[!t]
 \centering
@@ -360,22 +416,86 @@ AutoDock Vina (lit.)$^{\S}$~\cite{su2019,che2025} & 0.604 & $+0.528$ & --- & 55-
 }
 \end{table*}
 
-\paragraph{Network rate limiting and browser sandboxing.}
-Pre-allocation WebRTC caps (256~KB control, 2~MB results), bounded join windows, and per-peer \texttt{want}/\texttt{have} rate limiters drop flooded frames before JSON parsing; stack-checked Wasm builds and 60~s watchdogs isolate hung modules; and strict NATs traverse firewalls via a zero-retention TLS-443 TURN relay (15-minute HMAC credentials). Static assets ship over HTTP/2 + TLS~1.2/1.3 with HSTS, cross-origin isolation (\texttt{COOP:\ same-origin}, \texttt{COEP:\ require-corp}, \texttt{CORP:\ same-origin}, \texttt{Origin-Agent-Cluster:\ ?1}), \texttt{Referrer-Policy:\ no-referrer}, \texttt{X-Frame-Options:\ DENY}, and default-deny CSP (\texttt{default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'}).
 
 \section{CASF-2016 benchmark protocol and extended statistics}
 \label{sec:casf_proto}
 
-All 285 CASF-2016 receptors~\cite{su2019} were prepared with Open Babel~3.1.0 (polar H retained) and ligands converted from curated 3D \texttt{.mol2} files with RDKit~2026.03.3~\cite{rdkit} and Meeko~0.8.0~\cite{meeko} (\texttt{rigid\_macrocycles=True}); every engine received identical PDBQTs while randomising translation, orientation, and torsions. QuickVina~2.1 used the upstream release binary (MD5 \texttt{f70169f5}), whereas QuickVina-W (\texttt{9f649cea}) was built from upstream source on GCC~15. Building upstream \texttt{QVina\_2.1} (\texttt{8b3af21c}) and \texttt{scip-qvina} \texttt{a75c260} (\texttt{8cfdecaa}) on GCC~15 (\texttt{-O3 -flto}, 57 reps, 6 P-cores) separated 1.08$\times$ compiler/LTO (17.87 to 16.55~s), 0.98$\times$ \texttt{scip-qvina} base (16.96~s), and 1.57$\times$ pure C++ refactoring (16.96 to 10.83~s; 1.56$\times$ median; 1.65$\times$ combined). Boxes padded ligand bbox $+8.0$~\AA{} (min 22.5~\AA{}) for pockets and receptor bbox $+6.0$~\AA{} for blind runs; external baselines cite~\cite{su2019,cai2024,lacour2026,che2025,koes2013}.
+All 285 CASF-2016 receptors~\cite{su2019} were prepared with Open Babel~3.1.0 (polar H retained) and ligands converted from curated 3D \texttt{.mol2} files with RDKit~2026.03.3~\cite{rdkit} and Meeko~0.8.0~\cite{meeko} (\texttt{rigid\_macrocycles=True}); every engine received identical PDBQTs while randomising translation, orientation, and torsions. Pocket boxes padded each ligand heavy-atom bbox by $+8.0$~\AA{}/side (min 22.5~\AA{}); blind boxes padded the intact receptor bbox by $+6.0$~\AA{}/side. External baselines cite~\cite{su2019,cai2024,lacour2026,che2025,koes2013} (static decoy rescoring excluded).
 
-All six engines ran interleaved per complex (seed \texttt{20260101}) on one Intel Core i7-14700K host (CPUs 0--3 reserved, \texttt{nice 19}, \texttt{ionice -c 3}): 6 P-cores without SMT for pocket ($N=285$, exh~8), blind ($N=285$, exh~16), and 6-core scaling ($N=57$, Table~\ref{tab:scaling}), and 12 workers sharing those 6 P-cores (SMT-contended absolute times; only ratios comparable to Table~\ref{tab:phase1}) for $57\times 285$ screening ($16{,}245$ pairs/engine, $97{,}470$ runs; 336 native pairs in \texttt{TargetInfo.dat}: 57 self, 279 cross-target). Intervals used 95\% Wilson bounds ($n=115,125,45$), exact McNemar tests, and 5{,}000-resample 57-cluster bootstrap CIs (exact tie-averaging via \texttt{eval\_tieavg.py}).
+All six engines ran interleaved per complex (seed \texttt{20260101}) on one Intel Core i7-14700K host (CPUs 0--3 reserved, \texttt{nice 19}, \texttt{ionice -c 3}): 6 P-cores without SMT for pocket ($N=285$, exh~8), blind ($N=285$, exh~16), and 6-core scaling ($N=57$, Extended Table~\ref{tab:scaling}), and 12 workers sharing those 6 P-cores (SMT-contended absolute times; only head-to-head ratios are comparable to Table~\ref{tab:phase1}) for $57\times 285$ screening ($16{,}245$ pairs/engine, $97{,}470$ runs; 336 native pairs in \texttt{TargetInfo.dat}: 57 self, 279 cross-target). Intervals used 95\% Wilson bounds ($n=115,125,45$), exact McNemar tests, and 5{,}000-resample 57-cluster bootstrap CIs with exact tie-averaging via \texttt{eval\_tieavg.py} (Extended Table~\ref{tab:ext_stats}).
 
-Pocket Top-1 differences vs QuickVina~2.1 ($N=285$) were $-3.9$~pp ($[-7.7,-0.4]$, McNemar $p=0.035$, 4-arm Holm--Bonferroni $p_{\text{Holm}}=0.104$) for Wide-Quick and $-7.4$~pp ($[-10.9,-4.2]$, $p=4.9\times 10^{-5}$, $p_{\text{Holm}}=2.0\times 10^{-4}$) for Quick (Standard/Wide $p_{\text{Holm}}=0.60$); on rotatable bonds, Wide-Quick scored 59.2\% vs 66.4\% (5--9, $n=125$) and 15/45 vs 10/45 over Quick (10+, $n=45$, $p=0.18$). Across three seeds (\texttt{20260101}--\texttt{20260103}, 57 reps, 1{,}026 runs), pocket Top-1 across seeds was $62.6\pm 5.6\%$ (QV2.1, 84.2\% unanimous per-complex Top-1), $60.2\pm 2.7\%$ (QVW and bit-identical Wide, 78.9\% unanimous), $63.2\%$ (Standard: 36/57 on each seed with 84.2\% unanimous per-complex agreement, matching QV2.1 stochastic variance), $60.2\pm 5.4\%$ (Wide-Quick), and $54.4\pm 3.5\%$ (Quick). Single-thread cognate affinities matched identically across standalone and screening tracks; in 6-thread blind tests (Table~\ref{tab:scaling}), independent modes matched 1-thread poses whereas shared octrees retained QuickVina-W's Top-1 drop ($-12.3\%$ vs $-14.0\%$) with zero crashes, avoided via 1 thread/ligand in CLI \texttt{{-}{-}batch {-}{-}wide} and browser \texttt{Wide}.
+On pocket Top-1 redocking ($N=285$), paired differences vs QuickVina~2.1 were $-3.9$~pp ($[-7.7,-0.4]$, exact McNemar $p=0.035$, 4-arm Holm--Bonferroni $p_{\text{Holm}}=0.104$) for Wide-Quick and $-7.4$~pp ($[-10.9,-4.2]$, $p=4.9\times 10^{-5}$, $p_{\text{Holm}}=2.0\times 10^{-4}$) for Quick (Standard and Wide $p_{\text{Holm}}=0.60$). Across rotatable-bond strata, Wide-Quick scored 59.2\% vs 66.4\% on 5--9 bonds ($n=125$) and 15/45 vs 10/45 over Quick on 10+ bonds ($n=45$, $p=0.18$). Extended Table~\ref{tab:controls} isolates compiler/LTO and upstream fork contributions from pure C++ refactoring and quantifies three-seed stochastic variance across all six engines. Single-thread cognate affinities matched identically across standalone and screening tracks; in 6-thread blind tests (Extended Table~\ref{tab:scaling}), independent modes matched 1-thread poses whereas shared octrees retained QuickVina-W's Top-1 drop ($-12.3\%$ vs $-14.0\%$) with zero crashes, avoided via 1 thread/ligand in CLI \texttt{{-}{-}batch {-}{-}wide} and browser \texttt{Wide}.
+
+\begin{table*}[!t]
+\centering
+\caption{Compiler-generation, upstream fork-lineage, and three-seed stochastic variance controls across the 57 CASF-2016 cluster representatives (pocket exhaustiveness 8, 1 thread). Panel~A ran interleaved on the 6 dedicated P-cores of \texttt{DESKTOP-5NF2QKO} (seed \texttt{20260101}); Panel~B spans seeds \texttt{20260101}--\texttt{20260103} (1{,}026 dockings) and reports both aggregate SD and per-complex unanimous/pairwise Top-1 concordance.}
+\label{tab:controls}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\multicolumn{5}{@{}l}{\textbf{A. Speed-up decomposition: compiler/LTO vs upstream fork vs pure C++ refactoring ($N=57$, 6 P-cores)}} \\
+\midrule
+\textbf{Binary / Build (MD5)} & \textbf{Toolchain} & \textbf{Mean / Median Wall} & \textbf{vs Prebuilt QV2.1} & \textbf{Isolated Factor} \\
+\midrule
+QuickVina~2.1 prebuilt (\texttt{f70169f5})     & Official release      & 17.87~s / 16.03~s & 1.00$\times$ & Reference \\
+QuickVina~2.1 source (\texttt{8b3af21c})       & GCC~15 \texttt{-O3 -flto} & 16.55~s / 14.91~s & 1.08$\times$ & 1.08$\times$ compiler + LTO (1.09$\times$ median) \\
+\texttt{scip-qvina} \texttt{a75c260} (\texttt{8cfdecaa}) & GCC~15 \texttt{-O3 -flto} & 16.96~s / 15.04~s & 1.05$\times$ & 0.98$\times$ upstream fork (no shortcut) \\
+VinaTogether Standard (\texttt{668aada4})      & GCC~15 \texttt{-O3 -flto} & \textbf{10.83~s / 8.76~s} & \textbf{1.65$\times$} & \textbf{1.57$\times$ pure refactoring} (1.56$\times$ median) \\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{B. Three-seed stochastic variance across all six native engines ($N=57 \times 3$ seeds $= 1{,}026$ dockings)}} \\
+\midrule
+\textbf{Engine} & \textbf{Top-1 Mean $\pm$ SD [3 seeds]} & \textbf{Top-3 Mean $\pm$ SD} & \textbf{Median RMSD} & \textbf{Unanimous / Pairwise Top-1} \\
+\midrule
+QuickVina~2.1           & 62.6 $\pm$ 5.6\% [66.7, 56.1, 64.9] & 73.1 $\pm$ 4.4\% & 1.05 $\pm$ 0.35~\AA & 84.2\% / 89.5\% \\
+QuickVina-W             & 60.2 $\pm$ 2.7\% [63.2, 59.6, 57.9] & 70.2 $\pm$ 4.6\% & 1.00 $\pm$ 0.16~\AA & 78.9\% / 86.0\% \\
+VinaTogether Standard   & 63.2\% [63.2, 63.2, 63.2]$^{*}$     & 71.9 $\pm$ 1.8\% & 1.01 $\pm$ 0.08~\AA & 84.2\% / 89.5\% \\
+VinaTogether Wide       & 60.2 $\pm$ 2.7\% [63.2, 59.6, 57.9] & 70.2 $\pm$ 4.6\% & 1.00 $\pm$ 0.16~\AA & 78.9\% / 86.0\% (bit-identical to QVW) \\
+VinaTogether Wide-Quick & 60.2 $\pm$ 5.4\% [61.4, 64.9, 54.4] & 65.5 $\pm$ 5.4\% & 1.21 $\pm$ 0.16~\AA & 78.9\% / 86.0\% \\
+VinaTogether Quick      & 54.4 $\pm$ 3.5\% [50.9, 54.4, 57.9] & 62.6 $\pm$ 1.0\% & 1.40 $\pm$ 0.26~\AA & 78.9\% / 86.0\% \\
+\bottomrule
+\multicolumn{5}{@{}l}{\scriptsize $^{*}$Aggregate 36/57 on each seed; per-complex stochastic flips match QuickVina~2.1 (84.2\% unanimous, 89.5\% pairwise Top-1).}
+\end{tabular}%
+}
+\end{table*}
 
 
 \section{Heterogeneous multi-device browser benchmark}
 
-Live peer-to-peer scaling docked 300 molecules (24 ChEMBL, 276 ZINC) into an fpocket trypsin cavity (PDB~3PTB, exhaustiveness 8) on \url{https://vinatogether.192-52-42-129.sslip.io/} after in-browser $\text{pH}~7.4$ preparation across ten single-trial sessions ($n=1$, 1--5 devices in Quick and Standard), adding peers sequentially: (1)~host laptop (AMD Ryzen AI~9 HX PRO~370, 21 Wasm threads + Radeon~890M WebGPU); (2)~home desktop PC (Windows, 5 Wasm threads + software-throttled headless WebGPU over SSH); (3)~workstation (Intel Core i7-14700K Linux, 16 Wasm threads); (4)~cloud VM (bwCloud Ubuntu Freiburg, 16 Wasm threads); and (5)~smartphone (Honor Magic~V2, Snapdragon~8 Gen~2, 8 ARM cores, mobile Chrome).
-Post-preparation timing ran from peer start (after 7--8~s host prep) to 300/300 settled poses (0 rejections; end-to-end: 344 to 86~s [4.0$\times$] Standard, 108 to 42~s [2.6$\times$] Quick, 8.2$\times$ combined). Archived 5-device WebGPU+Wasm rank tables (\texttt{scores300\_20261205\_*}, 300-row \texttt{table} arrays) reproduce $\rho=0.951$ and identical top-five hits, plus $\rho=0.940$ Standard (4/5 top-five, 9/10 top-ten) and $\rho=0.925$ Quick (4/5, 8/10) vs native QuickVina~2.1; \texttt{scores300\_3ptb\_std\_vs\_quick\_affinities.tsv} archives all 300 numeric Wasm Standard, Wasm Quick ($\rho=0.981$, $\text{MAE}=0.084$~kcal/mol), and native QuickVina~2.1 affinities ($\rho=0.885$, $R=0.891$; Figure~\ref{fig:sessionresults}).
+Live peer-to-peer scaling docked 300 molecules (24 ChEMBL, 276 ZINC) into an fpocket trypsin cavity (PDB~3PTB, exhaustiveness 8) on \url{https://vinatogether.192-52-42-129.sslip.io/} after in-browser $\text{pH}~7.4$ preparation across ten single-trial sessions ($n=1$, 1--5 devices in Quick and Standard; zero verification rejections). Extended Table~\ref{tab:p2p_devices} lists the sequential five-device hardware inventory, per-device molecule shares, both post-preparation and end-to-end (including 7--9~s host preparation) wall times, and 300-compound ranking parity against both browser Standard and native desktop QuickVina~2.1 (Figure~\ref{fig:sessionresults}).
+
+\begin{table*}[!t]
+\centering
+\caption{Heterogeneous five-device hardware inventory, sequential wall-clock scaling (post-preparation and end-to-end including 7--9~s host preparation; $n=1$ live session per device count), and 300-compound ranking parity on PDB~3PTB (exhaustiveness 8).}
+\label{tab:p2p_devices}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}cllcccl@{}}
+\toprule
+\multicolumn{7}{@{}l}{\textbf{A. Sequential peer join order, 5-device workload share, and cumulative wall time (post-prep / end-to-end)}} \\
+\midrule
+\textbf{\#} & \textbf{Role \& Hardware} & \textbf{Browser Lanes} & \textbf{Share (Std / Qck)} & \textbf{Std Wall (Spd)} & \textbf{Quick Wall (Spd)} & \textbf{Combined vs 1-Dev Std} \\
+\midrule
+1 & Host laptop (Ryzen AI~9 HX~370)  & 21 Wasm + Radeon~890M GPU & 72 / 97   & 336 / 345~s (1.0$\times$) & 100 / 107~s (1.0$\times$) & 3.4$\times$ / 3.2$\times$ \\
+2 & Home desktop (Win, throttled SSH)& 5 Wasm + throttled GPU    & 5 / 4     & 325 / 333~s (1.0$\times$) & 102 / 110~s (1.0$\times$) & 3.3$\times$ / 3.1$\times$ \\
+3 & Workstation (i7-14700K Linux)    & 16 Wasm threads           & 129 / 126 & 114 / 122~s (2.9$\times$) & 47 / 56~s (2.1$\times$)   & 7.1$\times$ / 6.2$\times$ \\
+4 & Cloud VM (bwCloud Ubuntu)        & 16 Wasm threads           & 75 / 58   & 84 / 91~s (4.0$\times$)   & 37 / 45~s (2.7$\times$)   & 9.1$\times$ / 7.7$\times$ \\
+5 & Smartphone (Honor Magic~V2)      & 8 ARM cores (Chrome)      & 19 / 15   & \textbf{78 / 86~s (4.3 / 4.0$\times$)} & \textbf{34 / 41~s (2.9 / 2.6$\times$)} & \textbf{9.9$\times$ / 8.4$\times$} \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{B. 300-compound ranking and numeric affinity agreement on PDB~3PTB ($N=300$, 0 rejections)}} \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Comparison}} & \textbf{Spearman $\rho$} & \textbf{Pearson $R$ (MAE)} & \textbf{Top-5} & \textbf{Top-10} & \textbf{Archived Artifact} \\
+\midrule
+\multicolumn{2}{@{}l}{5-device Quick vs 5-device Standard (live)}      & \textbf{0.951} & rank-only & \textbf{5/5} (identical) & 9/10 & \texttt{scores300\_20261205\_*\_5.json} \\
+\multicolumn{2}{@{}l}{5-device Standard (live) vs native QuickVina~2.1} & 0.940 & rank-only & 4/5 (\#1--\#4 exact) & 9/10 & \texttt{scores300\_20261205\_normal\_5.json} \\
+\multicolumn{2}{@{}l}{5-device Quick (live) vs native QuickVina~2.1}    & 0.925 & rank-only & 4/5 & 8/10 & \texttt{scores300\_20261205\_quick\_5.json} \\
+\multicolumn{2}{@{}l}{Wasm Quick vs Wasm Standard (numeric, seed 42)}   & \textbf{0.981} & 0.981 (0.084) & 4/5 & 9/10 & \texttt{scores300\_3ptb\_std\_vs\_quick\_affinities.tsv} \\
+\multicolumn{2}{@{}l}{Wasm Standard vs native QuickVina~2.1 (seed 42)}  & 0.885 & 0.891 (0.496) & 3/5 & 7/10 & \texttt{scores300\_3ptb\_std\_vs\_quick\_affinities.tsv} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
 
 \end{document}
