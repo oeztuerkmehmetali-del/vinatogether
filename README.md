@@ -35,7 +35,7 @@ Each engine was evaluated head-to-head via the native C++ CLI on identical prepa
 | **QuickVina 2.1** (baseline) | **62.8%** | 1.00× | 23.2% | **8.05** | **35.6%** | Reference pocket baseline |
 | **QuickVina-W** (baseline) | 61.1% | 0.57× | **29.1%** | 7.69 | 31.1% | Reference blind baseline |
 | **VinaTogether Standard** (ours) | 61.1% | 1.67× | 25.6% | 7.82 | 33.3% | Full-budget pocket search at 1.67–1.73× speed |
-| **VinaTogether Wide** (ours) | 61.1% | 1.28× | **29.1%** | 7.69 | 31.1% | Single-thread bit-for-bit QuickVina-W parity at 1.60× blind (1.62× median) / 2.26× pocket (1.79× median) on the same GCC 15 toolchain |
+| **VinaTogether Wide** (ours) | 61.1% | 1.28× | **29.1%** | 7.69 | 31.1% | Single-thread bit-for-bit QuickVina-W parity at **1.60×** on blind boxes (1.62× median; QVW's intended use) and **2.26×** on known pockets (1.79× median) on the same GCC 15 toolchain |
 | **VinaTogether Wide-Quick** (ours) | 58.9% | 3.60× | 18.6% | 7.10 | 33.3% | Rapid pocket triage (3.60–3.89× faster) with modest accuracy trade-off (−3.9 pp Top-1, −1.39 pp AUC) |
 | **VinaTogether Quick** (ours) | 55.4% | **4.40×** | 20.0% | 5.83 | 22.2% | Maximum throughput (4.40–4.52×) trading higher accuracy loss for peak speed |
 
@@ -43,10 +43,10 @@ Each engine was evaluated head-to-head via the native C++ CLI on identical prepa
 
 ### 2. VinaTogether Live 5-Device Browser Pooling (`N = 300` ChEMBL + ZINC compounds on PDB 3PTB)
 
-| VinaTogether Mode | 1 Device (Laptop) | 5 Devices (4 PCs + Phone) | Multi-Device Speed-up | Quick vs Standard Parity | Top-Hit Consistency |
+| VinaTogether Mode | 1 Device (Laptop, post-prep / total) | 5 Devices (4 PCs + Phone, post-prep / total) | Multi-Device Speed-up | Quick vs Standard Parity | Top-Hit Consistency |
 |---|---:|---:|---:|---:|---|
-| **VinaTogether Standard** (ours) | 336 s (5.6 min) | **78 s (1.3 min)** | **4.3×** | ρ = 0.951 | Identical top-5 ranked compounds (`CHEMBL354419` #1) |
-| **VinaTogether Quick** (ours) | 100 s | **34 s** | **2.9×** | ρ = 0.951 | Identical top-5 ranked compounds (`CHEMBL354419` #1) |
+| **VinaTogether Standard** (ours) | 336 s / 344 s | **78 s / 86 s** | **4.3×** (4.0× end-to-end) | ref. (Standard) | Top-5 led by `CHEMBL354419` |
+| **VinaTogether Quick** (ours) | 100 s / 108 s | **34 s / 42 s** | **2.9×** (2.6× end-to-end; 9.9× / 8.2× vs 1-device Standard) | **ρ = 0.951** vs Standard | Identical top-5 set (`5/5`, `CHEMBL354419` #1) |
 
 All **300/300** compounds prepared cleanly at pH 7.4 across x86 CPU, WebGPU, and mobile ARM peers with **0 pose verification rejections**. Separately, compiling the engine to browser WebAssembly on single-precision (`f32`) grids matched native double-precision C++ across all 57 official CASF-2016 cluster representatives (`benchmarks/casf2016/results/browser_wasm_rep57_pocket_e8.tsv`: Standard Top-1 `64.9%` vs `63.2%`, identical `73.7%` Top-3 and `1.05 Å` median RMSD, affinity Pearson `R = 0.971`).
 
@@ -140,7 +140,7 @@ Every figure, table, and Extended Methods check in the manuscript is mapped dire
 | **Table 2 & Figure 3** (57 × 285 tie-averaged screening) | [`benchmarks/casf2016/scripts/eval_tieavg.py`](benchmarks/casf2016/scripts/eval_tieavg.py), [`paper/fig_screening.py`](paper/fig_screening.py) | `benchmarks/casf2016/runs/screening_pocket_e8_t1/`, `results/screening_pocket_e8_t1*` |
 | **Figure 4** (live 1→5 device 3PTB browser pooling) | [`benchmarks/browser_p2p/scripts/run_phone5.mjs`](benchmarks/browser_p2p/scripts/run_phone5.mjs), [`paper/fig_sessionmerged.py`](paper/fig_sessionmerged.py) | `benchmarks/browser_p2p/results/sweep300_20261205_*.log`, `scores300_20261205_*_5.json` |
 | **Extended Tables E1–E2** (6-core scaling & full statistics) | [`benchmarks/casf2016/scripts/eval_casf2016.py`](benchmarks/casf2016/scripts/eval_casf2016.py), [`eval_tieavg.py`](benchmarks/casf2016/scripts/eval_tieavg.py) | `benchmarks/casf2016/runs/rep57_*`, `results/scaling_*.json`, `results/SCREENING_POST_ANALYSIS.md` |
-| **Extended Methods E1, E2, E4** (batch self-test, WebGPU/Wasm/prep parity, 3-seed & GCC 15 controls) | [`engine/test_batch_wide.sh`](engine/test_batch_wide.sh), [`eval_qv21_gcc15_rep57.py`](benchmarks/casf2016/scripts/eval_qv21_gcc15_rep57.py), [`run_browser_webgpu_rep57.py`](benchmarks/casf2016/scripts/run_browser_webgpu_rep57.py), [`eval_browser_propka_rep57.py`](benchmarks/casf2016/scripts/eval_browser_propka_rep57.py), [`run_browser_wasm_rep57.mjs`](benchmarks/casf2016/scripts/run_browser_wasm_rep57.mjs), [`run_3ptb_wasm_affinities.mjs`](benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs) | `qv21_gcc15_rep57_pocket_e8.tsv`, `multiseed_rep57_pocket_e8.tsv`, `browser_{wasm,webgpu,prep_e2e}_rep57_pocket_e8.tsv`, `browser_propka_rep57.tsv`, `scores300_3ptb_std_vs_quick_affinities.tsv` |
+| **Extended Methods E1–E4** (batch self-test, WebGPU/Wasm/prep parity, GCC 15/scip-qvina & 3-seed controls, 3PTB affinities) | [`engine/test_batch_wide.sh`](engine/test_batch_wide.sh), [`eval_qv21_gcc15_rep57.py`](benchmarks/casf2016/scripts/eval_qv21_gcc15_rep57.py), [`run_browser_webgpu_rep57.py`](benchmarks/casf2016/scripts/run_browser_webgpu_rep57.py), [`eval_browser_propka_rep57.py`](benchmarks/casf2016/scripts/eval_browser_propka_rep57.py), [`run_browser_wasm_rep57.mjs`](benchmarks/casf2016/scripts/run_browser_wasm_rep57.mjs), [`run_3ptb_wasm_affinities.mjs`](benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs) | `qv21_gcc15_rep57_pocket_e8.tsv`, `scip_qvina_gcc15_rep57_pocket_e8.tsv`, `multiseed_rep57_pocket_e8.tsv`, `browser_{wasm,webgpu,prep_e2e}_rep57_pocket_e8.tsv`, `browser_propka_rep57.tsv`, `scores300_3ptb_std_vs_quick_affinities.tsv` |
 
 ### Reproduce the full paper offline (under 1 minute, zero external downloads)
 

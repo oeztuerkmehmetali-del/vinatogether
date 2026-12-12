@@ -24,7 +24,7 @@ Complete preparation, execution, and statistical evaluation suite for all 5 nati
 | **[SCRIPTS]** | `scripts/run_browser_wasm_rep57.mjs`, `scripts/run_browser_webgpu_rep57.py`, `scripts/eval_browser_propka_rep57.py` | Section 2.6; Extended Methods E2 | Validates browser `wd-st.wasm`, hardware WebGPU (`webgpu_std`/`webgpu_quick`), `propka.ts` vs PROPKA 3.5.1, and end-to-end browser prep (`mol2` & 1D SMILES) across all 57 CASF-2016 reps |
 | **[SCRIPTS]** | `scripts/eval_qv21_gcc15_rep57.py` | Section 2.2; Extended Methods E3 | Isolates GCC 15 + LTO vs C++ refactoring on upstream `QVina_2.1` and evaluates 3-seed stochastic variance across all 6 engines on 57 reps |
 | **[RUNS]** | `runs/` (5 tracks × 6 engines) | Tables 1, 2, E1, E2; Figs 2–3 | Archived raw per-complex/per-pair `scores.tsv`, `rmsds.tsv`, `progress.tsv`, `run_meta.json`, `scoring.dat` (mapped below) |
-| **[RESULTS]** | `results/` (19 files) | Tables 1, 2, E1, E2; Figs 2–3; E2–E3 | Aggregated JSON/TSV evaluation reports, paired CIs, compiler-isolation & 3-seed TSVs, browser Wasm/WebGPU/prep parity TSVs, and `SCREENING_POST_ANALYSIS.md` (mapped below) |
+| **[RESULTS]** | `results/` (20 files) | Tables 1, 2, E1, E2; Figs 2–3; E2–E3 | Aggregated JSON/TSV evaluation reports, paired CIs, compiler/pure-refactoring & 3-seed TSVs, browser Wasm/WebGPU/prep parity TSVs, and `SCREENING_POST_ANALYSIS.md` (mapped below) |
 
 ## Track & Result Mapping to Paper Figures and Tables
 
@@ -39,7 +39,7 @@ Complete preparation, execution, and statistical evaluation suite for all 5 nati
 | *(Browser WebGPU `WebGPUEngine`)* | `browser_webgpu_rep57_pocket_e8.tsv` | 57 cluster reps, pocket exh 8, AMD Radeon 890M (`webgpu_std` & `webgpu_quick`) | **Section 2.6**, **Extended Methods E2** |
 | *(Browser `propka.ts` vs PROPKA 3.5.1)* | `browser_propka_rep57.tsv` | 7,306 paired ionizable residues across 57 crystal proteins (`MAE 0.47 pKa`, `98.6%` state match) | **Section 2.6**, **Extended Methods E2** |
 | *(Browser E2E prep + Wasm)* | `browser_prep_e2e_rep57_pocket_e8.tsv` | 57 cluster reps prepared completely in Chrome (`3D .mol2` & `1D SMILES` -> `wd-st.wasm`) | **Section 2.6**, **Extended Methods E2** |
-| *(Compiler isolation & 3-seed control)* | `qv21_gcc15_rep57_pocket_e8.tsv`, `multiseed_rep57_pocket_e8.tsv` | Interleaved GCC 15 `QVina_2.1` (`1.08×` compiler vs `1.53×` refactoring) & 3-seed variance (`1,026` dockings) | **Section 2.2**, **Extended Methods E3** |
+| *(Compiler, `scip-qvina` & 3-seed controls)* | `qv21_gcc15_rep57_pocket_e8.tsv`, `scip_qvina_gcc15_rep57_pocket_e8.tsv`, `multiseed_rep57_pocket_e8.tsv` | Interleaved GCC 15 `QVina_2.1` (`1.08×` compiler), `scip-qvina a75c260` (`1.57×` pure refactoring), & 3-seed variance (`1,026` dockings) | **Section 2.2**, **Extended Methods E3** |
 
 ## Reproducing All Metrics & Tables
 
@@ -59,8 +59,9 @@ Complete preparation, execution, and statistical evaluation suite for all 5 nati
    python3 benchmarks/casf2016/scripts/eval_browser_propka_rep57.py --raw-dir /path/to/CASF-2016/coreset
    python3 benchmarks/casf2016/scripts/run_browser_webgpu_rep57.py --mode e2e-prep --raw-dir /path/to/CASF-2016/coreset
    ```
-4. **Re-run the same-toolchain GCC 15 QuickVina 2.1 isolation and 3-seed variance controls (Section 2.2 & Extended Methods E3):**
+4. **Re-run the compiler (`QVina_2.1` GCC 15), pure-refactoring (`scip-qvina a75c260` GCC 15), and 3-seed variance controls (Section 2.2 & Extended Methods E3):**
    ```bash
    python3 benchmarks/casf2016/scripts/eval_qv21_gcc15_rep57.py --mode compiler --prep-dir benchmarks/casf2016/inputs/prep --bin-dir /path/to/bins --out benchmarks/casf2016/results/qv21_gcc15_rep57_pocket_e8.tsv
+   python3 benchmarks/casf2016/scripts/eval_qv21_gcc15_rep57.py --mode scip --prep-dir benchmarks/casf2016/inputs/prep --bin-dir /path/to/bins --out benchmarks/casf2016/results/scip_qvina_gcc15_rep57_pocket_e8.tsv
    python3 benchmarks/casf2016/scripts/eval_qv21_gcc15_rep57.py --mode multiseed --prep-dir benchmarks/casf2016/inputs/prep --bin-dir /path/to/bins --out benchmarks/casf2016/results/multiseed_rep57_pocket_e8.tsv
    ```

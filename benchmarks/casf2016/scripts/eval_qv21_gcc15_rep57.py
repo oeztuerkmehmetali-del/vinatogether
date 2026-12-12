@@ -70,7 +70,7 @@ def run_one(prep_dir: Path, out_dir: Path, pdb: str, seed: int, core: int | None
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=["compiler", "multiseed"], required=True)
+    ap.add_argument("--mode", choices=["compiler", "scip", "multiseed"], required=True)
     ap.add_argument("--prep-dir", required=True)
     ap.add_argument("--bin-dir", required=True)
     ap.add_argument("--out", required=True)
@@ -91,6 +91,14 @@ def main():
             ("qv21_prebuilt", [str(bin_dir / "qvina2.1")]),
             ("qv21_gcc15",    [str(bin_dir / "qvina2.1_gcc15")]),
             ("vt_std",        [str(bin_dir / "vt12")]),
+        ]
+        seeds = [20260101]
+        cores = [int(c) for c in args.cores.split(",") if c.strip()]
+        print(f"  Score bit-parity (prebuilt vs GCC15 QV2.1): {same}/{len(pdbs)}")
+    elif args.mode == "scip":
+        engines = [
+            ("scip_qvina_gcc15", [str(bin_dir / "scip_qvina_gcc15")]),
+            ("vt_std",           [str(bin_dir / "vt12")]),
         ]
         seeds = [20260101]
         cores = [int(c) for c in args.cores.split(",") if c.strip()]
@@ -147,6 +155,17 @@ def main():
         print(f"  Refactoring (GCC15 QV2.1 -> VT Std): mean={m_g15/m_vt:.3f}x, median_ratio={statistics.median(r_refac):.3f}x")
         print(f"  Combined (prebuilt QV2.1 -> VT Std): mean={m_pre/m_vt:.3f}x, median_ratio={statistics.median(r_tot):.3f}x")
         print(f"  Score bit-parity (prebuilt vs GCC15 QV2.1): {same}/{len(pdbs)}")
+    elif args.mode == "scip":
+        by = {}
+        for pdb, seed, en, w, s, _ in rows:
+            by.setdefault(en, {})[pdb] = (w, s)
+        for en in ["scip_qvina_gcc15", "vt_std"]:
+            ws = [by[en][p][0] for p in pdbs]
+            print(f"  {en:17s}: mean={statistics.mean(ws):.3f}s  median={statistics.median(ws):.3f}s")
+        m_scip = statistics.mean(by["scip_qvina_gcc15"][p][0] for p in pdbs)
+        m_vt = statistics.mean(by["vt_std"][p][0] for p in pdbs)
+        ratios = [by["scip_qvina_gcc15"][p][0] / by["vt_std"][p][0] for p in pdbs]
+        print(f"  Pure refactoring (scip_qvina a75c260 -> vt_std, identical GCC 15): mean={m_scip/m_vt:.3f}x, median_ratio={statistics.median(ratios):.3f}x")
 
 
 if __name__ == "__main__":
