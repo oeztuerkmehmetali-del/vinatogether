@@ -122,7 +122,7 @@ Requires Node.js ≥ 20 and npm.
 ```bash
 cd web
 npm install
-npx vitest run          # Runs all 259 unit, physics, export, and zero-trust security tests
+npx vitest run          # Runs all 260 unit, physics, export, and zero-trust security tests
 npm run build           # Produces static production bundle in web/dist/
 npm run preview         # Local COOP/COEP preview server
 ```
@@ -140,7 +140,7 @@ Every figure, table, and Extended Methods check in the manuscript is mapped dire
 | **Table 2 & Figure 3** (57 × 285 tie-averaged screening) | [`benchmarks/casf2016/scripts/eval_tieavg.py`](benchmarks/casf2016/scripts/eval_tieavg.py), [`paper/fig_screening.py`](paper/fig_screening.py) | `benchmarks/casf2016/runs/screening_pocket_e8_t1/`, `results/screening_pocket_e8_t1*` |
 | **Figure 4** (live 1→5 device 3PTB browser pooling) | [`benchmarks/browser_p2p/scripts/run_phone5.mjs`](benchmarks/browser_p2p/scripts/run_phone5.mjs), [`paper/fig_sessionmerged.py`](paper/fig_sessionmerged.py) | `benchmarks/browser_p2p/results/sweep300_20261205_*.log`, `scores300_20261205_*_5.json` |
 | **Extended Tables E1–E2** (6-core scaling & full statistics) | [`benchmarks/casf2016/scripts/eval_casf2016.py`](benchmarks/casf2016/scripts/eval_casf2016.py), [`eval_tieavg.py`](benchmarks/casf2016/scripts/eval_tieavg.py) | `benchmarks/casf2016/runs/rep57_*`, `results/scaling_*.json`, `results/SCREENING_POST_ANALYSIS.md` |
-| **Extended Methods E1, E2, E4** (batch self-test & Wasm parity) | [`engine/test_batch_wide.sh`](engine/test_batch_wide.sh), [`run_browser_wasm_rep57.mjs`](benchmarks/casf2016/scripts/run_browser_wasm_rep57.mjs), [`run_3ptb_wasm_affinities.mjs`](benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs) | `results/browser_wasm_rep57_pocket_e8.tsv`, `results/scores300_3ptb_std_vs_quick_affinities.tsv` |
+| **Extended Methods E1, E2, E4** (batch self-test, WebGPU/Wasm/prep parity, 3-seed & GCC 15 controls) | [`engine/test_batch_wide.sh`](engine/test_batch_wide.sh), [`eval_qv21_gcc15_rep57.py`](benchmarks/casf2016/scripts/eval_qv21_gcc15_rep57.py), [`run_browser_webgpu_rep57.py`](benchmarks/casf2016/scripts/run_browser_webgpu_rep57.py), [`eval_browser_propka_rep57.py`](benchmarks/casf2016/scripts/eval_browser_propka_rep57.py), [`run_browser_wasm_rep57.mjs`](benchmarks/casf2016/scripts/run_browser_wasm_rep57.mjs), [`run_3ptb_wasm_affinities.mjs`](benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs) | `qv21_gcc15_rep57_pocket_e8.tsv`, `multiseed_rep57_pocket_e8.tsv`, `browser_{wasm,webgpu,prep_e2e}_rep57_pocket_e8.tsv`, `browser_propka_rep57.tsv`, `scores300_3ptb_std_vs_quick_affinities.tsv` |
 
 ### Reproduce the full paper offline (under 1 minute, zero external downloads)
 

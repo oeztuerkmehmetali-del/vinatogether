@@ -56,8 +56,11 @@ export async function prepareLigand(text: string, format: LigandFormat, ph = 7.4
   if (!Number.isFinite(ph) || ph < 0 || ph > 14) throw new Error(`Invalid pH: ${ph}`);
   const mol = await obabel(text, format, ['-r', '-d', '-p', String(ph)]);
   checkValence(mol);
-  const has3d = coords(text, format).some((p) => Number.isFinite(p[2]) && Math.abs(p[2]) > 1e-4);
-  return has3d ? { mol, gen3d: false } : { mol: await obabel(mol, 'mol', ['--gen3d']), gen3d: true };
+  const has3d = (t: string, f: LigandFormat) => coords(t, f).some((p) => Number.isFinite(p[2]) && Math.abs(p[2]) > 1e-4);
+  if (has3d(text, format)) return { mol, gen3d: false };
+  const gen = await obabel(mol, 'mol', ['--gen3d']);
+  if (!has3d(gen, 'sdf')) throw new Error('3D conformer generation failed for this ring topology; provide a 3D SDF or MOL2 structure');
+  return { mol: gen, gen3d: true };
 }
 
 const VALENCE: Record<string, number> = { H: 1, B: 3, C: 4, N: 3, O: 2, F: 1, Si: 4, P: 5, S: 6, Se: 6, Cl: 1, Br: 1, I: 1 };

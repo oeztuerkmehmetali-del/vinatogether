@@ -21,9 +21,10 @@ Complete preparation, execution, and statistical evaluation suite for all 5 nati
 | **[SCRIPTS]** | `scripts/prep_casf2016.py` | All CASF-2016 tracks | Prepares 285 receptors (`obabel -xr`), ligands (RDKit + Meeko `rigid_macrocycles=True`), boxes, and manifests (plus `--make-smoke` fixture) |
 | **[SCRIPTS]** | `scripts/run_casf2016.py`, `scripts/run_campaign.py`, `scripts/launch_local.sh` | Tables 1, 2, E1, E2; Figs 2–3 | Crash-safe, interleaved per-complex 6-engine docking runner, multi-track orchestrator, and turnkey launcher |
 | **[SCRIPTS]** | `scripts/eval_casf2016.py`, `scripts/eval_tieavg.py` | Tables 1, 2, E1, E2; Figs 2–3 | Symmetry-corrected pose RMSD, scoring $R$, cluster ranking $\rho$, exact tie-averaged screening metrics, paired 57-target CIs, and `SCREENING_POST_ANALYSIS.md` |
-| **[SCRIPTS]** | `scripts/run_browser_wasm_rep57.mjs` | Section 2.6; Extended Methods E2 | Runs production `wd-st.wasm` (`f32` grids) across 57 CASF-2016 reps to regenerate `results/browser_wasm_rep57_pocket_e8.tsv` |
+| **[SCRIPTS]** | `scripts/run_browser_wasm_rep57.mjs`, `scripts/run_browser_webgpu_rep57.py`, `scripts/eval_browser_propka_rep57.py` | Section 2.6; Extended Methods E2 | Validates browser `wd-st.wasm`, hardware WebGPU (`webgpu_std`/`webgpu_quick`), `propka.ts` vs PROPKA 3.5.1, and end-to-end browser prep (`mol2` & 1D SMILES) across all 57 CASF-2016 reps |
+| **[SCRIPTS]** | `scripts/eval_qv21_gcc15_rep57.py` | Section 2.2; Extended Methods E3 | Isolates GCC 15 + LTO vs C++ refactoring on upstream `QVina_2.1` and evaluates 3-seed stochastic variance across all 6 engines on 57 reps |
 | **[RUNS]** | `runs/` (5 tracks × 6 engines) | Tables 1, 2, E1, E2; Figs 2–3 | Archived raw per-complex/per-pair `scores.tsv`, `rmsds.tsv`, `progress.tsv`, `run_meta.json`, `scoring.dat` (mapped below) |
-| **[RESULTS]** | `results/` (14 files) | Tables 1, 2, E1, E2; Figs 2–3; E2 | Aggregated JSON/TSV evaluation reports, paired CIs, browser Wasm parity TSV, and `SCREENING_POST_ANALYSIS.md` (mapped below) |
+| **[RESULTS]** | `results/` (19 files) | Tables 1, 2, E1, E2; Figs 2–3; E2–E3 | Aggregated JSON/TSV evaluation reports, paired CIs, compiler-isolation & 3-seed TSVs, browser Wasm/WebGPU/prep parity TSVs, and `SCREENING_POST_ANALYSIS.md` (mapped below) |
 
 ## Track & Result Mapping to Paper Figures and Tables
 
@@ -35,6 +36,10 @@ Complete preparation, execution, and statistical evaluation suite for all 5 nati
 | `runs/rep57_blind_e16_t6/` | `rep57_blind_e16_t6.{json,_paired.tsv}`, `scaling_blind_e16.json` | 57 cluster reps, blind exh 16, 6 P-cores (`342` dockings) | **Figure 2C** (6T blind grid vs search), **Extended Table E1** (blind 6T scaling) |
 | `runs/screening_pocket_e8_t1/` | `screening_pocket_e8_t1.{json,_paired.tsv}`, `SCREENING_POST_ANALYSIS.md` | 57 targets × 285 ligands, exh 8, 1 thread (`97,470` dockings) | **Table 2**, **Figure 3B–C**, **Extended Table E2** |
 | *(Browser Wasm `wd-st.wasm`)* | `browser_wasm_rep57_pocket_e8.tsv` | 57 cluster reps, pocket exh 8, `f32` browser grids (`171` dockings) | **Section 2.6**, **Extended Methods E2** |
+| *(Browser WebGPU `WebGPUEngine`)* | `browser_webgpu_rep57_pocket_e8.tsv` | 57 cluster reps, pocket exh 8, AMD Radeon 890M (`webgpu_std` & `webgpu_quick`) | **Section 2.6**, **Extended Methods E2** |
+| *(Browser `propka.ts` vs PROPKA 3.5.1)* | `browser_propka_rep57.tsv` | 7,306 paired ionizable residues across 57 crystal proteins (`MAE 0.47 pKa`, `98.6%` state match) | **Section 2.6**, **Extended Methods E2** |
+| *(Browser E2E prep + Wasm)* | `browser_prep_e2e_rep57_pocket_e8.tsv` | 57 cluster reps prepared completely in Chrome (`3D .mol2` & `1D SMILES` -> `wd-st.wasm`) | **Section 2.6**, **Extended Methods E2** |
+| *(Compiler isolation & 3-seed control)* | `qv21_gcc15_rep57_pocket_e8.tsv`, `multiseed_rep57_pocket_e8.tsv` | Interleaved GCC 15 `QVina_2.1` (`1.08×` compiler vs `1.53×` refactoring) & 3-seed variance (`1,026` dockings) | **Section 2.2**, **Extended Methods E3** |
 
 ## Reproducing All Metrics & Tables
 
@@ -47,7 +52,15 @@ Complete preparation, execution, and statistical evaluation suite for all 5 nati
    python3 benchmarks/casf2016/scripts/prep_casf2016.py --casf-dir /path/to/CASF-2016 --out-dir benchmarks/casf2016/inputs/prep --screening
    bash benchmarks/casf2016/scripts/launch_local.sh start paper
    ```
-3. **Re-run the 57-complex browser WebAssembly (`f32` grid) validation (Extended Methods E2):**
+3. **Re-run the 57-complex browser Wasm, WebGPU, PROPKA, and end-to-end preparation validations (Section 2.6 & Extended Methods E2):**
    ```bash
    node benchmarks/casf2016/scripts/run_browser_wasm_rep57.mjs
+   python3 benchmarks/casf2016/scripts/run_browser_webgpu_rep57.py --mode webgpu
+   python3 benchmarks/casf2016/scripts/eval_browser_propka_rep57.py --raw-dir /path/to/CASF-2016/coreset
+   python3 benchmarks/casf2016/scripts/run_browser_webgpu_rep57.py --mode e2e-prep --raw-dir /path/to/CASF-2016/coreset
+   ```
+4. **Re-run the same-toolchain GCC 15 QuickVina 2.1 isolation and 3-seed variance controls (Section 2.2 & Extended Methods E3):**
+   ```bash
+   python3 benchmarks/casf2016/scripts/eval_qv21_gcc15_rep57.py --mode compiler --prep-dir benchmarks/casf2016/inputs/prep --bin-dir /path/to/bins --out benchmarks/casf2016/results/qv21_gcc15_rep57_pocket_e8.tsv
+   python3 benchmarks/casf2016/scripts/eval_qv21_gcc15_rep57.py --mode multiseed --prep-dir benchmarks/casf2016/inputs/prep --bin-dir /path/to/bins --out benchmarks/casf2016/results/multiseed_rep57_pocket_e8.tsv
    ```

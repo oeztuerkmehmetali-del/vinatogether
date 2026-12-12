@@ -18,7 +18,8 @@ Complete, self-contained traceability map linking every figure, table, and Exten
 | **Extended Table E1** (`tab:scaling`) | Paired 1-thread vs 6-thread runtime scaling across 57 reps (pocket & blind) | Official CASF-2016 ([`EXTERNAL.md`](casf2016/EXTERNAL.md)) | [`run_casf2016.py`](casf2016/scripts/run_casf2016.py), [`eval_casf2016.py`](casf2016/scripts/eval_casf2016.py) | [`runs/rep57_pocket_e8_t6/`](casf2016/runs/rep57_pocket_e8_t6/), [`runs/rep57_blind_e16_t6/`](casf2016/runs/rep57_blind_e16_t6/), [`results/scaling_*.json`](casf2016/results/), [`results/rep57_*`](casf2016/results/) | [`paper/main.tex`](../paper/main.tex) |
 | **Extended Table E2** (`tab:ext_stats`) | Scoring $R$, cluster $\rho$, blind site/pose $\le 4$ Å, tie-averaged EF$_{5\%}$, Hit Rates, size-controlled metrics & CIs | [`casf2016/inputs/`](casf2016/inputs/) | [`eval_casf2016.py`](casf2016/scripts/eval_casf2016.py), [`eval_tieavg.py`](casf2016/scripts/eval_tieavg.py) | [`results/cognate_*`](casf2016/results/), [`results/screening_pocket_e8_t1*`](casf2016/results/), [`results/SCREENING_POST_ANALYSIS.md`](casf2016/results/SCREENING_POST_ANALYSIS.md) | [`paper/main.tex`](../paper/main.tex) |
 | **Extended Methods E1** | Single-thread bit-exact Wide batch scheduling (`--batch --wide --cpu 8` vs `--cpu 1`) | [`web/src/prep/__fixtures__/`](../web/src/prep/__fixtures__/) | [`engine/test_batch_wide.sh`](../engine/test_batch_wide.sh) | Pass/fail SHA-256 parity check on built `engine/build/qvina2` | CLI verification |
-| **Extended Methods E2** | 57-complex browser `wd-st.wasm` (`f32` grid) parity & 259 browser unit/security/physics tests | Prepared CASF-2016 57 reps; [`web/src/`](../web/src/) | [`run_browser_wasm_rep57.mjs`](casf2016/scripts/run_browser_wasm_rep57.mjs), `cd web && npx vitest run` | [`results/browser_wasm_rep57_pocket_e8.tsv`](casf2016/results/browser_wasm_rep57_pocket_e8.tsv) | [`paper/main.tex`](../paper/main.tex) |
+| **Extended Methods E2** | 57-complex browser Wasm & WebGPU parity, `propka.ts` vs PROPKA 3.5.1, end-to-end browser prep (`mol2` & SMILES), & 260 browser tests | Prepared + raw CASF-2016 57 reps; [`web/src/`](../web/src/) | [`run_browser_wasm_rep57.mjs`](casf2016/scripts/run_browser_wasm_rep57.mjs), [`run_browser_webgpu_rep57.py`](casf2016/scripts/run_browser_webgpu_rep57.py), [`eval_browser_propka_rep57.py`](casf2016/scripts/eval_browser_propka_rep57.py), `cd web && npx vitest run` | [`browser_wasm_rep57_pocket_e8.tsv`](casf2016/results/browser_wasm_rep57_pocket_e8.tsv), [`browser_webgpu_rep57_pocket_e8.tsv`](casf2016/results/browser_webgpu_rep57_pocket_e8.tsv), [`browser_propka_rep57.tsv`](casf2016/results/browser_propka_rep57.tsv), [`browser_prep_e2e_rep57_pocket_e8.tsv`](casf2016/results/browser_prep_e2e_rep57_pocket_e8.tsv) | [`paper/main.tex`](../paper/main.tex) |
+| **Extended Methods E3** | Same-toolchain GCC 15 QuickVina 2.1 isolation & 3-seed stochastic variance across 57 reps | Prepared CASF-2016 57 reps | [`eval_qv21_gcc15_rep57.py`](casf2016/scripts/eval_qv21_gcc15_rep57.py) | [`qv21_gcc15_rep57_pocket_e8.tsv`](casf2016/results/qv21_gcc15_rep57_pocket_e8.tsv), [`multiseed_rep57_pocket_e8.tsv`](casf2016/results/multiseed_rep57_pocket_e8.tsv) | [`paper/main.tex`](../paper/main.tex) |
 | **Extended Methods E4** | Paired 300-ligand current-engine `wd-st.wasm` Standard vs Quick numeric affinity validation | [`web/public/example-session.json`](../web/public/example-session.json) | [`run_3ptb_wasm_affinities.mjs`](browser_p2p/scripts/run_3ptb_wasm_affinities.mjs) | [`results/scores300_3ptb_std_vs_quick_affinities.tsv`](browser_p2p/results/scores300_3ptb_std_vs_quick_affinities.tsv) | [`paper/main.tex`](../paper/main.tex) |
 
 ---
@@ -36,7 +37,7 @@ Complete, self-contained traceability map linking every figure, table, and Exten
 
 ### 1. Offline Full-Paper Verification (Under 1 Minute, Zero External Downloads)
 
-Recomputes exact tie-averaged Table 2 / Extended Table E2 / paired CIs from archived raw runs, regenerates Figures 1–4, compiles the exact 10-page manuscript PDF, and runs all 259 browser unit, physics, export, and security tests:
+Recomputes exact tie-averaged Table 2 / Extended Table E2 / paired CIs from archived raw runs, regenerates Figures 1–4, compiles the exact 10-page manuscript PDF, and runs all 260 browser unit, physics, export, and security tests:
 
 ```bash
 # A. Recompute exact tie-averaged Table 2, Extended Table E2, paired CIs, and SCREENING_POST_ANALYSIS.md (< 3 s):
@@ -51,7 +52,7 @@ python3 paper/fig_sessionmerged.py
 # C. Compile the exact 10-page manuscript PDF (3 passes) and remove LaTeX intermediates:
 (cd paper && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && cp -f main.pdf VinaTogether_paper.pdf && rm -f main.aux main.log main.out main.pdf)
 
-# D. Run all 259 browser unit, physics, export, and zero-trust security tests:
+# D. Run all 260 browser unit, physics, export, and zero-trust security tests:
 (cd web && npm ci && npx vitest run)
 ```
 

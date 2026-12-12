@@ -201,4 +201,9 @@ describe('one-click Prepare output is docking-ready (SMILES -> ligand, raw PDB -
     expect(chromene.mol).not.toContain('M  CHG');
     expect(ascorbate.mol).toMatch(/M {2}CHG.*-1/);
   }, 60_000);
+
+  it('fails closed when obabel --gen3d collapses a bridged polycycle to zero coordinates', async () => {
+    const bridged = 'C[NH2+][C@@H]1C[C@H]2O[C@@](C)([C@@H]1OC)n1c3ccccc3c3c4c(c5c6ccccc6n2c5c31)C(=O)N[C@@H]4O';
+    await expect(prepareLigand(bridged, 'smi', 7.4)).rejects.toThrow(/3D conformer generation failed/i);
+  }, 60_000);
 });
