@@ -107,8 +107,9 @@ QuickVina-W (lit.)~\cite{hassan2017,che2025,lacour2026} & 35.5\%$^{*}$ / --- & 3
 \bottomrule
 \end{tabular}%
 }
-\vspace{2pt}
-\parbox{\textwidth}{\scriptsize Protocol: Extended Methods~\ref{sec:casf_proto}; speed-ups relative to QuickVina~2.1 (1.00$\times$). $^{\dagger}$10-conformer RDKit ETKDG, 20~\AA{} box~\cite{cai2024}; $^{*}$single Gypsum-DL conformers ($N=279\text{--}283$)~\cite{lacour2026}; $^{\ddagger}$monomer chains, $+2$~\AA{} blind box, exh 8--64~\cite{che2025}.}
+
+\vspace{5pt}
+\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont Protocol: Extended Methods~\ref{sec:casf_proto}; speed-ups relative to QuickVina~2.1 (1.00$\times$). $^{\dagger}$10-conformer RDKit ETKDG, 20~\AA{} box~\cite{cai2024}; $^{*}$single Gypsum-DL conformers ($N=279\text{--}283$)~\cite{lacour2026}; $^{\ddagger}$monomer chains, $+2$~\AA{} blind box, exh 8--64~\cite{che2025}.}
 \end{table*}
 
 Stripping memory and grid-lookup overhead sped up full-budget pocket docking 1.7$\times$ over prebuilt QuickVina~2.1 while matching its pose accuracy within Monte Carlo seed noise (Table~\ref{tab:phase1}; Extended Methods~\ref{sec:casf_proto}). Same-toolchain controls on the 57 cluster representatives confirmed that our C++ refactoring drives this gain (1.57$\times$), whereas compiler flags add only a small increment and the upstream \texttt{scip-qvina} base provides no shortcut (Extended Table~\ref{tab:controls}). On whole-protein blind docking, single-threaded Wide reproduced QuickVina-W bit-for-bit across every seed, preserving its 5.9-point blind Top-1 advantage over QuickVina~2.1 while running 1.6$\times$ faster on blind boxes and 2.3$\times$ faster on known pockets.
@@ -162,8 +163,9 @@ VinaTogether Quick      & \scrAucVTStdQ & \scrBedrocVTStdQ & \scrEfOneVTStdQ & \
 AutoDock Vina (lit.)$^{\S}$~\cite{su2019} & --- & --- & 7.70 & --- \\
 \bottomrule
 \end{tabular}}
-\vspace{2pt}
-\parbox{\columnwidth}{\scriptsize 12 workers shared 6 P-cores (SMT times; ratios match Table~\ref{tab:phase1}). $^{\S}$Official Vina~\cite{su2019}.}
+
+\vspace{5pt}
+\parbox{\columnwidth}{\scriptsize\linespread{1.15}\selectfont 12 workers shared 6 P-cores (SMT times; ratios match Table~\ref{tab:phase1}). $^{\S}$Official Vina~\cite{su2019}.}
 \end{table}
 
 \begin{figure*}[!t]
@@ -354,8 +356,9 @@ Blind (16) & QuickVina~2.1          & 57 & 39.07~s & 9.39~s & 3.02~s & 4.16$\tim
 \rowcolor{rowtint}           & VinaTogether Wide-Quick& 57 & 9.49~s  & 1.95~s & \textbf{0.35~s} & 4.86$\times$ (81.0\%) & $-1.8$\% \\
 \bottomrule
 \end{tabular}
-\vspace{2pt}
-\parbox{\textwidth}{\scriptsize $^{\dagger}$PDB~2P15 and 3EBP crashed (\texttt{SIGSEGV}) in 6-thread pocket QuickVina-W ($N=55$ paired; on $N=55$, 6-thread Wide averaged 3.88~s at 63.7\% efficiency).}
+
+\vspace{5pt}
+\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont $^{\dagger}$PDB~2P15 and 3EBP crashed (\texttt{SIGSEGV}) in 6-thread pocket QuickVina-W ($N=55$ paired; on $N=55$, 6-thread Wide averaged 3.88~s at 63.7\% efficiency).}
 \end{table*}
 
 
@@ -393,12 +396,25 @@ Browser prep (3D \texttt{.mol2}) $\to$ Wasm & 57/57 & 68.4\% & 71.9\% & 0.84~\AA
 \bottomrule
 \end{tabular}%
 }
+
+\vspace{6pt}
+\footnotesize
+\setlength{\tabcolsep}{7pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\rowcolor{subhdr}\multicolumn{9}{@{}l}{\textbf{B. In-browser \texttt{propka.ts} vs official PROPKA~3.5.1 (7{,}306 ionizable residues across 57 receptors, $\text{pH}~7.4$)}} \\
+\midrule
+\textbf{Metric} & \textbf{Overall ($N\!=\!7{,}306$)} & \textbf{ASP} & \textbf{GLU} & \textbf{HIS} & \textbf{CYS} & \textbf{TYR} & \textbf{LYS} & \textbf{ARG} \\
+\midrule
+Exact $\text{pH}~7.4$ match & \textbf{98.6\%} (MAE 0.47~$\text{p}K_a$) & 97.7\% & 97.7\% & 96.8\% & 96.5\% & 100\% & 99.3\% & 100\% \\
+\rowcolor{rowtint}Residue count / error & $R=0.976$, RMSE 0.92~$\text{p}K_a$ & 1{,}414 & 1{,}529 & 646 & 202 & 985 & 1{,}257 & 1{,}273 \\
+\bottomrule
+\end{tabular}%
+}
+
 \vspace{5pt}
-\parbox{\textwidth}{\footnotesize
-\textbf{B. In-browser \texttt{propka.ts} vs PROPKA~3.5.1 (7{,}306 ionizable residues across 57 receptors, $\text{pH}~7.4$):}
-MAE 0.47~$\text{p}K_a$, RMSE 0.92~$\text{p}K_a$, $R=0.976$, \textbf{98.6\%} state match
-(ASP 97.7\%, GLU 97.7\%, HIS 96.8\%, CYS 96.5\%, TYR 100\%, LYS 99.3\%, ARG 100\%).\\[2pt]
-{\scriptsize WebGPU parentheses: GPU-only subset before Wasm fallback (1 ligand $>32$ torsions; 6 large peptides in Standard). SMILES parentheses: $N=57$ overall (cf.\ 35.8\%~\cite{lacour2026}).}}
+\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont WebGPU parentheses: GPU-only subset before Wasm fallback (1 ligand $>32$ torsions; 6 large peptides in Standard). SMILES parentheses: $N=57$ overall (5 polycycles fail-closed; cf.\ 35.8\%~\cite{lacour2026}).}
 \end{table*}
 
 \paragraph{In-browser structure preparation.}
@@ -481,8 +497,9 @@ AutoDock Vina (lit.)$^{\S}$~\cite{su2019,che2025} & 0.604 & $+0.528$ & --- & 55-
 \bottomrule
 \end{tabular}%
 }
-\vspace{2pt}
-\parbox{\textwidth}{\scriptsize Site/Pose $\le 4$~\AA{}: centroid distance and pose RMSD; BED$_{\text{SC}}$: size-controlled BEDROC$_{80.5}$. Hit Rate: tie-averaged top-1\% ($k=3$) / 5\% ($k=14$) cognate recovery (5{,}000 resamples). $^{\S}$Official Vina~\cite{su2019}; $^{\ddagger}$monomer blind docking ($<4$~\AA{})~\cite{che2025}.}
+
+\vspace{5pt}
+\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont Site/Pose $\le 4$~\AA{}: centroid distance and pose RMSD; BED$_{\text{SC}}$: size-controlled BEDROC$_{80.5}$. Hit Rate: tie-averaged top-1\% ($k=3$) / 5\% ($k=14$) cognate recovery (5{,}000 resamples). $^{\S}$Official Vina~\cite{su2019}; $^{\ddagger}$monomer blind docking ($<4$~\AA{})~\cite{che2025}.}
 \end{table*}
 
 
@@ -549,8 +566,9 @@ VinaTogether Wide-Quick & 60.2 $\pm$ 5.4\% [61.4, 64.9, 54.4] & 65.5 $\pm$ 5.4\%
 \bottomrule
 \end{tabular}%
 }
-\vspace{2pt}
-\parbox{\textwidth}{\scriptsize Panel~A: interleaved on 6 P-cores (seed \texttt{20260101}). Panel~B: seeds \texttt{20260101}--\texttt{20260103}. $^{*}$36/57 on each seed; per-complex flips match QuickVina~2.1.}
+
+\vspace{5pt}
+\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont Panel~A: interleaved on 6 P-cores (seed \texttt{20260101}). Panel~B: seeds \texttt{20260101}--\texttt{20260103}. $^{*}$36/57 on each seed; per-complex flips match QuickVina~2.1.}
 \end{table*}
 
 
@@ -600,8 +618,9 @@ Wasm Standard vs native QuickVina~2.1 (seed 42)  & 0.885 & 0.891 (0.496) & 3/5 &
 \bottomrule
 \end{tabular}%
 }
-\vspace{2pt}
-\parbox{\textwidth}{\scriptsize Archived data in \texttt{benchmarks/browser\_p2p/results/}: \texttt{scores300\_20261205\_\{normal,quick\}\_5.json} and \texttt{scores300\_3ptb\_std\_vs\_quick\_affinities.tsv}.}
+
+\vspace{5pt}
+\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont Archived data in \texttt{benchmarks/browser\_p2p/results/}: \texttt{scores300\_20261205\_\{normal,quick\}\_5.json} and \texttt{scores300\_3ptb\_std\_vs\_quick\_affinities.tsv}.}
 \end{table*}
 
 \end{document}
