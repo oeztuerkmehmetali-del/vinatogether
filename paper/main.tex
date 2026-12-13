@@ -62,7 +62,7 @@ Here we present VinaTogether to remove both bottlenecks within one system (Figur
 
 \subsection{A unified docking core and peer-to-peer browser platform}
 
-Virtual screening in most experimental laboratories stalls at two separate walls: standard single-core docking engines run slowly on personal computers, while multi-compound screens still demand command-line pipelines or dedicated compute clusters. VinaTogether removes both walls within one architecture (Figure~\ref{fig:design}). Inside the docking core, we stripped per-step memory-allocation and redundant gradient-lookup overhead from the QuickVina search loop, parallelised receptor grid setup across threads, and restored exact AutoDock Vina torsional-entropy scoring across native and browser builds (Extended Methods~E1). One binary combines two search topologies with two step budgets to match distinct biological tasks: \emph{Standard} runs independent trajectories inside a known pocket, \emph{Wide} coordinates trajectories through QuickVina-W's spatial octree across whole protein surfaces, and \emph{Quick} and \emph{Wide-Quick} stop stagnant trajectories early in proportion to ligand flexibility.
+Virtual screening in most experimental laboratories stalls at two separate walls: standard single-core docking engines run slowly on personal computers, while multi-compound screens still demand command-line pipelines or dedicated compute clusters. VinaTogether removes both walls within one architecture (Figure~\ref{fig:design}). Inside the docking core, we stripped per-step memory-allocation and redundant gradient-lookup overhead from the QuickVina search loop, parallelised receptor grid setup across threads, and restored exact AutoDock Vina torsional-entropy scoring across native and browser builds (Extended Methods~\ref{sec:engine_opt}). One binary combines two search topologies with two step budgets to match distinct biological tasks: \emph{Standard} runs independent trajectories inside a known pocket, \emph{Wide} coordinates trajectories through QuickVina-W's spatial octree across whole protein surfaces, and \emph{Quick} and \emph{Wide-Quick} stop stagnant trajectories early in proportion to ligand flexibility.
 
 Above the engine, the entire preparation, docking, and analysis workflow runs locally inside standard web browsers without installation (Figure~\ref{fig:design}A). A user uploads an unprotonated protein structure and compound list, detects cavities and assigns $\text{pH}~7.4$ protonation states locally, and can share an encrypted room link for live peer-to-peer compute sharing. Colleagues opening that link on laptops, desktops, or smartphones verify input identity via SHA-256, pull unfinished molecules one at a time at their device's own speed, and return 3D poses that every peer physically re-scores before updating one shared ranking table. Automatic local checkpointing and portable session files let interrupted screens resume across reloads or devices, while interactive 3D pose inspection and one-click PyMOL export streamline hit review. To separate single-device engine gains from multi-device pooling, we first measured how much speed refactoring alone delivers at full search budget.
 
@@ -110,7 +110,7 @@ Placing our local baselines beside published \emph{de novo} CASF-2016 studies al
 
 \subsection{Flexibility-scaled early stopping reaches \texorpdfstring{4$\times$}{4x} speed-ups on known pockets}
 
-Inside a defined binding pocket, most Monte Carlo chains settle into their lowest-energy basin long before reaching the end of their nominal step count. Truncating every chain at one fixed step limit, however, penalises large, flexible drug-like ligands that require more moves to fold inside a cavity. VinaTogether's Quick and Wide-Quick modes instead halt a chain only when 20\% of that ligand's degree-of-freedom step budget passes without energy improvement, adapting patience automatically to molecular complexity (Extended Methods~E1).
+Inside a defined binding pocket, most Monte Carlo chains settle into their lowest-energy basin long before reaching the end of their nominal step count. Truncating every chain at one fixed step limit, however, penalises large, flexible drug-like ligands that require more moves to fold inside a cavity. VinaTogether's Quick and Wide-Quick modes instead halt a chain only when 20\% of that ligand's degree-of-freedom step budget passes without energy improvement, adapting patience automatically to molecular complexity (Extended Methods~\ref{sec:engine_opt}).
 
 \begin{figure*}[!t]
 \centering
@@ -163,9 +163,9 @@ AutoDock Vina (lit.)$^{\S}$~\cite{su2019} & --- & --- & 7.70 & --- \\
 \label{fig:screening}
 \end{figure*}
 
-At full search budget, single-threaded VinaTogether Wide reproduced QuickVina-W identically on every screening metric at \scrSpdVTWvsQVW$\times$ its speed (Table~\ref{tab:screening} and Figure~\ref{fig:screening}). VinaTogether Standard ran \scrSpdVTStd$\times$ faster than QuickVina~2.1 and matched its top-1\% enrichment, showing only a minor dip in full-list ROC-AUC and BEDROC from upstream \texttt{scip-qvina} trajectory differences (Figure~\ref{fig:screening}C and Extended Table~\ref{tab:ext_stats}).
+At full search budget, single-threaded VinaTogether Wide reproduced QuickVina-W identically on every screening metric at \scrSpdVTWvsQVW$\times$ its speed (Table~\ref{tab:screening} and Figure~\ref{fig:screening}). VinaTogether Standard ran \scrSpdVTStd$\times$ faster than QuickVina~2.1 and matched its top-1\% enrichment, showing only a minor dip in full-list ROC-AUC ($-0.95$~pp) and BEDROC from upstream \texttt{scip-qvina} trajectory differences (Figure~\ref{fig:screening}C and Extended Table~\ref{tab:ext_stats}).
 
-Early stopping traced the same speed--accuracy curve observed in pose recovery (Table~\ref{tab:screening} and Figure~\ref{fig:screening}C). Wide-Quick ran \scrSpdVTWQvsQV$\times$ faster than QuickVina~2.1 with only a slight reduction in overall ROC-AUC while keeping top-1\% enrichment and BEDROC statistically close to baseline, whereas \scrSpdVTStdQ$\times$-faster Quick incurred steeper losses across every metric. Size-controlled screening residuals preserved this exact ranking order across all six engines (Extended Table~\ref{tab:ext_stats}). Because raw Vina affinities inherently favour larger compounds, the browser interface offers seven non-destructive post-docking ranking views (\texttt{N1}--\texttt{N7}, covering ligand efficiency, SILE, fit quality, and heavy-atom regression residuals~\cite{pan2003,hopkins2004,nissink2009,jacobsson2006,reynolds2007,reynolds2008,garciasosa2010,carta2007}; Extended Methods~E2) without modifying stored poses or energies. Even with nearly fourfold single-core acceleration, however, throughput remains bounded by one machine's processors, motivating peer-to-peer compute sharing across networked browsers.
+Early stopping traced the same speed--accuracy curve observed in pose recovery (Table~\ref{tab:screening} and Figure~\ref{fig:screening}C). Wide-Quick ran \scrSpdVTWQvsQV$\times$ faster than QuickVina~2.1 with only a slight reduction in overall ROC-AUC while keeping top-1\% enrichment and BEDROC statistically close to baseline, whereas \scrSpdVTStdQ$\times$-faster Quick incurred steeper losses across every metric. Size-controlled screening residuals preserved this exact ranking order across all six engines (Extended Table~\ref{tab:ext_stats}). Because raw Vina affinities inherently favour larger compounds, the browser interface offers seven non-destructive post-docking ranking views (\texttt{N1}--\texttt{N7}, covering ligand efficiency, SILE, fit quality, and heavy-atom regression residuals~\cite{pan2003,hopkins2004,nissink2009,jacobsson2006,reynolds2007,reynolds2008,garciasosa2010,carta2007}; Extended Methods~\ref{sec:browser_arch}) without modifying stored poses or energies. Even with nearly fourfold single-core acceleration, however, throughput remains bounded by one machine's processors, motivating peer-to-peer compute sharing across networked browsers.
 
 \subsection{Browser validation and five-device pooling}
 
@@ -276,6 +276,7 @@ Claude (Anthropic) and Google Antigravity (Google) assisted with software engine
 \twocolumn[\begin{center}\Large\bfseries\sffamily Extended Methods\end{center}\vspace{0.6em}]
 
 \section{Engine architecture and CPU optimisations}
+\label{sec:engine_opt}
 
 VinaTogether builds on the Apache-2.0 Quantori fork of QuickVina~2~\cite{scipqvina} (commit \texttt{a75c260}), compiled with GCC~15 (\texttt{-O3 -DNDEBUG -flto -ffp-contract=off}) for portable x86-64 binaries. Because \texttt{scip-qvina} branches from a QuickVina~2 snapshot whose local-search acceptance differs slightly from the later QuickVina~2.1 binary, \emph{Standard} mode shows minor stochastic path differences relative to QuickVina~2.1. By contrast, \emph{Wide} mode (\texttt{{-}{-}wide}) ports QuickVina-W's spatial octree directly and reproduces single-threaded QuickVina-W bit-for-bit.
 
@@ -348,6 +349,7 @@ Blind (16) & QuickVina~2.1          & 57 & 39.07~s & 9.39~s & 3.02~s & 4.16$\tim
 
 
 \section{Browser architecture, preparation, and zero-trust security}
+\label{sec:browser_arch}
 
 \paragraph{Local compute backends and browser validation.}
 Inside any modern browser, VinaTogether automatically selects the fastest local backend: WebGPU compute shaders, WebGL2 shaders, multi-threaded SIMD128 WebAssembly~\cite{haas2017} (\texttt{wd-mt.wasm} under \texttt{COOP/COEP}), or single-threaded WebAssembly (\texttt{wd-st.wasm}) fallback. To fit within browser RAM ($\le 220$~MB), grids use single precision (\texttt{f32}, $0.375$~\AA{} spacing up to $65^3~\text{\AA}^3$ and $\le 0.65$~\AA{} on larger blind boxes), followed by exact direct-sum rescoring. Pocket runs combine GPU and WebAssembly workers, whereas \texttt{Wide} mode assigns one WebAssembly thread per ligand.
@@ -542,6 +544,7 @@ VinaTogether Quick      & 54.4 $\pm$ 3.5\% [50.9, 54.4, 57.9] & 62.6 $\pm$ 1.0\%
 
 \newpage
 \section{Heterogeneous multi-device browser benchmark}
+\label{sec:p2p_bench}
 
 We prepared 300 compounds (24 ChEMBL, 276 ZINC) at $\text{pH}~7.4$ in the browser and docked them into an \texttt{fpocket} bovine $\beta$-trypsin cavity (PDB~3PTB, exhaustiveness 8) on \url{https://vinatogether.192-52-42-129.sslip.io/}. Ten live sessions ($n=1$ per count, 1--5 devices in Quick and Standard) completed with zero pose-verification rejections. Extended Table~\ref{tab:p2p_devices} details the five-device hardware inventory, workload shares, post-preparation and end-to-end wall times (including 7--9~s host preparation), and 300-compound ranking parity against both browser Standard and native QuickVina~2.1 (Figure~\ref{fig:sessionresults}).
 
