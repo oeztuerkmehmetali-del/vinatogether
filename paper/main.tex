@@ -23,8 +23,8 @@
 \titlespacing*{\subsection}{0pt}{1.3ex plus 0.3ex minus 0.2ex}{0.5ex}
 \setstretch{1.05}
 \raggedbottom
-\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
-\setlength{\dbltextfloatsep}{14pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{11pt plus 2pt minus 2pt}
 \hyphenation{Web-As-sem-bly Web-GPU Web-RTC}
 % Measured benchmark macros live in numbers.tex.
 \input{numbers.tex}
@@ -80,36 +80,48 @@ A natural first question is how much faster Vina-family docking can run strictly
 \centering
 \caption{Single-core docking accuracy and mean runtime across all 285 CASF-2016 crystal complexes (native C++ engine) alongside published \emph{de novo} baselines. Top-1 and Top-3 denote symmetry-corrected pose RMSD $\le 2.0$~\AA{}; bold marks head-to-head best values.}
 \label{tab:phase1}
+\renewcommand{\arraystretch}{1.22}
 \footnotesize
-\setlength{\tabcolsep}{4.5pt}
+\setlength{\tabcolsep}{5pt}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
+\rowcolor{subhdr}\multicolumn{8}{@{}l}{\textbf{A. Head-to-head benchmark (CASF-2016 3D ligand prep, intact complexes, identical inputs \& seed)}} \\
+\midrule
  & \multicolumn{3}{c}{\textbf{Known Pocket ($N=285$)}} & \multicolumn{3}{c}{\textbf{Whole-Protein Blind ($N=285$)}} & \textbf{Pocket Flex} \\
 \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(l){8-8}
 \textbf{Engine} & \textbf{Top-1 / Top-3} & \textbf{Med.\ RMSD} & \textbf{Time (Spd)} & \textbf{Top-1 / Top-3} & \textbf{Med.\ RMSD} & \textbf{Time (Spd)} & \textbf{10+ rot.\ ($n\!=\!45$)} \\
 \midrule
-\rowcolor{subhdr}\multicolumn{8}{@{}l}{\emph{Head-to-head benchmark (CASF-2016 3D ligand prep, intact complexes, identical inputs \& seed)}} \\
 QuickVina~2.1~\cite{alhossary2015} & \textbf{62.8\% / 73.7\%} & 1.07~\AA & 14.29~s (1.00$\times$) & 23.2\% / 31.2\% & 9.25~\AA & 29.47~s (1.00$\times$) & \textbf{35.6\%} \\
-\rowcolor{rowtint}QuickVina-W~\cite{hassan2017}      & 61.1\% / 70.9\% & \textbf{1.05~\AA} & 25.27~s (0.57$\times$) & \textbf{29.1\% / 38.9\%} & \textbf{7.46~\AA} & 27.79~s (1.06$\times$) & 31.1\% \\
-VinaTogether Standard   & 61.1\% / 72.6\% & 1.16~\AA & 8.55~s (1.67$\times$) & 25.6\% / 32.6\% & 7.77~\AA & 17.04~s (1.73$\times$) & 33.3\% \\
-\rowcolor{rowtint}VinaTogether Wide       & 61.1\% / 70.9\% & \textbf{1.05~\AA} & 11.20~s (1.28$\times$) & \textbf{29.1\% / 38.9\%} & \textbf{7.46~\AA} & 17.32~s (1.70$\times$) & 31.1\% \\
-\addlinespace[3pt]
-VinaTogether Quick      & 55.4\% / 65.6\% & 1.49~\AA & \textbf{3.25~s (4.40$\times$)} & 20.0\% / 23.5\% & 9.50~\AA & \textbf{7.17~s (4.11$\times$)} & 22.2\% \\
-\rowcolor{rowtint}VinaTogether Wide-Quick & 58.9\% / 67.7\% & 1.15~\AA & 3.97~s (3.60$\times$) & 18.6\% / 25.3\% & 10.81~\AA & 7.24~s (4.07$\times$) & 33.3\% \\
-\midrule
-\rowcolor{subhdr}\multicolumn{8}{@{}l}{\emph{Published CASF-2016 de novo docking baselines (external protocols)}} \\
-AutoDock Vina (lit.)~\cite{trott2010,cai2024,che2025}  & 52.3\%$^{\dagger}$ / --- & --- & --- & 34--47\%$^{\ddagger}$ / --- & 2.21--3.37~\AA$^{\ddagger}$ & --- & --- \\
-\rowcolor{rowtint}Vina-GPU (lit.)~\cite{ding2023,cai2024}               & 51.2\%$^{\dagger}$ / --- & --- & --- & --- & --- & --- & --- \\
-SMINA, Vina score (lit.)~\cite{lacour2026,koes2013}   & 47.3\%$^{*}$ / --- & 2.22~\AA$^{*}$ & --- & --- & --- & --- & --- \\
-\rowcolor{rowtint}QuickVina~2 (lit.)~\cite{alhossary2015,lacour2026}    & 35.8\%$^{*}$ / --- & 3.11~\AA$^{*}$ & --- & --- & --- & --- & --- \\
-QuickVina-W (lit.)~\cite{hassan2017,che2025,lacour2026} & 35.5\%$^{*}$ / --- & 3.21~\AA$^{*}$ & --- & 34--47\%$^{\ddagger}$ / --- & 2.48--3.12~\AA$^{\ddagger}$ & --- & --- \\
+\rowcolor{rowtint}QuickVina-W~\cite{hassan2017} & 61.1\% / 70.9\% & \textbf{1.05~\AA} & 25.27~s (0.57$\times$) & \textbf{29.1\% / 38.9\%} & \textbf{7.46~\AA} & 27.79~s (1.06$\times$) & 31.1\% \\
+VT Standard & 61.1\% / 72.6\% & 1.16~\AA & 8.55~s (1.67$\times$) & 25.6\% / 32.6\% & 7.77~\AA & 17.04~s (1.73$\times$) & 33.3\% \\
+\rowcolor{rowtint}VT Wide & 61.1\% / 70.9\% & \textbf{1.05~\AA} & 11.20~s (1.28$\times$) & \textbf{29.1\% / 38.9\%} & \textbf{7.46~\AA} & 17.32~s (1.70$\times$) & 31.1\% \\
+\addlinespace[2pt]
+VT Quick & 55.4\% / 65.6\% & 1.49~\AA & \textbf{3.25~s (4.40$\times$)} & 20.0\% / 23.5\% & 9.50~\AA & \textbf{7.17~s (4.11$\times$)} & 22.2\% \\
+\rowcolor{rowtint}VT Wide-Quick & 58.9\% / 67.7\% & 1.15~\AA & 3.97~s (3.60$\times$) & 18.6\% / 25.3\% & 10.81~\AA & 7.24~s (4.07$\times$) & 33.3\% \\
 \bottomrule
 \end{tabular}%
 }
 
+\vspace{4pt}
+\footnotesize
+\setlength{\tabcolsep}{0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\centering\arraybackslash}p{0.1725\textwidth}>{\centering\arraybackslash}p{0.1725\textwidth}>{\centering\arraybackslash}p{0.1725\textwidth}>{\centering\arraybackslash}p{0.1725\textwidth}@{}}
+\toprule
+\rowcolor{subhdr}\multicolumn{5}{@{}l}{\textbf{B. Published CASF-2016 \emph{de novo} docking baselines (external protocols)}} \\
+\midrule
+\textbf{Engine (Literature)} & \textbf{Pocket Top-1} & \textbf{Pocket Med.\ RMSD} & \textbf{Blind Top-1} & \textbf{Blind Med.\ RMSD} \\
+\midrule
+AutoDock Vina~\cite{trott2010,cai2024,che2025} & 52.3\%$^{\dagger}$ & --- & 34--47\%$^{\ddagger}$ & 2.21--3.37~\AA$^{\ddagger}$ \\
+\rowcolor{rowtint}Vina-GPU~\cite{ding2023,cai2024} & 51.2\%$^{\dagger}$ & --- & --- & --- \\
+SMINA, Vina score~\cite{lacour2026,koes2013} & 47.3\%$^{*}$ & 2.22~\AA$^{*}$ & --- & --- \\
+\rowcolor{rowtint}QuickVina~2~\cite{alhossary2015,lacour2026} & 35.8\%$^{*}$ & 3.11~\AA$^{*}$ & --- & --- \\
+QuickVina-W~\cite{hassan2017,che2025,lacour2026} & 35.5\%$^{*}$ & 3.21~\AA$^{*}$ & 34--47\%$^{\ddagger}$ & 2.48--3.12~\AA$^{\ddagger}$ \\
+\bottomrule
+\end{tabular}
+
 \vspace{5pt}
-\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont Protocol: Extended Methods~\ref{sec:casf_proto}; speed-ups relative to QuickVina~2.1 (1.00$\times$). $^{\dagger}$10-conformer RDKit ETKDG, 20~\AA{} box~\cite{cai2024}; $^{*}$single Gypsum-DL conformers ($N=279\text{--}283$)~\cite{lacour2026}; $^{\ddagger}$monomer chains, $+2$~\AA{} blind box, exh 8--64~\cite{che2025}.}
+\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont VT: VinaTogether; protocol in Extended Methods~\ref{sec:casf_proto}; speed-ups relative to QuickVina~2.1 (1.00$\times$). $^{\dagger}$10-conformer RDKit ETKDG, 20~\AA{} box~\cite{cai2024}; $^{*}$single Gypsum-DL conformers ($N=279\text{--}283$)~\cite{lacour2026}; $^{\ddagger}$monomer chains, $+2$~\AA{} blind box, exh 8--64~\cite{che2025}.}
 \end{table*}
 
 Stripping memory and grid-lookup overhead sped up full-budget pocket docking 1.7$\times$ over prebuilt QuickVina~2.1 while matching its pose accuracy within Monte Carlo seed noise (Table~\ref{tab:phase1}; Extended Methods~\ref{sec:casf_proto}). Same-toolchain controls on the 57 cluster representatives confirmed that our C++ refactoring drives this gain (1.57$\times$), whereas compiler flags add only a small increment and the upstream \texttt{scip-qvina} base provides no shortcut (Extended Table~\ref{tab:controls}). On whole-protein blind docking, single-threaded Wide reproduced QuickVina-W bit-for-bit across every seed, preserving its 5.9-point blind Top-1 advantage over QuickVina~2.1 while running 1.6$\times$ faster on blind boxes and 2.3$\times$ faster on known pockets.
@@ -122,7 +134,7 @@ Inside a defined binding pocket, most Monte Carlo chains settle into their lowes
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=\textwidth]{fig_costpose.pdf}
+\includegraphics[width=0.95\textwidth]{fig_costpose.pdf}
 \caption{VinaTogether accelerates pocket docking 3.6--4.4$\times$ over QuickVina~2.1 with explicit speed--accuracy trade-offs and six-core blind-grid scaling. \textbf{A}~Single-core run time (log scale) versus Top-1 pose accuracy ($\le 2$~\AA, 95\% cluster-bootstrap intervals on both axes) across all 285 CASF-2016 pocket complexes. \textbf{B}~Pocket Top-1 pose accuracy ($\pm 95\%$ Wilson intervals) grouped by rotatable bond count ($n=115$, $125$, and $45$). \textbf{C}~Six-core whole-protein blind run time (mean $\pm$ SEM) decomposed into grid setup and search + I/O across the 57 CASF-2016 cluster representatives.}
 \label{fig:costpose}
 \end{figure*}
@@ -145,32 +157,33 @@ To test whether accelerated search preserves the hit-ranking behaviour of full-b
 \centering
 \caption{Cross-docking screening across 57 CASF-2016 targets $\times$ 285 ligands (16{,}245 pairs per engine), reporting exact tie-averaged ROC-AUC (\%), BEDROC$_{80.5}$ ($\alpha=80.5$, 0--100)~\cite{truchon2007}, EF$_{1\%}$ ($k=3$), and mean per-pair runtime. Bold marks head-to-head best values.}
 \label{tab:screening}
+\renewcommand{\arraystretch}{1.28}
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{4pt}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Engine} & \textbf{ROC-AUC} & \textbf{BEDROC} & \textbf{EF$_{1\%}$} & \textbf{Time (Spd)} \\
+\rowcolor{subhdr}\textbf{Engine} & \textbf{ROC-AUC} & \textbf{BEDROC} & \textbf{EF$_{1\%}$} & \textbf{Time (Spd)} \\
 \midrule
 QuickVina~2.1~\cite{alhossary2015} & \scrAucQV     & \scrBedrocQV     & \scrEfOneQV     & \scrWallQV \\
 \rowcolor{rowtint}QuickVina-W~\cite{hassan2017}      & \scrAucQVW    & \scrBedrocQVW    & \scrEfOneQVW    & \scrWallQVW \\
-VinaTogether Standard   & \scrAucVTStd  & \scrBedrocVTStd  & \scrEfOneVTStd  & \scrWallVTStd \\
-\rowcolor{rowtint}VinaTogether Wide       & \scrAucVTW    & \scrBedrocVTW    & \scrEfOneVTW    & \scrWallVTW \\
+VT Standard   & \scrAucVTStd  & \scrBedrocVTStd  & \scrEfOneVTStd  & \scrWallVTStd \\
+\rowcolor{rowtint}VT Wide       & \scrAucVTW    & \scrBedrocVTW    & \scrEfOneVTW    & \scrWallVTW \\
 \addlinespace[3pt]
-VinaTogether Quick      & \scrAucVTStdQ & \scrBedrocVTStdQ & \scrEfOneVTStdQ & \scrWallVTStdQ \\
-\rowcolor{rowtint}VinaTogether Wide-Quick & \scrAucVTWQ   & \scrBedrocVTWQ   & \scrEfOneVTWQ   & \scrWallVTWQ \\
+VT Quick      & \scrAucVTStdQ & \scrBedrocVTStdQ & \scrEfOneVTStdQ & \scrWallVTStdQ \\
+\rowcolor{rowtint}VT Wide-Quick & \scrAucVTWQ   & \scrBedrocVTWQ   & \scrEfOneVTWQ   & \scrWallVTWQ \\
 \midrule
 AutoDock Vina (lit.)$^{\S}$~\cite{su2019} & --- & --- & 7.70 & --- \\
 \bottomrule
 \end{tabular}}
 
 \vspace{5pt}
-\parbox{\columnwidth}{\scriptsize\linespread{1.15}\selectfont 12 workers shared 6 P-cores (SMT times; ratios match Table~\ref{tab:phase1}). $^{\S}$Official Vina~\cite{su2019}.}
+\parbox{\columnwidth}{\scriptsize\linespread{1.15}\selectfont VT: VinaTogether; 12 workers shared 6 P-cores (SMT times; ratios match Table~\ref{tab:phase1}). $^{\S}$Official Vina~\cite{su2019}.}
 \end{table}
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=\textwidth]{fig_screening.pdf}
+\includegraphics[width=0.95\textwidth]{fig_screening.pdf}
 \caption{Scoring, cluster ranking, and 57-target cross-docking screening across CASF-2016 (5{,}000-resample 57-cluster bootstrap 95\% confidence intervals; exact tie-averaged screening metrics). \textbf{A}~Cognate pocket affinity scoring (Pearson~$R$, $N=285$) and within-cluster ranking (Spearman~$\rho$, 57 clusters). \textbf{B}~Cross-docking screening across 57 targets $\times$ 285 ligands (16{,}245 pairs per engine, anchored at 50\% random), showing tie-averaged raw and size-controlled ROC-AUC alongside EF$_{1\%}$ and BEDROC$_{80.5}$. \textbf{C}~Paired 57-target differences against QuickVina~2.1 on percentage-point ($\Delta$ROC-AUC) and fold-enrichment ($\Delta$EF$_{1\%}$) scales.}
 \label{fig:screening}
 \end{figure*}
@@ -187,7 +200,7 @@ With browser accuracy confirmed, we asked whether peer-to-peer compute sharing g
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=\textwidth]{fig_sessionmerged.pdf}
+\includegraphics[width=0.95\textwidth]{fig_sessionmerged.pdf}
 \caption{Pooling five everyday devices in a VinaTogether browser session accelerates a 300-molecule ChEMBL/ZINC screen up to 4.3$\times$ on PDB~3PTB. \textbf{A}~Share of molecules and mean per-lane search time (\texttt{s/lig} across concurrent CPU/WebGPU lanes inside the 78~s session) in the five-device Standard run. \textbf{B}~Post-preparation wall-clock run time ($n=1$ live session per point) from one laptop to five devices in Quick (2.9$\times$, 100~s to 34~s) and Standard (4.3$\times$, 336~s to 78~s); dashed lines show host-anchored thread-count scaling.}
 \label{fig:sessionresults}
 \end{figure*}
