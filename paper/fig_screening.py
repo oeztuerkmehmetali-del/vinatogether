@@ -15,11 +15,11 @@ plt.rcParams.update({
     "font.sans-serif": ["Liberation Sans", "Arial", "Helvetica"],
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
-    "font.size": 8.0,
-    "axes.labelsize": 7.8,
-    "xtick.labelsize": 7.0,
-    "ytick.labelsize": 7.1,
-    "legend.fontsize": 6.3,
+    "font.size": 8.8,
+    "axes.labelsize": 8.6,
+    "xtick.labelsize": 7.9,
+    "ytick.labelsize": 8.0,
+    "legend.fontsize": 7.3,
     "axes.linewidth": 0.7,
     "xtick.major.width": 0.65,
     "ytick.major.width": 0.65,
@@ -58,12 +58,12 @@ with open(REPORTS_DIR / "screening_pocket_e8_t1.json") as f:
 
 engines_order = ["qv21", "qvw", "vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
 
-fig = plt.figure(figsize=(6.9, 2.85))
+fig = plt.figure(figsize=(6.9, 3.05))
 
-axA = fig.add_axes([0.108, 0.27, 0.172, 0.59])
-axB = fig.add_axes([0.300, 0.27, 0.265, 0.59])
-axC1 = fig.add_axes([0.732, 0.27, 0.120, 0.59])
-axC2 = fig.add_axes([0.867, 0.27, 0.120, 0.59])
+axA = fig.add_axes([0.110, 0.20, 0.175, 0.69])
+axB = fig.add_axes([0.322, 0.20, 0.268, 0.69])
+axC1 = fig.add_axes([0.742, 0.20, 0.114, 0.69])
+axC2 = fig.add_axes([0.874, 0.20, 0.114, 0.69])
 
 # ==========================================
 # Panel A: Scoring & cluster ranking (N = 285, cognate; 5,000-resample 95% bootstrap CIs)
@@ -110,9 +110,9 @@ width = 0.37
 err_kw = dict(ecolor=INK, elinewidth=0.75, capsize=1.7, capthick=0.75)
 axA.grid(axis="x", color="#EBEEF2", linewidth=0.55, zorder=0)
 axA.barh(y_pos - width / 2, pear_rs, width, xerr=[pear_err_lo, pear_err_hi], error_kw=err_kw,
-         label="Scoring (Pearson R)", color=BLUE, edgecolor="none", zorder=3)
+         label="Scoring (R)", color=BLUE, edgecolor="none", zorder=3)
 axA.barh(y_pos + width / 2, spear_s, width, xerr=[spear_err_lo, spear_err_hi], error_kw=err_kw,
-         label="Ranking (Spearman ρ)", color=ORANGE, edgecolor="none", zorder=3)
+         label="Ranking (ρ)", color=ORANGE, edgecolor="none", zorder=3)
 
 axA.set_yticks(y_pos)
 axA.set_yticklabels([ENGINE_LABELS[e] for e in engines_order])
@@ -120,8 +120,8 @@ axA.invert_yaxis()
 axA.set_xlim(0.25, 0.68)
 axA.set_xticks([0.3, 0.4, 0.5, 0.6])
 axA.set_xlabel("Correlation coefficient")
-axA.set_title("A   Scoring & ranking", loc="left", fontweight="bold", fontsize=8.4, pad=8)
-axA.legend(frameon=False, fontsize=6.2, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=1, handlelength=1.0, handletextpad=0.4)
+axA.set_title("A   Scoring & ranking", loc="left", fontweight="bold", fontsize=9.2, pad=8)
+axA.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.42, -0.19), ncol=2, columnspacing=0.65, handlelength=0.9, handletextpad=0.3)
 for sp in ("top", "right"):
     axA.spines[sp].set_visible(False)
 
@@ -194,12 +194,12 @@ axB.invert_yaxis()
 axB.set_xlim(50, 92.5)
 axB.set_xticks([50, 55, 60, 65, 70])
 axB.set_xlabel("ROC-AUC (%, 50 = random)")
-axB.set_title("B   Forward screening (57 × 285)", loc="left", fontweight="bold", fontsize=8.4, pad=8)
+axB.set_title("B   Forward screening (57 × 285)", loc="left", fontweight="bold", fontsize=9.2, pad=8)
 
 for idx, (ef1, bed) in enumerate(zip(ef1s, bedrocs)):
-    axB.text(70.8, idx, f"EF1%: {ef1 + 1e-9:.1f} | BEDROC: {bed + 1e-9:.1f}", va="center", ha="left", fontsize=5.5, color="#2B313B", fontweight="bold")
+    axB.text(70.6, idx, f"EF1%: {ef1 + 1e-9:.1f} | BED: {bed + 1e-9:.1f}", va="center", ha="left", fontsize=6.7, color="#2B313B", fontweight="bold")
 
-axB.legend(frameon=False, fontsize=6.2, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=1, handlelength=1.0, handletextpad=0.4)
+axB.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.48, -0.19), ncol=2, columnspacing=0.65, handlelength=0.9, handletextpad=0.3)
 for sp in ("top", "right"):
     axB.spines[sp].set_visible(False)
 
@@ -238,12 +238,12 @@ for idx, arm in enumerate(arm_order):
     )
 
 axC1.set_yticks(y_c)
-axC1.set_yticklabels(arm_labels, fontsize=6.5)
+axC1.set_yticklabels(arm_labels, fontsize=7.4)
 axC1.invert_yaxis()
 axC1.set_xlim(-4.3, 1.0)
 axC1.set_xticks([-4, -2, 0])
 axC1.set_xlabel("Δ ROC-AUC (pp)")
-axC1.set_title("C   Paired diff. vs QV 2.1", loc="left", fontweight="bold", fontsize=8.4, pad=8)
+axC1.set_title("C   Paired diff. vs QV 2.1", loc="left", fontweight="bold", fontsize=9.2, pad=8)
 
 axC2.set_yticks(y_c)
 axC2.set_yticklabels([])
@@ -252,11 +252,11 @@ axC2.set_xlim(-4.9, 1.5)
 axC2.set_xticks([-4, -2, 0])
 axC2.set_xlabel("Δ EF1% (fold)")
 
-axC1.plot([], [], "o", markersize=4.5, color=BLUE, label="Δ ROC-AUC (pp)")
-axC2.plot([], [], "^", markersize=4.8, color=ORANGE, label="Δ EF1% (fold)")
-axC1.legend(frameon=False, fontsize=6.1, loc="upper center", bbox_to_anchor=(0.55, -0.22), ncol=1, handlelength=1.0, handletextpad=0.35)
-axC2.legend(frameon=False, fontsize=6.1, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=1, handlelength=1.0, handletextpad=0.35)
+axC1.plot([], [], "o", markersize=4.8, color=BLUE, label="Δ ROC-AUC")
+axC2.plot([], [], "^", markersize=5.0, color=ORANGE, label="Δ EF1%")
+axC1.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.48, -0.19), ncol=1, handlelength=0.9, handletextpad=0.3)
+axC2.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.48, -0.19), ncol=1, handlelength=0.9, handletextpad=0.3)
 
-fig.savefig(PAPER_DIR / "fig_screening.pdf", bbox_inches="tight")
-fig.savefig(PAPER_DIR / "fig_screening.png", dpi=350, bbox_inches="tight")
+fig.savefig(PAPER_DIR / "fig_screening.pdf", bbox_inches="tight", pad_inches=0.04)
+fig.savefig(PAPER_DIR / "fig_screening.png", dpi=350, bbox_inches="tight", pad_inches=0.04)
 print("Successfully regenerated fig_screening.pdf and fig_screening.png")

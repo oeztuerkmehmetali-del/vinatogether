@@ -14,16 +14,16 @@ plt.rcParams.update({
     "font.sans-serif": ["Liberation Sans", "Arial", "Helvetica"],
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
-    "font.size": 8.0,
-    "axes.labelsize": 8.0,
-    "xtick.labelsize": 7.2,
-    "ytick.labelsize": 7.2,
-    "legend.fontsize": 6.4,
-    "axes.linewidth": 0.7,
-    "xtick.major.width": 0.65,
-    "ytick.major.width": 0.65,
-    "xtick.major.size": 3.0,
-    "ytick.major.size": 3.0,
+    "font.size": 8.8,
+    "axes.labelsize": 8.8,
+    "xtick.labelsize": 8.0,
+    "ytick.labelsize": 8.0,
+    "legend.fontsize": 7.3,
+    "axes.linewidth": 0.75,
+    "xtick.major.width": 0.7,
+    "ytick.major.width": 0.7,
+    "xtick.major.size": 3.2,
+    "ytick.major.size": 3.2,
     "axes.edgecolor": "#1F242B",
     "text.color": "#1F242B",
     "axes.labelcolor": "#1F242B",
@@ -60,11 +60,11 @@ def wilson_err(pct_list, n_list):
         hi_e.append(max(0.0, 100.0 * (center + half) - pct))
     return np.array([lo_e, hi_e])
 
-fig = plt.figure(figsize=(6.9, 2.85))
+fig = plt.figure(figsize=(6.9, 3.05))
 
-axA = fig.add_axes([0.068, 0.23, 0.228, 0.63])
-axB = fig.add_axes([0.354, 0.23, 0.220, 0.63])
-axC = fig.add_axes([0.708, 0.23, 0.246, 0.63])
+axA = fig.add_axes([0.072, 0.21, 0.242, 0.67])
+axB = fig.add_axes([0.376, 0.21, 0.232, 0.67])
+axC = fig.add_axes([0.725, 0.21, 0.258, 0.67])
 
 # ==========================================
 # Panel A: Speed vs Top-1 pose accuracy (N = 285, with 95% bootstrap CIs)
@@ -97,26 +97,26 @@ for ek, lbl, col in zip(eng_keys, labels, colors):
     )
     halo = {"boxstyle": "round,pad=0.12", "facecolor": "white", "edgecolor": "none", "alpha": 0.86}
     if ek == "qv21":
-        axA.annotate(lbl, (rt, t1), xytext=(5, 8), textcoords="offset points", fontsize=6.0, ha="left", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate(lbl, (rt, t1), xytext=(5, 8), textcoords="offset points", fontsize=7.0, ha="left", color=col, fontweight="bold", bbox=halo, zorder=4)
     elif ek == "qvw":
-        axA.annotate(lbl, (rt, t1), xytext=(0, -16), textcoords="offset points", fontsize=6.0, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate(lbl, (rt, t1), xytext=(0, -17), textcoords="offset points", fontsize=7.0, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
     elif ek == "vt_std":
-        axA.annotate("VT Standard\n(1.7×)", (rt, t1), xytext=(-6, 12), textcoords="offset points", fontsize=5.8, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate("VT Standard\n(1.7×)", (rt, t1), xytext=(-6, 13), textcoords="offset points", fontsize=6.9, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
     elif ek == "vt_w":
-        axA.annotate("VT Wide\n(1.3×)", (rt, t1), xytext=(0, -21), textcoords="offset points", fontsize=5.8, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate("VT Wide\n(1.3×)", (rt, t1), xytext=(0, -23), textcoords="offset points", fontsize=6.9, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
     elif ek == "vt_std_quick":
-        axA.annotate(lbl, (rt, t1), xytext=(4, -15), textcoords="offset points", fontsize=5.9, ha="left", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate(lbl, (rt, t1), xytext=(4, -16), textcoords="offset points", fontsize=6.9, ha="left", color=col, fontweight="bold", bbox=halo, zorder=4)
     else:
-        axA.annotate("VT W-Quick\n(3.6×)", (rt, t1), xytext=(-2, 10), textcoords="offset points", fontsize=5.8, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate("VT W-Quick\n(3.6×)", (rt, t1), xytext=(2, 11), textcoords="offset points", fontsize=6.9, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
 
 axA.set_xscale("log")
-axA.set_xlim(2.4, 37)
+axA.set_xlim(2.3, 39)
 axA.set_xticks([3, 5, 10, 25])
 axA.set_xticklabels(["3", "5", "10", "25"])
 axA.minorticks_off()
 axA.set_xlabel("Mean single-core runtime (s, log scale)")
 axA.set_ylabel("Top-1 pose accuracy (≤ 2 Å, %)")
-axA.set_title("A   Speed vs accuracy", loc="left", fontweight="bold", fontsize=8.5, pad=8)
+axA.set_title("A   Speed vs accuracy", loc="left", fontweight="bold", fontsize=9.5, pad=8)
 axA.set_ylim(45.5, 72.5)
 for sp in ("top", "right"):
     axA.spines[sp].set_visible(False)
@@ -148,9 +148,9 @@ axB.set_xticks(x)
 axB.set_xticklabels(["0–4\n(n = 115)", "5–9\n(n = 125)", "10+\n(n = 45)"])
 axB.set_xlabel("Rotatable bonds")
 axB.set_ylabel("Top-1 accuracy (%)")
-axB.set_title("B   Accuracy by rotatable bonds", loc="left", fontweight="bold", fontsize=8.5, pad=8)
-axB.set_ylim(0, 103)
-axB.legend(frameon=False, fontsize=5.9, loc="upper right", ncol=2, columnspacing=0.55, handlelength=0.9, handletextpad=0.3, borderpad=0.1)
+axB.set_title("B   Accuracy by rotatable bonds", loc="left", fontweight="bold", fontsize=9.5, pad=8)
+axB.set_ylim(0, 106)
+axB.legend(frameon=False, fontsize=6.9, loc="upper right", ncol=2, columnspacing=0.55, handlelength=0.9, handletextpad=0.3, borderpad=0.1)
 for sp in ("top", "right"):
     axB.spines[sp].set_visible(False)
 
@@ -177,18 +177,18 @@ axC.barh(
 )
 
 for i, (tot, sem) in enumerate(zip(totals, sems)):
-    axC.text(tot + sem + 0.22, y_pos[i], f"{tot:.2f} s", va="center", ha="left", fontsize=6.3, fontweight="bold", color=INK)
+    axC.text(tot + sem + 0.24, y_pos[i], f"{tot:.2f} s", va="center", ha="left", fontsize=7.3, fontweight="bold", color=INK)
 
 axC.set_yticks(y_pos)
 axC.set_yticklabels(engines)
 axC.invert_yaxis()
-axC.set_xlim(0, 12.8)
-axC.set_xlabel("6-core blind runtime (s, mean ± SEM)", fontsize=7.6)
-axC.set_title("C   Six-core scaling", loc="left", fontweight="bold", fontsize=8.5, pad=8)
-axC.legend(frameon=False, fontsize=6.1, loc="lower right", handlelength=1.0, handletextpad=0.35, borderpad=0.2)
+axC.set_xlim(0, 13.5)
+axC.set_xlabel("6-core blind time (s, mean ± SEM)", fontsize=8.3)
+axC.set_title("C   Six-core scaling", loc="left", fontweight="bold", fontsize=9.5, pad=8)
+axC.legend(frameon=False, fontsize=7.2, loc="lower right", handlelength=1.0, handletextpad=0.35, borderpad=0.2)
 for sp in ("top", "right"):
     axC.spines[sp].set_visible(False)
 
-fig.savefig(OUT_DIR / "fig_costpose.pdf", bbox_inches="tight", pad_inches=0.05)
-fig.savefig(OUT_DIR / "fig_costpose.png", dpi=350, bbox_inches="tight", pad_inches=0.05)
+fig.savefig(OUT_DIR / "fig_costpose.pdf", bbox_inches="tight", pad_inches=0.04)
+fig.savefig(OUT_DIR / "fig_costpose.png", dpi=350, bbox_inches="tight", pad_inches=0.04)
 print("Successfully generated fig_costpose.pdf and fig_costpose.png")

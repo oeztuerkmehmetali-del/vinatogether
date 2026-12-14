@@ -21,10 +21,11 @@
 \titleformat{\subsection}{\normalsize\bfseries\sffamily}{\thesubsection}{0.5em}{}
 \titlespacing*{\section}{0pt}{1.6ex plus 0.4ex minus 0.2ex}{0.8ex}
 \titlespacing*{\subsection}{0pt}{1.3ex plus 0.3ex minus 0.2ex}{0.5ex}
-\setstretch{1.05}
+\setstretch{1.04}
 \raggedbottom
-\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
-\setlength{\dbltextfloatsep}{11pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{8pt plus 2pt minus 2pt}
 \hyphenation{Web-As-sem-bly Web-GPU Web-RTC}
 % Measured benchmark macros live in numbers.tex.
 \input{numbers.tex}
@@ -80,7 +81,7 @@ A natural first question is how much faster Vina-family docking can run strictly
 \centering
 \caption{Single-core docking accuracy and mean runtime across all 285 CASF-2016 crystal complexes (native C++ engine) alongside published \emph{de novo} baselines. Top-1 and Top-3 denote symmetry-corrected pose RMSD $\le 2.0$~\AA{}; bold marks head-to-head best values.}
 \label{tab:phase1}
-\renewcommand{\arraystretch}{1.22}
+\renewcommand{\arraystretch}{1.18}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
 \resizebox{\textwidth}{!}{%
@@ -134,7 +135,7 @@ Inside a defined binding pocket, most Monte Carlo chains settle into their lowes
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.95\textwidth]{fig_costpose.pdf}
+\includegraphics[width=\textwidth]{fig_costpose.pdf}
 \caption{VinaTogether accelerates pocket docking 3.6--4.4$\times$ over QuickVina~2.1 with explicit speed--accuracy trade-offs and six-core blind-grid scaling. \textbf{A}~Single-core run time (log scale) versus Top-1 pose accuracy ($\le 2$~\AA, 95\% cluster-bootstrap intervals on both axes) across all 285 CASF-2016 pocket complexes. \textbf{B}~Pocket Top-1 pose accuracy ($\pm 95\%$ Wilson intervals) grouped by rotatable bond count ($n=115$, $125$, and $45$). \textbf{C}~Six-core whole-protein blind run time (mean $\pm$ SEM) decomposed into grid setup and search + I/O across the 57 CASF-2016 cluster representatives.}
 \label{fig:costpose}
 \end{figure*}
@@ -157,7 +158,7 @@ To test whether accelerated search preserves the hit-ranking behaviour of full-b
 \centering
 \caption{Cross-docking screening across 57 CASF-2016 targets $\times$ 285 ligands (16{,}245 pairs per engine), reporting exact tie-averaged ROC-AUC (\%), BEDROC$_{80.5}$ ($\alpha=80.5$, 0--100)~\cite{truchon2007}, EF$_{1\%}$ ($k=3$), and mean per-pair runtime. Bold marks head-to-head best values.}
 \label{tab:screening}
-\renewcommand{\arraystretch}{1.28}
+\renewcommand{\arraystretch}{1.20}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \resizebox{\columnwidth}{!}{%
@@ -183,7 +184,7 @@ AutoDock Vina (lit.)$^{\S}$~\cite{su2019} & --- & --- & 7.70 & --- \\
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.95\textwidth]{fig_screening.pdf}
+\includegraphics[width=\textwidth]{fig_screening.pdf}
 \caption{Scoring, cluster ranking, and 57-target cross-docking screening across CASF-2016 (5{,}000-resample 57-cluster bootstrap 95\% confidence intervals; exact tie-averaged screening metrics). \textbf{A}~Cognate pocket affinity scoring (Pearson~$R$, $N=285$) and within-cluster ranking (Spearman~$\rho$, 57 clusters). \textbf{B}~Cross-docking screening across 57 targets $\times$ 285 ligands (16{,}245 pairs per engine, anchored at 50\% random), showing tie-averaged raw and size-controlled ROC-AUC alongside EF$_{1\%}$ and BEDROC$_{80.5}$. \textbf{C}~Paired 57-target differences against QuickVina~2.1 on percentage-point ($\Delta$ROC-AUC) and fold-enrichment ($\Delta$EF$_{1\%}$) scales.}
 \label{fig:screening}
 \end{figure*}
@@ -243,7 +244,7 @@ We acknowledge support by the state of Baden-W\"{u}rttemberg through bwHPC and b
 Claude (Anthropic) and Google Antigravity (Google) assisted with software engineering, data analysis, figure generation, and drafting and editing the text. The authors checked all code, results, references, and text and take full responsibility for the content.
 }
 
-{\fontsize{6.85}{7.5}\selectfont
+{\fontsize{6.80}{7.40}\selectfont
 \begin{thebibliography}{99}
 \setlength{\itemsep}{0pt}
 \setlength{\parskip}{0pt}
