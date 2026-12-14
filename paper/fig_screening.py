@@ -9,6 +9,15 @@ import numpy as np, pandas as pd, matplotlib
 from scipy import stats
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.transforms import offset_copy
+
+def panel_title(ax, letter, title, size=9.2, y=1.045):
+    """Nature-style panel header: bold panel letter + regular title (matching Figures 1 & 4)."""
+    ax.text(0.0, y, letter, transform=ax.transAxes, fontsize=size, fontweight="bold",
+            color=INK, ha="left", va="bottom")
+    t_off = offset_copy(ax.transAxes, fig=ax.figure, x=11.0, y=0.0, units="points")
+    ax.text(0.0, y, title, transform=t_off, fontsize=size, fontweight="normal",
+            color=INK, ha="left", va="bottom")
 
 plt.rcParams.update({
     "font.family": "sans-serif",
@@ -17,9 +26,9 @@ plt.rcParams.update({
     "ps.fonttype": 42,
     "font.size": 8.8,
     "axes.labelsize": 8.6,
-    "xtick.labelsize": 7.9,
-    "ytick.labelsize": 8.0,
-    "legend.fontsize": 7.3,
+    "xtick.labelsize": 7.8,
+    "ytick.labelsize": 7.8,
+    "legend.fontsize": 7.2,
     "axes.linewidth": 0.7,
     "xtick.major.width": 0.65,
     "ytick.major.width": 0.65,
@@ -58,12 +67,12 @@ with open(REPORTS_DIR / "screening_pocket_e8_t1.json") as f:
 
 engines_order = ["qv21", "qvw", "vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
 
-fig = plt.figure(figsize=(6.9, 3.05))
+fig = plt.figure(figsize=(6.9, 3.25))
 
-axA = fig.add_axes([0.110, 0.20, 0.175, 0.69])
-axB = fig.add_axes([0.322, 0.20, 0.268, 0.69])
-axC1 = fig.add_axes([0.742, 0.20, 0.114, 0.69])
-axC2 = fig.add_axes([0.874, 0.20, 0.114, 0.69])
+axA = fig.add_axes([0.110, 0.19, 0.175, 0.70])
+axB = fig.add_axes([0.322, 0.19, 0.268, 0.70])
+axC1 = fig.add_axes([0.742, 0.19, 0.114, 0.70])
+axC2 = fig.add_axes([0.874, 0.19, 0.114, 0.70])
 
 # ==========================================
 # Panel A: Scoring & cluster ranking (N = 285, cognate; 5,000-resample 95% bootstrap CIs)
@@ -120,8 +129,8 @@ axA.invert_yaxis()
 axA.set_xlim(0.25, 0.68)
 axA.set_xticks([0.3, 0.4, 0.5, 0.6])
 axA.set_xlabel("Correlation coefficient")
-axA.set_title("A   Scoring & ranking", loc="left", fontweight="bold", fontsize=9.2, pad=8)
-axA.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.42, -0.19), ncol=2, columnspacing=0.65, handlelength=0.9, handletextpad=0.3)
+panel_title(axA, "A", "Scoring & ranking")
+axA.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.42, -0.18), ncol=2, columnspacing=0.65, handlelength=0.9, handletextpad=0.3)
 for sp in ("top", "right"):
     axA.spines[sp].set_visible(False)
 
@@ -194,12 +203,12 @@ axB.invert_yaxis()
 axB.set_xlim(50, 92.5)
 axB.set_xticks([50, 55, 60, 65, 70])
 axB.set_xlabel("ROC-AUC (%, 50 = random)")
-axB.set_title("B   Forward screening (57 × 285)", loc="left", fontweight="bold", fontsize=9.2, pad=8)
+panel_title(axB, "B", "Forward screening (57 × 285)")
 
 for idx, (ef1, bed) in enumerate(zip(ef1s, bedrocs)):
-    axB.text(70.6, idx, f"EF1%: {ef1 + 1e-9:.1f} | BED: {bed + 1e-9:.1f}", va="center", ha="left", fontsize=6.7, color="#2B313B", fontweight="bold")
+    axB.text(70.6, idx, f"EF1%: {ef1 + 1e-9:.1f} | BED: {bed + 1e-9:.1f}", va="center", ha="left", fontsize=6.8, color="#2B313B", fontweight="bold")
 
-axB.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.48, -0.19), ncol=2, columnspacing=0.65, handlelength=0.9, handletextpad=0.3)
+axB.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.48, -0.18), ncol=2, columnspacing=0.65, handlelength=0.9, handletextpad=0.3)
 for sp in ("top", "right"):
     axB.spines[sp].set_visible(False)
 
@@ -243,7 +252,7 @@ axC1.invert_yaxis()
 axC1.set_xlim(-4.3, 1.0)
 axC1.set_xticks([-4, -2, 0])
 axC1.set_xlabel("Δ ROC-AUC (pp)")
-axC1.set_title("C   Paired diff. vs QV 2.1", loc="left", fontweight="bold", fontsize=9.2, pad=8)
+panel_title(axC1, "C", "Paired diff. vs QV 2.1")
 
 axC2.set_yticks(y_c)
 axC2.set_yticklabels([])
@@ -254,8 +263,8 @@ axC2.set_xlabel("Δ EF1% (fold)")
 
 axC1.plot([], [], "o", markersize=4.8, color=BLUE, label="Δ ROC-AUC")
 axC2.plot([], [], "^", markersize=5.0, color=ORANGE, label="Δ EF1%")
-axC1.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.48, -0.19), ncol=1, handlelength=0.9, handletextpad=0.3)
-axC2.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.48, -0.19), ncol=1, handlelength=0.9, handletextpad=0.3)
+axC1.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.48, -0.18), ncol=1, handlelength=0.9, handletextpad=0.3)
+axC2.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.48, -0.18), ncol=1, handlelength=0.9, handletextpad=0.3)
 
 fig.savefig(PAPER_DIR / "fig_screening.pdf", bbox_inches="tight", pad_inches=0.04)
 fig.savefig(PAPER_DIR / "fig_screening.png", dpi=350, bbox_inches="tight", pad_inches=0.04)

@@ -9,10 +9,12 @@
 \usepackage[scale=0.90]{tgheros}
 \usepackage[scale=0.88]{tgcursor}
 \usepackage[table]{xcolor}
-\usepackage{booktabs,array,microtype,setspace,amsmath,amssymb,titlesec}
+\usepackage{booktabs,array,tabularx,microtype,setspace,amsmath,amssymb,titlesec}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
 \definecolor{rowtint}{HTML}{F4F7FA}
 \definecolor{subhdr}{HTML}{EBF0F6}
-\renewcommand{\arraystretch}{1.24}
+\renewcommand{\arraystretch}{1.20}
 \setlength{\aboverulesep}{0.35ex}
 \setlength{\belowrulesep}{0.35ex}
 \usepackage[font={small},labelfont={bf,sf},labelsep=period]{caption}
@@ -81,11 +83,9 @@ A natural first question is how much faster Vina-family docking can run strictly
 \centering
 \caption{Single-core docking accuracy and mean runtime across all 285 CASF-2016 crystal complexes (native C++ engine) alongside published \emph{de novo} baselines. Top-1 and Top-3 denote symmetry-corrected pose RMSD $\le 2.0$~\AA{}; bold marks head-to-head best values.}
 \label{tab:phase1}
-\renewcommand{\arraystretch}{1.18}
 \footnotesize
-\setlength{\tabcolsep}{5pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lccccccc@{}}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{\textwidth}{@{}Lccccccc@{}}
 \toprule
 \rowcolor{subhdr}\multicolumn{8}{@{}l}{\textbf{A. Head-to-head benchmark (CASF-2016 3D ligand prep, intact complexes, identical inputs \& seed)}} \\
 \midrule
@@ -101,13 +101,11 @@ VT Standard & 61.1\% / 72.6\% & 1.16~\AA & 8.55~s (1.67$\times$) & 25.6\% / 32.6
 VT Quick & 55.4\% / 65.6\% & 1.49~\AA & \textbf{3.25~s (4.40$\times$)} & 20.0\% / 23.5\% & 9.50~\AA & \textbf{7.17~s (4.11$\times$)} & 22.2\% \\
 \rowcolor{rowtint}VT Wide-Quick & 58.9\% / 67.7\% & 1.15~\AA & 3.97~s (3.60$\times$) & 18.6\% / 25.3\% & 10.81~\AA & 7.24~s (4.07$\times$) & 33.3\% \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabularx}
 
-\vspace{4pt}
-\footnotesize
-\setlength{\tabcolsep}{0pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\centering\arraybackslash}p{0.1725\textwidth}>{\centering\arraybackslash}p{0.1725\textwidth}>{\centering\arraybackslash}p{0.1725\textwidth}>{\centering\arraybackslash}p{0.1725\textwidth}@{}}
+\vspace{5pt}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\hsize=1.4\hsize}L>{\hsize=0.9\hsize}C>{\hsize=0.9\hsize}C>{\hsize=0.9\hsize}C>{\hsize=0.9\hsize}C@{}}
 \toprule
 \rowcolor{subhdr}\multicolumn{5}{@{}l}{\textbf{B. Published CASF-2016 \emph{de novo} docking baselines (external protocols)}} \\
 \midrule
@@ -119,7 +117,7 @@ SMINA, Vina score~\cite{lacour2026,koes2013} & 47.3\%$^{*}$ & 2.22~\AA$^{*}$ & -
 \rowcolor{rowtint}QuickVina~2~\cite{alhossary2015,lacour2026} & 35.8\%$^{*}$ & 3.11~\AA$^{*}$ & --- & --- \\
 QuickVina-W~\cite{hassan2017,che2025,lacour2026} & 35.5\%$^{*}$ & 3.21~\AA$^{*}$ & 34--47\%$^{\ddagger}$ & 2.48--3.12~\AA$^{\ddagger}$ \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 
 \vspace{5pt}
 \parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont VT: VinaTogether; protocol in Extended Methods~\ref{sec:casf_proto}; speed-ups relative to QuickVina~2.1 (1.00$\times$). $^{\dagger}$10-conformer RDKit ETKDG, 20~\AA{} box~\cite{cai2024}; $^{*}$single Gypsum-DL conformers ($N=279\text{--}283$)~\cite{lacour2026}; $^{\ddagger}$monomer chains, $+2$~\AA{} blind box, exh 8--64~\cite{che2025}.}
@@ -158,11 +156,9 @@ To test whether accelerated search preserves the hit-ranking behaviour of full-b
 \centering
 \caption{Cross-docking screening across 57 CASF-2016 targets $\times$ 285 ligands (16{,}245 pairs per engine), reporting exact tie-averaged ROC-AUC (\%), BEDROC$_{80.5}$ ($\alpha=80.5$, 0--100)~\cite{truchon2007}, EF$_{1\%}$ ($k=3$), and mean per-pair runtime. Bold marks head-to-head best values.}
 \label{tab:screening}
-\renewcommand{\arraystretch}{1.20}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{@{}lcccc@{}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\columnwidth}{@{}Lcccc@{}}
 \toprule
 \rowcolor{subhdr}\textbf{Engine} & \textbf{ROC-AUC} & \textbf{BEDROC} & \textbf{EF$_{1\%}$} & \textbf{Time (Spd)} \\
 \midrule
@@ -170,13 +166,13 @@ QuickVina~2.1~\cite{alhossary2015} & \scrAucQV     & \scrBedrocQV     & \scrEfOn
 \rowcolor{rowtint}QuickVina-W~\cite{hassan2017}      & \scrAucQVW    & \scrBedrocQVW    & \scrEfOneQVW    & \scrWallQVW \\
 VT Standard   & \scrAucVTStd  & \scrBedrocVTStd  & \scrEfOneVTStd  & \scrWallVTStd \\
 \rowcolor{rowtint}VT Wide       & \scrAucVTW    & \scrBedrocVTW    & \scrEfOneVTW    & \scrWallVTW \\
-\addlinespace[3pt]
+\addlinespace[2pt]
 VT Quick      & \scrAucVTStdQ & \scrBedrocVTStdQ & \scrEfOneVTStdQ & \scrWallVTStdQ \\
 \rowcolor{rowtint}VT Wide-Quick & \scrAucVTWQ   & \scrBedrocVTWQ   & \scrEfOneVTWQ   & \scrWallVTWQ \\
 \midrule
-AutoDock Vina (lit.)$^{\S}$~\cite{su2019} & --- & --- & 7.70 & --- \\
+Vina (lit.)$^{\S}$~\cite{su2019} & --- & --- & 7.70 & --- \\
 \bottomrule
-\end{tabular}}
+\end{tabularx}
 
 \vspace{5pt}
 \parbox{\columnwidth}{\scriptsize\linespread{1.15}\selectfont VT: VinaTogether; 12 workers shared 6 P-cores (SMT times; ratios match Table~\ref{tab:phase1}). $^{\S}$Official Vina~\cite{su2019}.}
@@ -201,7 +197,7 @@ With browser accuracy confirmed, we asked whether peer-to-peer compute sharing g
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.95\textwidth]{fig_sessionmerged.pdf}
+\includegraphics[width=0.91\textwidth]{fig_sessionmerged.pdf}
 \caption{Pooling five everyday devices in a VinaTogether browser session accelerates a 300-molecule ChEMBL/ZINC screen up to 4.3$\times$ on PDB~3PTB. \textbf{A}~Share of molecules and mean per-lane search time (\texttt{s/lig} across concurrent CPU/WebGPU lanes inside the 78~s session) in the five-device Standard run. \textbf{B}~Post-preparation wall-clock run time ($n=1$ live session per point) from one laptop to five devices in Quick (2.9$\times$, 100~s to 34~s) and Standard (4.3$\times$, 336~s to 78~s); dashed lines show host-anchored thread-count scaling.}
 \label{fig:sessionresults}
 \end{figure*}
@@ -244,7 +240,7 @@ We acknowledge support by the state of Baden-W\"{u}rttemberg through bwHPC and b
 Claude (Anthropic) and Google Antigravity (Google) assisted with software engineering, data analysis, figure generation, and drafting and editing the text. The authors checked all code, results, references, and text and take full responsibility for the content.
 }
 
-{\fontsize{6.80}{7.40}\selectfont
+{\fontsize{6.65}{7.25}\selectfont
 \begin{thebibliography}{99}
 \setlength{\itemsep}{0pt}
 \setlength{\parskip}{0pt}
@@ -349,17 +345,17 @@ The floor $2(2 + n_{\text{rot}})$ in Equation~\eqref{eq:gpu_len} ensures at leas
 \centering
 \caption{Paired 1-thread versus 6-thread runtime scaling across the 57 CASF-2016 cluster representatives (6 physical P-cores, no hyperthreading). Bold marks best runtime or efficiency.}
 \label{tab:scaling}
-\small
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{@{}llcccccc@{}}
+\footnotesize
+\setlength{\tabcolsep}{5.5pt}
+\begin{tabularx}{\textwidth}{@{}lLcccccc@{}}
 \toprule
-\textbf{Box (Exh)} & \textbf{Engine} & \textbf{$N$} & \textbf{Wall 1T} & \textbf{Wall 6T} & \textbf{Grid 6T} & \textbf{1T$\to$6T Spd (Eff.)} & \textbf{$\Delta$Top-1 (6T$-$1T)} \\
+\rowcolor{subhdr}\textbf{Box (Exh)} & \textbf{Engine} & \textbf{$N$} & \textbf{Wall 1T} & \textbf{Wall 6T} & \textbf{Grid 6T} & \textbf{1T$\to$6T Spd (Eff.)} & \textbf{$\Delta$Top-1 (6T$-$1T)} \\
 \midrule
 Pocket (8) & QuickVina~2.1          & 57 & 19.73~s & 4.54~s & 0.30~s & 4.35$\times$ (72.5\%) & $+0.0$\% \\
 \rowcolor{rowtint}           & QuickVina-W            & 55$^{\dagger}$ & 31.71~s & 8.81~s & 0.25~s & 3.60$\times$ (60.0\%) & $-3.6$\% \\
            & VinaTogether Standard  & 57 & 11.92~s & 2.63~s & 0.05~s & \textbf{4.53$\times$ (75.5\%)} & $+0.0$\% \\
 \rowcolor{rowtint}           & VinaTogether Wide      & 57 & 16.07~s & 4.58~s & \textbf{0.04~s} & 3.51$\times$ (58.5\%) & $-3.5$\% \\
-\addlinespace[3pt]
+\addlinespace[2pt]
            & VinaTogether Quick     & 57 & \textbf{4.44~s}  & \textbf{0.98~s} & 0.05~s & 4.52$\times$ (75.4\%) & $+0.0$\% \\
 \rowcolor{rowtint}           & VinaTogether Wide-Quick& 57 & 5.57~s  & 1.41~s & \textbf{0.04~s} & 3.94$\times$ (65.6\%) & $+0.0$\% \\
 \midrule
@@ -367,11 +363,11 @@ Blind (16) & QuickVina~2.1          & 57 & 39.07~s & 9.39~s & 3.02~s & 4.16$\tim
 \rowcolor{rowtint}           & QuickVina-W            & 57 & 37.07~s & 8.83~s & 2.75~s & 4.20$\times$ (70.0\%) & $-14.0$\% \\
            & VinaTogether Standard  & 57 & 22.97~s & 4.28~s & \textbf{0.35~s} & \textbf{5.37$\times$ (89.5\%)} & $+0.0$\% \\
 \rowcolor{rowtint}           & VinaTogether Wide      & 57 & 23.32~s & 4.35~s & \textbf{0.35~s} & 5.36$\times$ (89.4\%) & $-12.3$\% \\
-\addlinespace[3pt]
+\addlinespace[2pt]
            & VinaTogether Quick     & 57 & \textbf{9.47~s}  & \textbf{1.94~s} & \textbf{0.35~s} & 4.88$\times$ (81.4\%) & $+0.0$\% \\
 \rowcolor{rowtint}           & VinaTogether Wide-Quick& 57 & 9.49~s  & 1.95~s & \textbf{0.35~s} & 4.86$\times$ (81.0\%) & $-1.8$\% \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 
 \vspace{5pt}
 \parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont $^{\dagger}$PDB~2P15 and 3EBP crashed (\texttt{SIGSEGV}) in 6-thread pocket QuickVina-W ($N=55$ paired; on $N=55$, 6-thread Wide averaged 3.88~s at 63.7\% efficiency).}
@@ -391,9 +387,8 @@ Unlike Webina~1.0.2~\cite{kochnev2020} (single-ligand CPU-only WebAssembly Vina~
 \caption{Browser docking backend and in-browser preparation validation across the 57 CASF-2016 cluster representatives (pocket exh 8, seed \texttt{20260101}) and 7{,}306 ionizable residues at $\text{pH}~7.4$.}
 \label{tab:browser_val}
 \footnotesize
-\setlength{\tabcolsep}{5pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lcccccc@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}LcccccL@{}}
 \toprule
 \rowcolor{subhdr}\multicolumn{7}{@{}l}{\textbf{A. Docking backend and end-to-end browser preparation redocking ($N=57$ cluster reps)}} \\
 \midrule
@@ -403,21 +398,18 @@ Native C++ Standard (\texttt{f64})      & 57/57 & 63.2\% & 73.7\% & 1.05~\AA & r
 \rowcolor{rowtint}Browser Wasm Standard (\texttt{f32})    & 57/57 & 64.9\% & 73.7\% & 1.05~\AA & 0.971 (0.27) & Desktop PDBQTs (\texttt{wd-st}) \\
 Browser Wasm Wide-Quick (\texttt{f32})  & 57/57 & 63.2\% & 75.4\% & 1.15~\AA & 0.952 (0.30) & vs 61.4\% native Top-1 \\
 \rowcolor{rowtint}Browser Wasm Quick (\texttt{f32})       & 57/57 & 59.6\% & 68.4\% & 1.16~\AA & 0.936 (0.40) & vs 50.9\% native Top-1 \\
-\addlinespace[3pt]
+\addlinespace[2pt]
 WebGPU Standard + Wasm fallback         & 57/57 (50) & 70.2\% (74.0\%) & 75.4\% (80.0\%) & 1.02~\AA{} (0.87) & 0.973 (0.24) & Radeon~890M, 512 ch/exh \\
 \rowcolor{rowtint}WebGPU Quick + Wasm fallback            & 57/57 (56) & 64.9\% (66.1\%) & 73.7\% (75.0\%) & 1.22~\AA{} (1.14) & 0.888 (0.56) & vs 50.9\% CPU Quick (6.78~s) \\
-\addlinespace[3pt]
-Browser prep (3D \texttt{.mol2}) $\to$ Wasm & 57/57 & 68.4\% & 71.9\% & 0.84~\AA & 0.920 (0.51) & \texttt{propka+reduce+obabel} (1.9~s) \\
-\rowcolor{rowtint}Browser prep (1D SMILES) $\to$ Wasm     & 52/57 & 36.5\% (33.3\%) & 53.8\% (49.1\%) & 3.32~\AA & 0.850 (0.70) & 5 polycycles fail-closed (1.5~s) \\
+\addlinespace[2pt]
+Browser prep (3D \texttt{.mol2})        & 57/57 & 68.4\% & 71.9\% & 0.84~\AA & 0.920 (0.51) & \texttt{propka+reduce+obabel} (1.9~s) \\
+\rowcolor{rowtint}Browser prep (1D SMILES)                & 52/57 & 36.5\% (33.3\%) & 53.8\% (49.1\%) & 3.32~\AA & 0.850 (0.70) & 5 polycycles fail-closed (1.5~s) \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabularx}
 
-\vspace{6pt}
-\footnotesize
-\setlength{\tabcolsep}{7pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lcccccccc@{}}
+\vspace{5pt}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\hsize=1.45\hsize}L>{\hsize=2.10\hsize}C>{\hsize=0.78\hsize}C>{\hsize=0.78\hsize}C>{\hsize=0.78\hsize}C>{\hsize=0.78\hsize}C>{\hsize=0.78\hsize}C>{\hsize=0.78\hsize}C>{\hsize=0.77\hsize}C@{}}
 \toprule
 \rowcolor{subhdr}\multicolumn{9}{@{}l}{\textbf{B. In-browser \texttt{propka.ts} vs official PROPKA~3.5.1 (7{,}306 ionizable residues across 57 receptors, $\text{pH}~7.4$)}} \\
 \midrule
@@ -426,8 +418,7 @@ Browser prep (3D \texttt{.mol2}) $\to$ Wasm & 57/57 & 68.4\% & 71.9\% & 0.84~\AA
 Exact $\text{pH}~7.4$ match & \textbf{98.6\%} (MAE 0.47~$\text{p}K_a$) & 97.7\% & 97.7\% & 96.8\% & 96.5\% & 100\% & 99.3\% & 100\% \\
 \rowcolor{rowtint}Residue count / error & $R=0.976$, RMSE 0.92~$\text{p}K_a$ & 1{,}414 & 1{,}529 & 646 & 202 & 985 & 1{,}257 & 1{,}273 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabularx}
 
 \vspace{5pt}
 \parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont WebGPU parentheses: GPU-only subset before Wasm fallback (1 ligand $>32$ torsions; 6 large peptides in Standard). SMILES parentheses: $N=57$ overall (5 polycycles fail-closed; cf.\ 35.8\%~\cite{lacour2026}).}
@@ -474,9 +465,9 @@ Shared rooms open WebRTC channels only after explicit join consent (with zero pr
 \label{tab:security_spec}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}p{2.35cm}>{\raggedright\arraybackslash}p{5.55cm}@{}}
+\begin{tabular}{@{}p{2.25cm}>{\raggedright\arraybackslash}p{\dimexpr\columnwidth-2.25cm-2\tabcolsep\relax}@{}}
 \toprule
-\textbf{Security Layer} & \textbf{Enforced Bound / Mechanism} \\
+\rowcolor{subhdr}\textbf{Security Layer} & \textbf{Enforced Bound / Mechanism} \\
 \midrule
 Signaling \& link & Zero-retention RAM relay (ephemeral BIP-340 Schnorr); 128-bit secret + SHA-256 input digest in URL fragment (\texttt{\#join=...}, never sent over HTTP). \\
 \rowcolor{rowtint}Join validation & Bundle $<32$~MB, exact SHA-256 match, zero pre-computed poses, exh $1\text{--}128$, modes $1\text{--}20$, box $\le 60$~\AA{} (pocket) or $\le 100$~\AA{} (Wide). \\
@@ -492,30 +483,28 @@ Rate limits \& TURN & Pre-parse caps (256~KB control, 2~MB results), bounded joi
 \centering
 \caption{Extended CASF-2016 scoring, ranking, blind recovery, and tie-averaged size-controlled screening across all six native engines alongside published references~\cite{su2019,che2025}. Brackets show 95\% paired cluster-bootstrap intervals vs QuickVina~2.1.}
 \label{tab:ext_stats}
-\footnotesize
-\setlength{\tabcolsep}{3.8pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lcccccccccc@{}}
+\fontsize{7.3}{8.8}\selectfont
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabularx}{\textwidth}{@{}Lcccccccccc@{}}
 \toprule
- & \multicolumn{4}{c}{\textbf{Cognate Pocket \& Blind ($N=285$)}} & \multicolumn{3}{c}{\textbf{Size-Controlled ($57\times 285$)}} & \textbf{Hit Rate} & \multicolumn{2}{c}{\textbf{Paired $\Delta$ vs QV2.1 [95\% CI]}} \\
+\rowcolor{subhdr} & \multicolumn{4}{c}{\textbf{Cognate Pocket \& Blind ($N=285$)}} & \multicolumn{3}{c}{\textbf{Size-Controlled ($57\times 285$)}} & \textbf{Hit Rate} & \multicolumn{2}{c}{\textbf{Paired $\Delta$ vs QV2.1 [95\% CI]}} \\
 \cmidrule(lr){2-5} \cmidrule(lr){6-8} \cmidrule(lr){9-9} \cmidrule(l){10-11}
 \textbf{Engine} & \textbf{Scor.~$R$} & \textbf{Rank.~$\rho$} & \textbf{Site $\le 4$~\AA} & \textbf{Pose $\le 4$~\AA} & \textbf{AUC$_{\text{SC}}$} & \textbf{BED$_{\text{SC}}$} & \textbf{EF$_{1\%,\text{SC}}$} & \textbf{Top 1\% / 5\%} & \textbf{$\Delta$ROC-AUC} & \textbf{$\Delta$EF$_{1\%}$} \\
 \midrule
-QuickVina~2.1          & \textbf{0.576} & $\mathbf{+0.520}$ & 48.8\% & 30.2\% & \textbf{65.40} & 16.32 & 7.80 & 24.6\% / 44.0\% & ref. & ref. \\
-\rowcolor{rowtint}QuickVina-W            & 0.558 & $+0.508$ & \textbf{54.0\%} & \textbf{37.2\%} & 64.71 & 16.41 & 8.13 & 24.6\% / 40.6\% & $-0.61$ [$-1.35, +0.10$] & $-0.36$ [$-1.59, +0.79$] \\
-VinaTogether Standard  & 0.556 & $+0.474$ & 51.9\% & 33.0\% & 64.01 & 16.07 & 8.13 & 25.7\% / 45.7\% & $-0.95$ [$-1.96, -0.08$] & $-0.23$ [$-1.41, +0.91$] \\
-\rowcolor{rowtint}VinaTogether Wide      & 0.558 & $+0.508$ & \textbf{54.0\%} & \textbf{37.2\%} & 64.71 & 16.41 & 8.13 & 24.6\% / 40.6\% & $-0.61$ [$-1.35, +0.10$] & $-0.36$ [$-1.59, +0.79$] \\
-\addlinespace[3pt]
-VinaTogether Quick     & 0.510 & $+0.418$ & 44.2\% & 26.3\% & 62.22 & 14.49 & 7.13 & 22.3\% / 41.4\% & $-2.21$ [$-3.94, -0.81$] & $-2.22$ [$-4.63, -0.35$] \\
-\rowcolor{rowtint}VinaTogether Wide-Quick& 0.549 & $+0.471$ & 44.2\% & 26.7\% & 63.25 & 15.95 & 8.23 & 22.8\% / 39.0\% & $-1.39$ [$-2.77, -0.25$] & $-0.96$ [$-2.83, +0.42$] \\
+QuickVina~2.1  & \textbf{0.576} & $\mathbf{+0.520}$ & 48.8\% & 30.2\% & \textbf{65.40} & 16.32 & 7.80 & 24.6\% / 44.0\% & ref. & ref. \\
+\rowcolor{rowtint}QuickVina-W    & 0.558 & $+0.508$ & \textbf{54.0\%} & \textbf{37.2\%} & 64.71 & 16.41 & 8.13 & 24.6\% / 40.6\% & $-0.61$ [$-1.35, +0.10$] & $-0.36$ [$-1.59, +0.79$] \\
+VT Standard    & 0.556 & $+0.474$ & 51.9\% & 33.0\% & 64.01 & 16.07 & 8.13 & 25.7\% / 45.7\% & $-0.95$ [$-1.96, -0.08$] & $-0.23$ [$-1.41, +0.91$] \\
+\rowcolor{rowtint}VT Wide        & 0.558 & $+0.508$ & \textbf{54.0\%} & \textbf{37.2\%} & 64.71 & 16.41 & 8.13 & 24.6\% / 40.6\% & $-0.61$ [$-1.35, +0.10$] & $-0.36$ [$-1.59, +0.79$] \\
+\addlinespace[2pt]
+VT Quick       & 0.510 & $+0.418$ & 44.2\% & 26.3\% & 62.22 & 14.49 & 7.13 & 22.3\% / 41.4\% & $-2.21$ [$-3.94, -0.81$] & $-2.22$ [$-4.63, -0.35$] \\
+\rowcolor{rowtint}VT Wide-Quick  & 0.549 & $+0.471$ & 44.2\% & 26.7\% & 63.25 & 15.95 & 8.23 & 22.8\% / 39.0\% & $-1.39$ [$-2.77, -0.25$] & $-0.96$ [$-2.83, +0.42$] \\
 \midrule
-AutoDock Vina (lit.)$^{\S}$~\cite{su2019,che2025} & 0.604 & $+0.528$ & --- & 55--69\%$^{\ddagger}$ & --- & --- & --- & 29.8\% / 40.4\% & --- & --- \\
+Vina (lit.)$^{\S}$~\cite{su2019,che2025} & 0.604 & $+0.528$ & --- & 55--69\%$^{\ddagger}$ & --- & --- & --- & 29.8\% / 40.4\% & --- & --- \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabularx}
 
 \vspace{5pt}
-\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont Site/Pose $\le 4$~\AA{}: centroid distance and pose RMSD; BED$_{\text{SC}}$: size-controlled BEDROC$_{80.5}$. Hit Rate: tie-averaged top-1\% ($k=3$) / 5\% ($k=14$) cognate recovery (5{,}000 resamples). $^{\S}$Official Vina~\cite{su2019}; $^{\ddagger}$monomer blind docking ($<4$~\AA{})~\cite{che2025}.}
+\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont VT: VinaTogether; Site/Pose $\le 4$~\AA{}: centroid distance and pose RMSD; BED$_{\text{SC}}$: size-controlled BEDROC$_{80.5}$. Hit Rate: tie-averaged top-1\% ($k=3$) / 5\% ($k=14$) cognate recovery (5{,}000 resamples). $^{\S}$Official Vina~\cite{su2019}; $^{\ddagger}$monomer blind docking ($<4$~\AA{})~\cite{che2025}.}
 \end{table*}
 
 
@@ -535,18 +524,17 @@ All native CASF-2016 benchmarks ran interleaved per complex with seed \texttt{20
 Exact two-sided McNemar tests on pocket Top-1 recovery ($N=285$, four-arm Holm--Bonferroni adjusted) relative to QuickVina~2.1 confirm significant loss only for Quick:
 
 \vspace{0.3em}
-\noindent\resizebox{\columnwidth}{!}{%
-\footnotesize\setlength{\tabcolsep}{4pt}%
-\begin{tabular}{@{}lccc@{}}
+\noindent{\footnotesize\setlength{\tabcolsep}{4pt}%
+\begin{tabularx}{\columnwidth}{@{}Lccc@{}}
 \toprule
-\textbf{Arm vs QV2.1} & \textbf{$\Delta$Top-1 [95\% CI]} & \textbf{$p$ (exact)} & \textbf{$p_{\text{Holm}}$} \\
+\rowcolor{subhdr}\textbf{Arm vs QV2.1} & \textbf{$\Delta$Top-1 [95\% CI]} & \textbf{$p$ (exact)} & \textbf{$p_{\text{Holm}}$} \\
 \midrule
 Standard   & $-1.8$~pp [$-4.2, +0.7$] & 0.30 & 0.60 \\
 \rowcolor{rowtint}Wide       & $-1.8$~pp [$-4.9, +1.4$] & 0.40 & 0.60 \\
 Wide-Quick & $-3.9$~pp [$-7.7, -0.4$] & 0.035 & 0.104 \\
 \rowcolor{rowtint}Quick      & $-7.4$~pp [$-10.9, -4.2$] & $4.9\times 10^{-5}$ & $2.0\times 10^{-4}$ \\
 \bottomrule
-\end{tabular}}
+\end{tabularx}}
 \vspace{0.35em}
 
 \noindent Across flexibility strata, Wide-Quick scored 59.2\% vs 66.4\% on 5--9 rotatable bonds ($n=125$) and 15/45 vs 10/45 over Quick on 10+ rotatable bonds ($n=45$, $p=0.18$). Extended Table~\ref{tab:controls} decomposes compiler/LTO, upstream fork, and pure C++ refactoring gains and reports three-seed stochastic variance across all six engines. Single-thread cognate affinities matched identically between standalone and screening tracks. Because six threads sharing one blind octree retained QuickVina-W's Top-1 drop ($-12.3\%$ vs $-14.0\%$, Extended Table~\ref{tab:scaling}) despite zero crashes, CLI \texttt{{-}{-}batch {-}{-}wide} and browser \texttt{Wide} pair parallel grid setup with strictly one thread per ligand.
@@ -556,9 +544,8 @@ Wide-Quick & $-3.9$~pp [$-7.7, -0.4$] & 0.035 & 0.104 \\
 \caption{Compiler, upstream fork, and three-seed stochastic variance controls across the 57 CASF-2016 cluster representatives (pocket exh 8, 1 thread).}
 \label{tab:controls}
 \footnotesize
-\setlength{\tabcolsep}{5pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lcccc@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}lcccC@{}}
 \toprule
 \rowcolor{subhdr}\multicolumn{5}{@{}l}{\textbf{A. Speed-up decomposition: compiler/LTO vs upstream fork vs pure C++ refactoring ($N=57$, 6 P-cores)}} \\
 \midrule
@@ -568,7 +555,12 @@ QuickVina~2.1 prebuilt (\texttt{f70169f5})     & Official release      & 17.87~s
 \rowcolor{rowtint}QuickVina~2.1 source (\texttt{8b3af21c})       & GCC~15 \texttt{-O3 -flto} & 16.55~s / 14.91~s & 1.08$\times$ & 1.08$\times$ compiler + LTO (1.09$\times$ med.) \\
 \texttt{scip-qvina} \texttt{a75c260} (\texttt{8cfdecaa}) & GCC~15 \texttt{-O3 -flto} & 16.96~s / 15.04~s & 1.05$\times$ & 0.98$\times$ upstream fork (no shortcut) \\
 \rowcolor{rowtint}VinaTogether Standard (\texttt{668aada4})      & GCC~15 \texttt{-O3 -flto} & \textbf{10.83~s / 8.76~s} & \textbf{1.65$\times$} & \textbf{1.57$\times$ pure refactoring} (1.56$\times$ med.) \\
-\midrule
+\bottomrule
+\end{tabularx}
+
+\vspace{5pt}
+\begin{tabularx}{\textwidth}{@{}lcccC@{}}
+\toprule
 \rowcolor{subhdr}\multicolumn{5}{@{}l}{\textbf{B. Three-seed stochastic variance across all six native engines ($N=57 \times 3$ seeds $= 1{,}026$ dockings)}} \\
 \midrule
 \textbf{Engine} & \textbf{Top-1 Mean $\pm$ SD [3 seeds]} & \textbf{Top-3 Mean $\pm$ SD} & \textbf{Median RMSD} & \textbf{Unanimous / Pairwise Top-1} \\
@@ -580,8 +572,7 @@ VinaTogether Standard   & 63.2\% [63.2, 63.2, 63.2]$^{*}$     & 71.9 $\pm$ 1.8\%
 VinaTogether Wide-Quick & 60.2 $\pm$ 5.4\% [61.4, 64.9, 54.4] & 65.5 $\pm$ 5.4\% & 1.21 $\pm$ 0.16~\AA & 78.9\% / 86.0\% \\
 \rowcolor{rowtint}VinaTogether Quick      & 54.4 $\pm$ 3.5\% [50.9, 54.4, 57.9] & 62.6 $\pm$ 1.0\% & 1.40 $\pm$ 0.26~\AA & 78.9\% / 86.0\% \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabularx}
 
 \vspace{5pt}
 \parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont Panel~A: interleaved on 6 P-cores (seed \texttt{20260101}). Panel~B: seeds \texttt{20260101}--\texttt{20260103}. $^{*}$36/57 on each seed; per-complex flips match QuickVina~2.1.}
@@ -600,8 +591,7 @@ We prepared 300 compounds (24 ChEMBL, 276 ZINC) at $\text{pH}~7.4$ in the browse
 \label{tab:p2p_devices}
 \footnotesize
 \setlength{\tabcolsep}{4.5pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}llcccc@{}}
+\begin{tabularx}{\textwidth}{@{}>{\hsize=1.08\hsize}L>{\hsize=0.92\hsize}Lcccc@{}}
 \toprule
 \rowcolor{subhdr}\multicolumn{6}{@{}l}{\textbf{A. Sequential peer join order, 5-device workload share, and cumulative wall time (post-prep / end-to-end)}} \\
 \midrule
@@ -613,14 +603,11 @@ We prepared 300 compounds (24 ChEMBL, 276 ZINC) at $\text{pH}~7.4$ in the browse
 \rowcolor{rowtint}4.\ Cloud VM (bwCloud)          & 16 Wasm threads        & 75 / 58   & 84 / 91~s (4.0$\times$)   & 37 / 45~s (2.7$\times$)   & 9.1$\times$ / 7.7$\times$ \\
 5.\ Phone (Honor Magic~V2)      & 8 ARM cores (Chrome)   & 19 / 15   & \textbf{78 / 86~s (4.3/4.0$\times$)} & \textbf{34 / 41~s (2.9/2.6$\times$)} & \textbf{9.9$\times$ / 8.4$\times$} \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabularx}
 
-\vspace{6pt}
-\small
-\setlength{\tabcolsep}{9.5pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lcccc@{}}
+\vspace{5pt}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{\textwidth}{@{}>{\hsize=1.95\hsize}L>{\hsize=0.75\hsize}C>{\hsize=0.95\hsize}C>{\hsize=0.80\hsize}C>{\hsize=0.55\hsize}C@{}}
 \toprule
 \rowcolor{subhdr}\multicolumn{5}{@{}l}{\textbf{B. 300-compound ranking and numeric affinity agreement on PDB~3PTB ($N=300$, 0 rejections)}} \\
 \midrule
@@ -632,8 +619,7 @@ We prepared 300 compounds (24 ChEMBL, 276 ZINC) at $\text{pH}~7.4$ in the browse
 \rowcolor{rowtint}Wasm Quick vs Wasm Standard (numeric, seed 42)   & \textbf{0.981} & 0.981 (0.084) & 4/5 & 9/10 \\
 Wasm Standard vs native QuickVina~2.1 (seed 42)  & 0.885 & 0.891 (0.496) & 3/5 & 7/10 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabularx}
 
 \vspace{5pt}
 \parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont Archived data in \texttt{benchmarks/browser\_p2p/results/}: \texttt{scores300\_20261205\_\{normal,quick\}\_5.json} and \texttt{scores300\_3ptb\_std\_vs\_quick\_affinities.tsv}.}
