@@ -125,7 +125,7 @@ QuickVina-W~\cite{hassan2017,che2025,lacour2026} & 35.5\%$^{*}$ & 3.21~\AA$^{*}$
 
 Stripping memory and grid-lookup overhead sped up full-budget pocket docking 1.7$\times$ over prebuilt QuickVina~2.1 while matching its pose accuracy within Monte Carlo seed noise (Table~\ref{tab:phase1}; Extended Methods~\ref{sec:casf_proto}). Same-toolchain controls on the 57 cluster representatives confirmed that our C++ refactoring drives this gain (1.57$\times$), whereas compiler flags add only a small increment and the upstream \texttt{scip-qvina} base provides no shortcut (Extended Table~\ref{tab:controls}). On whole-protein blind docking, single-threaded Wide reproduced QuickVina-W bit-for-bit across every seed, preserving its 5.9-point blind Top-1 advantage over QuickVina~2.1 while running 1.6$\times$ faster on blind boxes and 2.3$\times$ faster on known pockets.
 
-Placing our local baselines beside published \emph{de novo} CASF-2016 studies also clarifies why reported redocking percentages span a wide range across the literature (Table~\ref{tab:phase1}). Vina-family docking randomises ligand position, orientation, and rotatable torsions while holding covalent geometry and non-aromatic ring puckers rigid. Docking CASF-2016's curated 3D ligands directly therefore recovers more native poses than rebuilding single or small-ensemble 3D conformers from 1D SMILES~\cite{cai2024,lacour2026}, whereas protocols that strip multimeric proteins down to single monomers at higher exhaustiveness report higher blind recovery than searches across intact biological assemblies~\cite{che2025}. Clean engineering alone thus delivers 1.6--2.3$\times$ faster full-budget docking with no accuracy penalty. Pushing single-device throughput any further requires changing the search itself by stopping stagnant Monte Carlo trajectories early.
+Comparing our baselines with published \emph{de novo} CASF-2016 studies also explains why reported recovery rates vary widely (Table~\ref{tab:phase1}). Because Vina holds covalent geometry and non-aromatic ring puckers rigid, docking curated 3D ligands directly recovers more native poses than rebuilding conformers from 1D SMILES~\cite{cai2024,lacour2026}. Conversely, stripping multimeric proteins to single monomers at higher exhaustiveness raises blind recovery at both 2~\AA{} (34--47\% vs 23--29\%; Table~\ref{tab:phase1}) and 4~\AA{} (55--69\% vs 30--37\%; Extended Table~\ref{tab:ext_stats}) relative to searching intact biological assemblies~\cite{che2025}. Clean engineering alone thus delivers 1.6--2.3$\times$ faster full-budget docking with no accuracy loss; pushing single-device throughput further requires halting stagnant trajectories early.
 
 \subsection{Flexibility-scaled early stopping reaches \texorpdfstring{4$\times$}{4x} speed-ups on known pockets}
 
@@ -541,13 +541,13 @@ Wide-Quick & $-3.9$~pp [$-7.7, -0.4$] & 0.035 & 0.104 \\
 
 \begin{table*}[t]
 \centering
-\caption{Compiler, upstream fork, and three-seed stochastic variance controls across the 57 CASF-2016 cluster representatives (pocket exh 8, 1 thread).}
+\caption{Compiler, upstream fork, and three-seed stochastic variance controls across the 57 CASF-2016 cluster representatives (pocket exh 8, 1 thread per docking).}
 \label{tab:controls}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\textwidth}{@{}lcccC@{}}
 \toprule
-\rowcolor{subhdr}\multicolumn{5}{@{}l}{\textbf{A. Speed-up decomposition: compiler/LTO vs upstream fork vs pure C++ refactoring ($N=57$, 6 P-cores)}} \\
+\rowcolor{subhdr}\multicolumn{5}{@{}l}{\textbf{A. Speed-up decomposition: separate interleaved 1-thread/job controls on 6 pinned P-cores ($N=57$)}} \\
 \midrule
 \textbf{Binary / Build (MD5)} & \textbf{Toolchain} & \textbf{Mean / Median Wall} & \textbf{vs Prebuilt} & \textbf{Isolated Factor} \\
 \midrule
@@ -563,19 +563,19 @@ QuickVina~2.1 prebuilt (\texttt{f70169f5})     & Official release      & 17.87~s
 \toprule
 \rowcolor{subhdr}\multicolumn{5}{@{}l}{\textbf{B. Three-seed stochastic variance across all six native engines ($N=57 \times 3$ seeds $= 1{,}026$ dockings)}} \\
 \midrule
-\textbf{Engine} & \textbf{Top-1 Mean $\pm$ SD [3 seeds]} & \textbf{Top-3 Mean $\pm$ SD} & \textbf{Median RMSD} & \textbf{Unanimous / Pairwise Top-1} \\
+\textbf{Engine} & \textbf{Top-1 Mean $\pm$ SD [3 seeds]} & \textbf{Top-3 Mean $\pm$ SD} & \textbf{Median RMSD} & \textbf{Unanimous (3/3+0/3) / Pairwise} \\
 \midrule
-QuickVina~2.1           & 62.6 $\pm$ 5.6\% [66.7, 56.1, 64.9] & 73.1 $\pm$ 4.4\% & 1.05 $\pm$ 0.35~\AA & 84.2\% / 89.5\% \\
-\rowcolor{rowtint}QuickVina-W             & 60.2 $\pm$ 2.7\% [63.2, 59.6, 57.9] & 70.2 $\pm$ 4.6\% & 1.00 $\pm$ 0.16~\AA & 78.9\% / 86.0\% \\
-VinaTogether Standard   & 63.2\% [63.2, 63.2, 63.2]$^{*}$     & 71.9 $\pm$ 1.8\% & 1.01 $\pm$ 0.08~\AA & 84.2\% / 89.5\% \\
-\rowcolor{rowtint}VinaTogether Wide       & 60.2 $\pm$ 2.7\% [63.2, 59.6, 57.9] & 70.2 $\pm$ 4.6\% & 1.00 $\pm$ 0.16~\AA & 78.9\% / 86.0\% (bit-identical to QVW) \\
-VinaTogether Wide-Quick & 60.2 $\pm$ 5.4\% [61.4, 64.9, 54.4] & 65.5 $\pm$ 5.4\% & 1.21 $\pm$ 0.16~\AA & 78.9\% / 86.0\% \\
-\rowcolor{rowtint}VinaTogether Quick      & 54.4 $\pm$ 3.5\% [50.9, 54.4, 57.9] & 62.6 $\pm$ 1.0\% & 1.40 $\pm$ 0.26~\AA & 78.9\% / 86.0\% \\
+QuickVina~2.1           & 62.6 $\pm$ 5.6\% [66.7, 56.1, 64.9] & 73.1 $\pm$ 4.4\% & 1.05 $\pm$ 0.35~\AA & 84.2\% (31+17) / 89.5\% \\
+\rowcolor{rowtint}QuickVina-W             & 60.2 $\pm$ 2.7\% [63.2, 59.6, 57.9] & 70.2 $\pm$ 4.6\% & 1.00 $\pm$ 0.16~\AA & 78.9\% (27+18) / 86.0\% \\
+VinaTogether Standard   & 63.2\% [63.2, 63.2, 63.2]$^{*}$     & 71.9 $\pm$ 1.8\% & 1.01 $\pm$ 0.08~\AA & 84.2\% (31+17) / 89.5\% \\
+\rowcolor{rowtint}VinaTogether Wide       & 60.2 $\pm$ 2.7\% [63.2, 59.6, 57.9] & 70.2 $\pm$ 4.6\% & 1.00 $\pm$ 0.16~\AA & 78.9\% (27+18) / 86.0\% \\
+VinaTogether Wide-Quick & 60.2 $\pm$ 5.4\% [61.4, 64.9, 54.4] & 65.5 $\pm$ 5.4\% & 1.21 $\pm$ 0.16~\AA & 78.9\% (28+17) / 86.0\% \\
+\rowcolor{rowtint}VinaTogether Quick      & 54.4 $\pm$ 3.5\% [50.9, 54.4, 57.9] & 62.6 $\pm$ 1.0\% & 1.40 $\pm$ 0.26~\AA & 78.9\% (24+21) / 86.0\% \\
 \bottomrule
 \end{tabularx}
 
 \vspace{5pt}
-\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont Panel~A: interleaved on 6 P-cores (seed \texttt{20260101}). Panel~B: seeds \texttt{20260101}--\texttt{20260103}. $^{*}$36/57 on each seed; per-complex flips match QuickVina~2.1.}
+\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont Panel~A: separate interleaved 1-thread/docking (\texttt{{-}{-}cpu 1}, 6 concurrent workers on 6 pinned P-cores, seed \texttt{20260101}) controls (VT~Std averaged 10.80~s in the QV2.1 run and 10.83~s in the \texttt{scip-qvina} run; ratios match Extended Table~\ref{tab:scaling}). Panel~B: seeds \texttt{20260101}--\texttt{20260103}; parentheses list unanimous $3/3$-pass + $0/3$-fail counts ($/57$); Wide matches QV-W bit-for-bit, while Wide-Quick and Quick flip distinct 12-complex subsets. $^{*}$36/57 on each seed.}
 \end{table*}
 
 

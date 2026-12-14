@@ -94,7 +94,6 @@ def main():
         ]
         seeds = [20260101]
         cores = [int(c) for c in args.cores.split(",") if c.strip()]
-        print(f"  Score bit-parity (prebuilt vs GCC15 QV2.1): {same}/{len(pdbs)}")
     elif args.mode == "scip":
         engines = [
             ("scip_qvina_gcc15", [str(bin_dir / "scip_qvina_gcc15")]),
