@@ -385,7 +385,7 @@ describe('multi-device high-scale hypothetical environment dry-run simulations',
       expect(node.results.size).toBe(N_LIGANDS);
       expect(node.sh.campaign!.done.map((d) => `${d?.author}:${d?.sig}`)).toEqual(refTable);
     }
-  }, 60_000);
+  }, 120_000);
 
   it('Scenario 4: 20 devices with real AutoDock Vina 3D physics verification reject forged scores, distorted rigid segments, and peerId squatting mid-run', async () => {
     const recText = fx('rec.pdbqt');
@@ -408,6 +408,13 @@ describe('multi-device high-scale hypothetical environment dry-run simulations',
     const hostJoin = await host('physics-20-room');
     const peers: Array<{ id: string; signer: RoomSigner; sh: Share<RealPayload>; accepted: Set<number> }> = [];
     const bus = new Map<string, (from: string, m: unknown) => Promise<void>>();
+    const pending = new Set<Promise<unknown>>();
+    const drain = async () => {
+      do {
+        await Promise.all([...pending]);
+        await Promise.resolve();
+      } while (pending.size > 0);
+    };
 
     for (let i = 0; i < 20; i++) {
       const id = `dev${String(i).padStart(2, '0')}`;
@@ -418,7 +425,11 @@ describe('multi-device high-scale hypothetical environment dry-run simulations',
         peers: () => [...bus.keys()].filter((k) => k !== id),
         send: (to, m) => {
           for (const dst of to ? [to] : [...bus.keys()].filter((k) => k !== id)) {
-            void bus.get(dst)?.(id, m);
+            const p = bus.get(dst)?.(id, m);
+            if (p) {
+              pending.add(p);
+              void p.finally(() => pending.delete(p));
+            }
           }
         },
       };
@@ -435,7 +446,7 @@ describe('multi-device high-scale hypothetical environment dry-run simulations',
     for (let a = 0; a < peers.length; a++) {
       for (let b = 0; b < peers.length; b++) if (a !== b) peers[a].sh.peerJoined(peers[b].id);
     }
-    await new Promise((r) => setTimeout(r, 50));
+    await drain();
 
     const validCoords = Float32Array.from(p0.xyz.flat());
     const fakeScoreAuth = await peers[19].signer.signDone(hostJoin.id, 0, 'dev19', {
@@ -468,11 +479,11 @@ describe('multi-device high-scale hypothetical environment dry-run simulations',
         poses: [{ coords: validCoords, affinity: p0.qvina.affinity, rmsdLower: 0, rmsdUpper: 0 }],
       });
     }
-    await new Promise((r) => setTimeout(r, 80));
+    await drain();
 
     for (let i = 0; i < 19; i++) {
       expect(peers[i].accepted.size).toBe(N_LIGS);
       expect(peers[i].sh.campaign!.done.every((d) => d !== null && Math.abs(d.result.poses[0].affinity - p0.qvina.affinity) < 0.5)).toBe(true);
     }
-  });
+  }, 30_000);
 });

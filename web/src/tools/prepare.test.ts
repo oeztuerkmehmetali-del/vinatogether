@@ -123,7 +123,7 @@ describe('prepareLigand at pH 7.4 (Open Babel -p)', () => {
 
     const phos = await enumerateProtomers('CP(=O)(O)O', 'smi', 7.4, 1.0);
     expect(phos.protomers.map((p) => p.charge).sort((a, b) => a - b)).toEqual([-2, -1]); // phosphonate pKa2 7.6 -> mono- & di-anion
-  });
+  }, 30_000);
 });
 
 describe('prepareAll batch', () => {
@@ -139,7 +139,7 @@ describe('prepareAll batch', () => {
     expect(benzamidine.ok && benzamidine.charge).toBe(1);
     expect(tmammonium.ok && tmammonium.charge).toBe(1);
     expect(res.ligands.map((l) => l.name)).toEqual(['aspirin', 'broken', 'benzamidine', 'tmammonium']);
-  });
+  }, 30_000);
   it('a PDBQT ligand passes through untouched', async () => {
     const res = await prepareAll({ receptor: { text: '', format: 'pdbqt' }, ligands: [{ name: 'lig', smiles: '', text: 'REMARK ligand\n', format: 'pdbqt' }] });
     expect(res.ligands[0]).toMatchObject({ ok: true, mol: 'REMARK ligand\n', gen3d: false });

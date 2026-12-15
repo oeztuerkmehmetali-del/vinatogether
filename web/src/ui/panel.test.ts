@@ -1072,7 +1072,7 @@ describe('shared run', () => {
     button(second, 'run').click();
     await vi.waitFor(() => expect(text(second, '#stage')).toBe('shared run finished: 2 ligand(s)'));
     await vi.waitFor(() => expect(text(first, '#results tbody')).toContain('-7.25'));
-    await vi.waitFor(() => expect(saves.list.length).toBeGreaterThan(0));
+    await vi.waitFor(() => expect((saves.list.at(-1) as { rows?: Array<{ poses: unknown[] }> } | undefined)?.rows?.filter((r) => r.poses.length > 0).length).toBe(2));
     first.remove(); second.remove(); peers.clear();
     saves.offer = saves.list.at(-1);
     const third = mount(dockOnly([], 'third', '', -1), openRoom); // the link is still in the address

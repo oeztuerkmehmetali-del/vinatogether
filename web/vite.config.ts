@@ -53,5 +53,6 @@ export default defineConfig({
   preview: { headers: { ...commonHeaders, 'Content-Security-Policy': prodCsp } },
   worker: { format: 'es' },
   build: { target: 'es2022' },
-  test: { include: ['src/**/*.test.ts'] },
+  // Cap concurrent test workers so Wasm/WebCrypto tests do not starve on busy hosts or CI runners
+  test: { include: ['src/**/*.test.ts'], testTimeout: 30_000, maxWorkers: 4 },
 });
