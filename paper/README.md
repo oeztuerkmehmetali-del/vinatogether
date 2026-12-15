@@ -1,12 +1,12 @@
 # VinaTogether Manuscript (`paper/`)
 
-LaTeX source, measured benchmark macros, figure-generation scripts, and compiled 12-page publication PDF (`VinaTogether_paper.pdf`, 7 pp main + refs and 5 pp Extended Methods with Equations E1–E11 and Tables E1–E6, mirrored to `web/public/VinaTogether_paper.pdf`). For the complete figure- and table-level benchmark traceability map, see [`../benchmarks/README.md`](../benchmarks/README.md).
+LaTeX source, measured benchmark macros, figure-generation scripts, and compiled 12-page publication PDF (`VinaTogether_paper.pdf`, 7 pp main + refs and 5 pp Extended Methods with Equations E1–E11 and Tables E1–E4, mirrored to `web/public/VinaTogether_paper.pdf`). For the complete figure- and table-level benchmark traceability map, see [`../benchmarks/README.md`](../benchmarks/README.md).
 
 ## Labeled Directory Layout & Benchmark Linkage
 
 | Role | Path | Paper Target | Benchmark Data Source |
 | :--- | :--- | :--- | :--- |
-| **[SOURCE]** | `main.tex`, `numbers.tex` | Full manuscript (12 pages, refs 1–39) | Tables 1–2, Equations E1–E11, Extended Tables E1–E6 & Extended Methods E1–E4 from [`../benchmarks/`](../benchmarks/README.md) |
+| **[SOURCE]** | `main.tex`, `numbers.tex` | Full manuscript (12 pages, refs 1–39) | Tables 1–2, Equations E1–E11, Extended Tables E1–E4 & Extended Methods E1–E4 from [`../benchmarks/`](../benchmarks/README.md) |
 | **[SOURCE]** | `schematics/figure/fig_design.js` | **Figure 1** (`fig:design`) | Architecture diagram (pre-rendered `fig_design.svg`) |
 | **[SOURCE]** | `schematics/figure/fig_session.js` | **Figure 4** (`fig:sessionresults`) | [`../benchmarks/browser_p2p/results/sweep300_20261205_*.log`](../benchmarks/browser_p2p/results/) & `scores300_20261205_*_5.json` |
 | **[SCRIPTS]** | `fig_design.py`, `fig_sessionmerged.py` | **Figures 1 & 4** | Compiles/converts `schematics/figure/` and `fig_{design,sessionmerged}.svg` to PDF/PNG |
@@ -18,7 +18,7 @@ LaTeX source, measured benchmark macros, figure-generation scripts, and compiled
 ## Rebuilding Figures & PDF
 
 ```bash
-# Recompute exact tie-averaged Table 2 & Extended Table E4 stats from raw runs (< 3 s):
+# Recompute exact tie-averaged Table 2 & Extended Table E3 stats from raw runs (< 3 s):
 python3 benchmarks/casf2016/scripts/eval_tieavg.py
 
 # Regenerate Figures 1–4 directly from archived benchmark data:
