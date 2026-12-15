@@ -202,8 +202,22 @@ describe('one-click Prepare output is docking-ready (SMILES -> ligand, raw PDB -
     expect(ascorbate.mol).toMatch(/M {2}CHG.*-1/);
   }, 60_000);
 
-  it('fails closed when obabel --gen3d collapses a bridged polycycle to zero coordinates', async () => {
+  it('embeds chiral bridged polycycles and macrocycles via lazy RDKit ETKDGv3 + MMFF94s with multi-pucker sampling', async () => {
     const bridged = 'C[NH2+][C@@H]1C[C@H]2O[C@@](C)([C@@H]1OC)n1c3ccccc3c3c4c(c5c6ccccc6n2c5c31)C(=O)N[C@@H]4O';
-    await expect(prepareLigand(bridged, 'smi', 7.4)).rejects.toThrow(/3D conformer generation failed/i);
-  }, 60_000);
+    const out = await prepareLigand(bridged, 'smi', 7.4);
+    expect(out.gen3d).toBe(true);
+    expect(parseLigand({ format: 'sdf', text: out.mol, name: '1nvq' }).ligand.atoms.length).toBeGreaterThan(35);
+
+    // 19-membered chiral macrocycle (CASF-2016 2vw5) previously failed in Open Babel, now succeeds with distinct ring puckers
+    const macrocycle = 'CO[C@H]1C[C@H](C)Cc2cc(O)cc(c2)NC(=O)/C(C)=C/CC[C@H](C)[C@@H](OC(N)=O)/C(C)=C/[C@H](C)[C@H]1O';
+    const mac = await prepareLigand(macrocycle, 'smi', 7.4);
+    expect(mac.gen3d).toBe(true);
+    expect(mac.puckers?.length ?? 1).toBeGreaterThanOrEqual(2);
+    for (const sdf of mac.puckers ?? [mac.mol]) {
+      expect(parseLigand({ format: 'sdf', text: sdf, name: '2vw5' }).ligand.atoms.length).toBeGreaterThan(40);
+    }
+    // Strict CSP safety: Emscripten glue must never use dynamic code generation (new Function / eval)
+    const rkGlue = readFileSync(new URL('../../tools/build/rdkit_etkdg.js', import.meta.url), 'utf8');
+    expect(rkGlue).not.toMatch(/\bnew Function\b|\beval\s*\(/);
+  }, 120_000);
 });

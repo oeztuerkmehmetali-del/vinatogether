@@ -5,10 +5,11 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OB_SRC="${1:-${OBABEL_SRC:-$ROOT/tools/vendor/openbabel}}"
-OUT="${2:-$ROOT/obabel-3.1.1-vinatogether-src.tar.gz}"
+EIGEN_DIR="${2:-${EIGEN_SRC:-$ROOT/tools/vendor/eigen}}"
+OUT="${3:-$ROOT/obabel-3.1.1-vinatogether-src.tar.gz}"
 
-if [ ! -d "$OB_SRC/src" ]; then
-  echo "Usage: $0 </path/to/openbabel-3.1.1-cbd4db43> [output.tar.gz]" >&2
+if [ ! -d "$OB_SRC/src" ] || [ ! -d "$EIGEN_DIR/Eigen" ]; then
+  echo "Usage: $0 </path/to/openbabel-3.1.1-cbd4db43> </path/to/eigen-3.4.0> [output.tar.gz]" >&2
   exit 1
 fi
 
@@ -26,6 +27,9 @@ cp "$ROOT/tools/dict/phmodel.txt" "$PKG/tools/dict/phmodel.txt"
 cp "$ROOT/../THIRD_PARTY_LICENSES.md" "$PKG/THIRD_PARTY_LICENSES.md"
 cp -a "$OB_SRC" "$PKG/tools/openbabel"
 rm -rf "$PKG/tools/openbabel/.git"
+mkdir -p "$PKG/tools/eigen"
+cp -a "$EIGEN_DIR/Eigen" "$PKG/tools/eigen/Eigen"
+cp "$EIGEN_DIR/COPYING.MPL2" "$EIGEN_DIR/COPYING.README" "$PKG/tools/eigen/"
 
 cat > "$PKG/README-GPL-SOURCE.txt" <<'EOF'
 VinaTogether — Complete Corresponding Source for obabel.wasm (GPL-2.0-only)
@@ -33,6 +37,7 @@ VinaTogether — Complete Corresponding Source for obabel.wasm (GPL-2.0-only)
 
 Contents (preserving exact repository relative paths):
   tools/openbabel/             Open Babel 3.1.1 upstream source (commit cbd4db43)
+  tools/eigen/                 Eigen 3.4.0 header-only library (commit 3147391d, MPL-2.0, GPL-2.0-compatible)
   tools/dict/phmodel.txt       Modified pH model rules (with GPL-2.0 Section 2(a) change notice)
   tools/build-obabel.sh        Emscripten compilation script producing tools/build/obabel.{js,wasm}
   src/workers/obabel.worker.ts Isolated OS-thread Web Worker entry point (MIT, GPL-2.0-compatible)

@@ -6,7 +6,8 @@
 | **1. First-Party Code** | **VinaTogether Docking Core** (`engine/`, `wd-*.wasm`) | Unified C++ & SIMD/pthread WebAssembly docking engine | `Apache-2.0` | `engine/LICENSE` · Appendix B |
 | **2. Docking Foundations** | **AutoDock Vina · QuickVina 2 & W · scip-qvina** | Upstream docking search, BFGS refinement & Vina scoring base (zero AutoDock 4 or MGLTools code) | `Apache-2.0` | Appendix B |
 | **2. Docking Foundations** | **Boost C++ Libraries** | Math, threading & spatial containers in C++/Wasm docking core | `BSL-1.0` | Appendix C |
-| **3. Standalone Prep Wasm** | **Open Babel 3.1.1** (`obabel.wasm` + OpenEye GPL & Merck MMFF94 data + clean-room pKa rules) | Isolated CLI Wasm for ligand 3D (`--gen3d`) & pH 7.4 (`-p 7.4`) | `GPL-2.0-only` | `./source/obabel-3.1.1-vinatogether-src.tar.gz` · Appendix A |
+| **3. Standalone Prep Wasm** | **Open Babel 3.1.1 & Eigen 3.4.0** (`obabel.wasm` + OpenEye GPL & Merck MMFF94 data + clean-room pKa rules) | Isolated CLI Wasm for ligand pH 7.4 (`-p 7.4`) & fallback 3D (`--gen3d` with distance geometry) | `GPL-2.0-only` + `MPL-2.0` | `./source/obabel-3.1.1-vinatogether-src.tar.gz` · Appendix A |
+| **3. Standalone Prep Wasm** | **RDKit `Release_2025_09_6` & RingDecomposerLib** (`rdkit_etkdg.wasm`, lazy-loaded on SMILES/2D) | Isolated permissive Wasm for ETKDGv3 + MMFF94s 3D embedding & non-aromatic ring-pucker clustering | `BSD-3-Clause` | Section 5.1 |
 | **3. Standalone Prep Wasm** | **reduce 4.16 & UCSF `libpdb`** (`reduce.wasm`) | Isolated CLI Wasm for receptor H-bond network & Asn/Gln/His flips | `Apache-2.0` + UC Regents | Section 4 · Appendix B |
 | **3. Standalone Prep Wasm** | **fpocket 4.2, Qhull & VMD `molfile` headers** (`fpocket.wasm`) | Isolated CLI Wasm for Voronoi pocket & druggability detection | `MIT` + `Qhull` + `UIUC` | Section 5 |
 | **4. Browser UI & P2P** | **3Dmol.js** (`3dmol`, `pako`, `iobuffer`, `netcdfjs`, `upng-js`) | Interactive WebGL molecular structure visualization & binary decompression | `BSD-3-Clause` · `MIT` · `Zlib` | Section 6.1 |
@@ -15,7 +16,7 @@
 | **5. Demo & Benchmark Data** | **PDB `3PTB` · ChEMBL / ZINC 300 set** | Trypsin demo structure & 300-ligand live screening set (CASF-2016 coordinates not redistributed) | `CC0 1.0` · `CC BY-SA 3.0` | Section 7 |
 
 > **Hosted Web Service, Bundling & Commercial Compliance Note:** Because VinaTogether runs client-side in the visitor's browser, serving the web app over HTTPS distributes WebAssembly/JS binaries to client browsers. Every bundled component's license explicitly permits binary distribution and public web-service hosting under conditions satisfied here:
-> 1. **Strict Process & Worker Separation (`GPL-2.0-only` vs. `Apache-2.0`):** `obabel.wasm` (`GPL-2.0-only`) runs in its own dedicated OS-thread Web Worker (`obabel.worker.ts` / `src/tools/obabel.ts`) with zero `Apache-2.0` imports, communicating solely via serialized plain-text `postMessage` IPC ("mere aggregation" of separate programs under GPL-2.0 § 2). `reduce.wasm` (`Apache-2.0` + UC Regents) and `fpocket.wasm` (`MIT` + `Qhull` + `UIUC`) run in a separate `tools.worker.ts`, and `wd-*.wasm` (`Apache-2.0` + `BSL-1.0`) runs in a separate `dock.worker.ts`.
+> 1. **Strict Process & Worker Separation (`GPL-2.0-only` vs. `Apache-2.0`):** `obabel.wasm` (`GPL-2.0-only`) runs in its own dedicated OS-thread Web Worker (`obabel.worker.ts` / `src/tools/obabel.ts`) with zero `Apache-2.0` or RDKit imports, communicating solely via serialized plain-text `postMessage` IPC ("mere aggregation" of separate programs under GPL-2.0 § 2). `reduce.wasm` (`Apache-2.0` + UC Regents), `fpocket.wasm` (`MIT` + `Qhull` + `UIUC`), and lazy-loaded `rdkit_etkdg.wasm` (`BSD-3-Clause`) run in a separate `tools.worker.ts`, and `wd-*.wasm` (`Apache-2.0` + `BSL-1.0`) runs in a separate `dock.worker.ts`.
 > 2. **Same-Server GPL-2.0 Source Distribution (§ 3(a)):** Complete corresponding source for `obabel.wasm` and its worker wrapper is served directly from the same web server at `./source/obabel-3.1.1-vinatogether-src.tar.gz`.
 > 3. **Downstream Commercial / Embedding Boundaries:** Any third party or commercial organization redistributing, self-hosting, or embedding a combined bundle containing `obabel.wasm` must comply with `GPL-2.0-only` (or omit/replace `obabel.wasm` in closed-source proprietary products), and any reuse of the built-in 300-compound ChEMBL demo set (`example-session.json`, `zinc300`) must comply with `CC BY-SA 3.0` (ShareAlike). All components are provided **"AS IS" without warranty** and grant no patent or freedom-to-operate rights over third-party molecules or targets.
 
@@ -23,8 +24,8 @@
 
 ## 1. Open Babel (`obabel.wasm`) — GPL-2.0-only
 
-- **Upstream project:** Open Babel (`https://github.com/openbabel/openbabel`, release `openbabel-3-1-1`, commit `cbd4db43`)
-- **License:** GNU General Public License, Version 2.0 (`GPL-2.0-only`, verbatim text reproduced in Appendix A below)
+- **Upstream project:** Open Babel (`https://github.com/openbabel/openbabel`, release `openbabel-3-1-1`, commit `cbd4db43`) with header-only Eigen 3.4.0 (`https://gitlab.com/libeigen/eigen`, commit `3147391d`, `MPL-2.0`, GPL-2.0-compatible) enabling `OBDistanceGeometry` (`distgeom.cpp`)
+- **License:** GNU General Public License, Version 2.0 (`GPL-2.0-only`, verbatim text reproduced in Appendix A below); Eigen 3.4.0 headers under Mozilla Public License 2.0 (`MPL-2.0`, bundled with `COPYING.MPL2` in the source archive)
 - **Usage in VinaTogether:** Standalone Emscripten CLI Wasm module invoked on isolated MEMFS inputs/outputs for ligand 3D coordinate generation (`--gen3d`, using embedded UFF and Merck MMFF94 parameter tables `mmff*.par`, Copyright (c) 1993–1999 Merck and Co., Inc.) and pH 7.4 protonation (`-p 7.4`, using OpenEye Scientific Software / Geoffrey R. Hutchison GPL-2.0 data tables; unused `spectrophore` patent-encumbered module excluded from compilation).
 - **Modifications & Complete Corresponding Source (GPL-2.0 § 1 & § 3(a)/(b)):**
   - Patched pH model rules (restricting pyran/chromene ring oxygen and Cys/Tyr SMARTS patterns to terminal monovalent atoms `[OD1-0]` / `[SD1-0]` and adding clean-room physiological medicinal-chemistry ionization patterns): tracked in `web/tools/dict/phmodel.txt`.
@@ -203,6 +204,79 @@ CONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE
 SOFTWARE.
+```
+
+### 5.1 RDKit (`rdkit_etkdg.wasm`) & RingDecomposerLib — BSD-3-Clause
+
+- **Upstream project:** RDKit (`https://github.com/rdkit/rdkit`, release `Release_2025_09_6`, commit `0ece02e9`) and bundled RingDecomposerLib (`External/RingFamilies/RingDecomposerLib`, University of Hamburg ZBH).
+- **Usage & Build Script:** Lazy-loaded CSP-clean C-ABI WebAssembly module (`web/tools/build-rdkit.sh`, `web/tools/src/rdkit_etkdg.cpp`) invoked inside `tools.worker.ts` only for 1D SMILES and 2D inputs (zero download overhead for 3D SDF/MOL2/PDB/PDBQT users) to generate ETKDGv3 + MMFF94s/UFF 3D coordinates and cluster distinct low-energy non-aromatic ring puckers.
+- **Verbatim RDKit BSD-3-Clause License:**
+
+```text
+BSD 3-Clause License
+
+Copyright (c) 2006-2015, Rational Discovery LLC, Greg Landrum, and Julie Penzotti and others
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+- **Verbatim RingDecomposerLib BSD-3-Clause Notice:**
+
+```text
+Copyright (c) 2016
+University of Hamburg, ZBH - Center for Bioinformatics
+Niek Andresen, Florian Flachsenberg, Matthias Rarey
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors
+may be used to endorse or promote products derived from this software without
+specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 ## 6. JavaScript / TypeScript Dependencies (`web/package.json`)

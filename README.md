@@ -18,7 +18,7 @@ Structure-based virtual screening helps researchers prioritise candidate ligands
 
 **VinaTogether** solves both bottlenecks in one open platform:
 - **Accelerated unified engine:** A refactored C++ and WebAssembly docking core uniting QuickVina 2 pocket search, QuickVina-W whole-protein blind search, row-parallel multi-core grid setup, and flexibility-scaled early stopping, complemented by high-parallelism WebGPU pocket shaders in the browser.
-- **Zero-install multi-device browser sessions:** A self-contained web app that prepares receptors (PROPKA 3-inspired empirical pKa rules + `reduce.wasm`), detects pockets (`fpocket.wasm`), builds pH 7.4 3D ligands (`obabel.wasm`), exports docked poses (PyMOL `.p1m` session, `.csv`, `.json`), and pools any laptops, desktops, or smartphones via a shared WebRTC link with real-time physical pose verification.
+- **Zero-install multi-device browser sessions:** A self-contained web app that prepares receptors (PROPKA 3-inspired empirical pKa rules + `reduce.wasm`), detects pockets (`fpocket.wasm`), builds pH 7.4 3D ligands (`obabel.wasm` + lazy-loaded RDKit ETKDGv3/MMFF94s multi-pucker `rdkit_etkdg.wasm` on SMILES/2D inputs), exports docked poses (PyMOL `.p1m` session, `.csv`, `.json`), and pools any laptops, desktops, or smartphones via a shared WebRTC link with real-time physical pose verification.
 
 ![Figure 1. VinaTogether architecture: zero-install browser pooling and unified accelerated docking core.](paper/fig_design.png)
 
@@ -122,7 +122,7 @@ Requires Node.js ≥ 20 and npm.
 ```bash
 cd web
 npm install
-npx vitest run          # Runs all 260 unit, physics, export, and zero-trust security tests
+npx vitest run          # Runs all 261 unit, physics, export, and zero-trust security tests
 npm run build           # Produces static production bundle in web/dist/
 npm run preview         # Local COOP/COEP preview server
 ```
@@ -180,7 +180,7 @@ All structure preparation and molecular docking run inside the browser's hardwar
 
 - **Native C++ & Wasm docking engine (`engine/`, `wd-*.wasm`):** Apache-2.0 ([`engine/LICENSE`](engine/LICENSE)), derived from AutoDock Vina, QuickVina 2, QuickVina-W, and `scip-qvina` (contains zero AutoDock 4 or Scripps MGLTools / AutoDockTools code).
 - **First-party browser app (`web/src/`), WebGPU/WebGL2 engines, clean-room TypeScript receptor pKa module, benchmarks, and paper scripts:** MIT ([`LICENSE`](LICENSE)).
-- **Bundled third-party standalone Wasm modules & datasets carry distinct upstream terms:** `Open Babel` (`obabel.wasm`) is **GPL-2.0-only** (strong copyleft applies if redistributing or embedding a bundle containing `obabel.wasm`), `reduce` is **Apache-2.0 + UC Regents notice**, `fpocket` is **MIT + Qhull + UIUC VMD plugin headers**, `3Dmol.js` is **BSD-3-Clause** (bundling MIT/Zlib sub-packages), and the built-in 300-compound ChEMBL demo set (`example-session.json`, `zinc300`) is **CC BY-SA 3.0** (ShareAlike). See [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) for complete notices, commercial/redistribution boundaries, and corresponding GPL-2.0 source downloads.
+- **Bundled third-party standalone Wasm modules & datasets carry distinct upstream terms:** `Open Babel` (`obabel.wasm`) is **GPL-2.0-only** (with `Eigen 3.4.0` headers under **MPL-2.0**; strong copyleft applies if redistributing or embedding a bundle containing `obabel.wasm`), `RDKit` (`rdkit_etkdg.wasm`, lazy-loaded on SMILES/2D inputs, including `RingDecomposerLib`) is **BSD-3-Clause**, `reduce` is **Apache-2.0 + UC Regents notice**, `fpocket` is **MIT + Qhull + UIUC VMD plugin headers**, `3Dmol.js` is **BSD-3-Clause** (bundling MIT/Zlib sub-packages), and the built-in 300-compound ChEMBL demo set (`example-session.json`, `zinc300`) is **CC BY-SA 3.0** (ShareAlike). See [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) for complete notices, commercial/redistribution boundaries, and corresponding GPL-2.0 source downloads.
 
 ## Funding & Acknowledgements
 

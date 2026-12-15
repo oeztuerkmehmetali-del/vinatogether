@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Benchmark VinaTogether's production WebGPU docking engine (web/src/engines/webgpu/engine.ts)
-and end-to-end in-browser structure preparation pipeline (cleanReceptor + propka.ts + reduce.wasm + obabel.wasm)
+and end-to-end in-browser structure preparation pipeline (cleanReceptor + propka.ts + reduce.wasm + obabel.wasm + lazy rdkit_etkdg.wasm)
 inside real Chrome on all 57 official CASF-2016 cluster representatives.
 Paper target: Section 2.6 & Extended Methods E2 (WebGPU search parity and in-browser preparation validation).
 
@@ -336,7 +336,7 @@ def run_webgpu_mode(page, pdbs, prep_dir: Path, out_path: Path):
 
 
 def run_e2e_prep_mode(page, pdbs, prep_dir: Path, raw_dir: Path, out_path: Path):
-    """Test full in-browser preparation (cleanReceptor + propka.ts + reduce.wasm + obabel.wasm) -> wd-st.wasm docking."""
+    """Test full in-browser preparation (cleanReceptor + propka.ts + reduce.wasm + obabel.wasm + lazy rdkit_etkdg.wasm) -> wd-st.wasm docking."""
     native_std = load_native_ref("vt_std")
     rows = []
     for i, pdb in enumerate(pdbs, 1):
@@ -372,62 +372,96 @@ def run_e2e_prep_mode(page, pdbs, prep_dir: Path, raw_dir: Path, out_path: Path)
             const prepMs = performance.now() - tPrep0;
             const rec = parseReceptor(prepped.receptor.text, prepped.receptor.format);
             const results = {};
+            const extractModels = (lig, out) => {
+                const heavyIdx = [];
+                for (let k = 0; k < lig.ligand.atoms.length; k++) {
+                    if (lig.ligand.atoms[k].type !== 'H') heavyIdx.push(k);
+                }
+                return out.poses.slice(0, 3).map((p) =>
+                    heavyIdx.map((k) => [lig.ligand.atoms[k].type, p.coords[3 * k], p.coords[3 * k + 1], p.coords[3 * k + 2]])
+                );
+            };
             for (const ligOut of prepped.ligands) {
-                const tag = ligOut.name.endsWith('_smi') ? 'browser_prep_smiles' : 'browser_prep_3d';
+                const isSmi = ligOut.name.endsWith('_smi');
+                const tag = isSmi ? 'browser_prep_smiles' : 'browser_prep_3d';
                 if (!ligOut.ok) {
                     results[tag] = { ok: false, error: ligOut.error || 'prep failed' };
+                    if (isSmi) results['browser_prep_smiles_1p'] = { ok: false, error: ligOut.error || 'prep failed' };
                     continue;
                 }
                 try {
-                    const lig = parseLigand({ format: 'sdf', text: ligOut.mol });
-                    const grids = buildGridsReply(rec, { box, types: gridTypesFor(lig.ligand), spacing: 0.375 });
+                    const cands = (ligOut.puckers && ligOut.puckers.length > 1) ? ligOut.puckers : [ligOut.mol];
+                    const firstLig = parseLigand({ format: 'sdf', text: cands[0] });
+                    const grids = buildGridsReply(rec, { box, types: gridTypesFor(firstLig.ligand), spacing: 0.375 });
                     const eng = new WasmEngine({ threaded: false });
                     await eng.init();
                     try {
-                        const tDock0 = performance.now();
-                        const out = await eng.dock({
-                            ligand: lig.ligand,
-                            grids,
-                            receptor: grids.receptor,
-                            box,
-                            exhaustiveness: 8,
-                            seed: 20260101,
-                            numModes: 9,
-                        });
-                        const dockMs = performance.now() - tDock0;
-                        const heavyIdx = [];
-                        for (let k = 0; k < lig.ligand.atoms.length; k++) {
-                            if (lig.ligand.atoms[k].type !== 'H') heavyIdx.push(k);
+                        let bestAff = Infinity, bestModels = [], totalDockMs = 0;
+                        let firstAff = null, firstModels = [], firstDockMs = 0;
+                        for (let pi = 0; pi < cands.length; pi++) {
+                            const lig = pi === 0 ? firstLig : parseLigand({ format: 'sdf', text: cands[pi] });
+                            const tDock0 = performance.now();
+                            const out = await eng.dock({
+                                ligand: lig.ligand,
+                                grids,
+                                receptor: grids.receptor,
+                                box,
+                                exhaustiveness: 8,
+                                seed: 20260101,
+                                numModes: 9,
+                            });
+                            const dockMs = performance.now() - tDock0;
+                            totalDockMs += dockMs;
+                            const aff = out.poses[0]?.affinity ?? Infinity;
+                            const models = extractModels(lig, out);
+                            if (pi === 0) {
+                                firstAff = out.poses[0]?.affinity ?? null;
+                                firstModels = models;
+                                firstDockMs = dockMs;
+                            }
+                            if (aff < bestAff) {
+                                bestAff = aff;
+                                bestModels = models;
+                            }
                         }
-                        const models = out.poses.slice(0, 3).map((p) =>
-                            heavyIdx.map((k) => [lig.ligand.atoms[k].type, p.coords[3 * k], p.coords[3 * k + 1], p.coords[3 * k + 2]])
-                        );
                         results[tag] = {
                             ok: true,
-                            aff: out.poses[0]?.affinity ?? null,
-                            wallMs: dockMs,
+                            aff: Number.isFinite(bestAff) ? bestAff : null,
+                            wallMs: totalDockMs,
                             prepMs,
-                            models,
+                            puckers: cands.length,
+                            models: bestModels,
                         };
+                        if (isSmi) {
+                            results['browser_prep_smiles_1p'] = {
+                                ok: true,
+                                aff: firstAff,
+                                wallMs: firstDockMs,
+                                prepMs,
+                                puckers: 1,
+                                models: firstModels,
+                            };
+                        }
                     } finally {
                         eng.dispose();
                     }
                 } catch (e) {
                     results[tag] = { ok: false, error: String(e) };
+                    if (isSmi) results['browser_prep_smiles_1p'] = { ok: false, error: String(e) };
                 }
             }
             return results;
         }""", {"rawPdb": raw_pdb, "rawMol2": raw_mol2, "smi": smi, "box": box, "pdb": pdb})
 
         nref = native_std.get(pdb, {"aff": float("nan"), "rmsd1": float("nan"), "rmsd3": float("nan")})
-        for tag in ("browser_prep_3d", "browser_prep_smiles"):
+        for tag in ("browser_prep_3d", "browser_prep_smiles", "browser_prep_smiles_1p"):
             r = res.get(tag, {"ok": False, "error": "missing"})
             if r.get("ok"):
                 rmsds = calc_sym_rmsds_any_order(lig_ref_pdbqt, r["models"])
                 rmsd1 = rmsds[0] if rmsds else float("nan")
                 rmsd3 = min(x for x in rmsds if np.isfinite(x)) if any(np.isfinite(x) for x in rmsds) else float("nan")
                 rows.append({
-                    "pdb": pdb, "pipeline": tag, "ok": 1,
+                    "pdb": pdb, "pipeline": tag, "ok": 1, "puckers": r.get("puckers", 1),
                     "aff": r["aff"], "rmsd1": rmsd1, "rmsd3": rmsd3,
                     "prep_s": r["prepMs"] / 1000.0, "dock_s": r["wallMs"] / 1000.0,
                     "native_aff": nref["aff"], "native_rmsd1": nref["rmsd1"], "native_rmsd3": nref["rmsd3"],
@@ -435,7 +469,7 @@ def run_e2e_prep_mode(page, pdbs, prep_dir: Path, raw_dir: Path, out_path: Path)
                 })
             else:
                 rows.append({
-                    "pdb": pdb, "pipeline": tag, "ok": 0,
+                    "pdb": pdb, "pipeline": tag, "ok": 0, "puckers": 0,
                     "aff": float("nan"), "rmsd1": float("nan"), "rmsd3": float("nan"),
                     "prep_s": float("nan"), "dock_s": float("nan"),
                     "native_aff": nref["aff"], "native_rmsd1": nref["rmsd1"], "native_rmsd3": nref["rmsd3"],
@@ -445,24 +479,25 @@ def run_e2e_prep_mode(page, pdbs, prep_dir: Path, raw_dir: Path, out_path: Path)
             print(f"  E2E browser prep progress: {i}/{len(pdbs)} ({pdb})", flush=True)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    cols = ["pdb", "pipeline", "ok", "aff", "rmsd1", "rmsd3", "prep_s", "dock_s", "native_aff", "native_rmsd1", "native_rmsd3", "error"]
+    cols = ["pdb", "pipeline", "ok", "puckers", "aff", "rmsd1", "rmsd3", "prep_s", "dock_s", "native_aff", "native_rmsd1", "native_rmsd3", "error"]
     with out_path.open("w") as fh:
         fh.write("\t".join(cols) + "\n")
         for r in rows:
             fh.write("\t".join(f"{r[c]:.4f}" if isinstance(r[c], float) else str(r[c]) for c in cols) + "\n")
 
     print(f"\nWrote {out_path} ({len(rows)} rows)")
-    for tag in ("browser_prep_3d", "browser_prep_smiles"):
+    for tag in ("browser_prep_3d", "browser_prep_smiles", "browser_prep_smiles_1p"):
         sub = [r for r in rows if r["pipeline"] == tag]
         ok_sub = [r for r in sub if r["ok"] == 1 and np.isfinite(r["rmsd1"])]
         g1 = np.array([r["rmsd1"] for r in ok_sub])
         g3 = np.array([r["rmsd3"] for r in ok_sub])
         ga = np.array([r["aff"] for r in ok_sub])
         na = np.array([r["native_aff"] for r in ok_sub])
+        pk = np.array([r["puckers"] for r in ok_sub])
         corr = float(np.corrcoef(ga, na)[0, 1]) if len(ok_sub) > 2 else float("nan")
         mae = float(np.mean(np.abs(ga - na))) if len(ok_sub) else float("nan")
         print(
-            f"  {tag:20s}: ok={len(ok_sub)}/{len(sub)}, "
+            f"  {tag:24s}: ok={len(ok_sub)}/{len(sub)} (avg puckers={np.mean(pk) if len(pk) else 0:.2f}), "
             f"Top-1={100*np.mean(g1<=2.0):.1f}% (of {len(sub)}: {100*np.sum(g1<=2.0)/len(sub):.1f}%), "
             f"Top-3={100*np.mean(g3<=2.0):.1f}% (of {len(sub)}: {100*np.sum(g3<=2.0)/len(sub):.1f}%), "
             f"MedRMSD={np.median(g1):.2f} A, R={corr:.3f}, MAE={mae:.3f} kcal/mol"

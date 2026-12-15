@@ -17,3 +17,5 @@ clone_at() {
 clone_at fpocket   https://github.com/Discngine/fpocket.git   4bb0d844
 clone_at reduce    https://github.com/rlabduke/reduce.git     6749e64d
 clone_at openbabel https://github.com/openbabel/openbabel.git cbd4db43
+clone_at eigen     https://gitlab.com/libeigen/eigen.git      3147391d
+clone_at rdkit     https://github.com/rdkit/rdkit.git         0ece02e9

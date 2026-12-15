@@ -10,7 +10,14 @@ interface EmModule {
   callMain(args: string[]): number | undefined;
 }
 interface EmOpts { print?: (l: string) => void; printErr?: (l: string) => void }
+interface RdkitEtkdgModule {
+  _rdkit_embed_puckers(smilesPtr: number, maxPuckers: number, seed: number): number;
+  _free(ptr: number): void;
+  stringToNewUTF8(str: string): number;
+  UTF8ToString(ptr: number): string;
+}
 declare module '*/reduce.js' { const f: (o?: EmOpts) => Promise<EmModule>; export default f }
 declare module '*/fpocket.js' { const f: (o?: EmOpts) => Promise<EmModule>; export default f }
 declare module '*/obabel.js' { const f: (o?: EmOpts) => Promise<EmModule>; export default f }
+declare module '*/rdkit_etkdg.js' { const f: (o?: EmOpts) => Promise<RdkitEtkdgModule>; export default f }
 declare module '*.txt?raw' { const s: string; export default s }

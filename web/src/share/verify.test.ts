@@ -104,6 +104,43 @@ describe('zero-trust pose verification & transport hardening', () => {
     expect(vc.verify(0, { engine: 'wasm-st', secs: 0.1, ligand: cp.ligand, poses: [{ affinity: mirAff, rmsdLower: 0, rmsdUpper: 0, coords: mirrorC }] })).toBe(false);
   });
 
+  it('accepts valid poses from any listed ring pucker while still rejecting distorted or forged poses', () => {
+    // Second pucker shifts the C-O-C bend by 0.44 A on 1-3 distance (> RIGID_SEGMENT_TOLERANCE 0.15 A) while keeping exact 1.40 A bonds
+    const PUCKER_2 = [
+      'ROOT',
+      'ATOM      1  C1  LIG A   1       4.000   0.000   0.000  0.00  0.00    +0.000 C',
+      'ATOM      2  O1  LIG A   1       5.400   0.000   0.000  0.00  0.00    +0.000 OA',
+      'ATOM      3  C2  LIG A   1       5.400   1.400   0.000  0.00  0.00    +0.000 C',
+      'ENDROOT',
+      'TORSDOF 0',
+    ].join('\n');
+    const rec = receptorAtomsNear(parseReceptor(REC_PDBQT, 'pdbqt'), BOX);
+    const p2 = parseLigandPdbqt(PUCKER_2, 'lig');
+    const xs = Uint8Array.from(p2.ligand.atoms, (a) => Math.max(0, XS_NAMES.indexOf(a.type as (typeof XS_NAMES)[number])));
+    const c2 = new Float32Array([4.0, 0.0, 0.0, 5.4, 0.0, 0.0, 5.4, 1.4, 0.0]);
+    const aff2 = directInter(rec, xs, c2, true);
+    const vMulti = createResultVerifier(
+      { name: 'rec.pdbqt', format: 'pdbqt', text: REC_PDBQT },
+      [{ name: 'lig.pdbqt', format: 'pdbqt', text: LIG_PDBQT, puckers: [LIG_PDBQT, PUCKER_2] }],
+      BOX,
+      9,
+    );
+    const payload2 = { engine: 'wasm-st' as const, secs: 0.2, ligand: p2.ligand, poses: [{ affinity: aff2, rmsdLower: 0, rmsdUpper: 0, coords: c2 }] };
+    expect(vMulti.verify(0, payload2)).toBe(true);
+    expect(vMulti.canonicalLigand(0, p2.ligand, payload2.poses).atoms[2].x).toBeCloseTo(5.4, 3);
+    expect(vMulti.canonicalPoses(0, [{ ...payload2.poses[0], affinity: aff2 - 0.3 }])[0].affinity).toBeCloseTo(aff2, 3);
+    // Single-pucker verifier must still reject pucker #2 because its 1-3 angle exceeds RIGID_SEGMENT_TOLERANCE
+    const vSingle = createResultVerifier(
+      { name: 'rec.pdbqt', format: 'pdbqt', text: REC_PDBQT },
+      [{ name: 'lig.pdbqt', format: 'pdbqt', text: LIG_PDBQT }],
+      BOX,
+      9,
+    );
+    expect(vSingle.verify(0, payload2)).toBe(false);
+    // Forged affinity on pucker #2 must still fail
+    expect(vMulti.verify(0, { ...payload2, poses: [{ ...payload2.poses[0], affinity: -12.0 }] })).toBe(false);
+  });
+
   it('sliding-window peerLimiter blocks boundary bursts and unpack() enforces total typed-array element cap', () => {
     let t = 1000;
     const lim = peerLimiter(2, 1000, () => t);

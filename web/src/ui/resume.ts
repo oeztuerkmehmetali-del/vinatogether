@@ -144,7 +144,10 @@ const isMol = (m: unknown): m is MolInput =>
   !!m && typeof m === 'object'
   && ['name', 'format', 'text'].every((k) => typeof (m as Record<string, unknown>)[k] === 'string')
   && ALLOWED_FORMATS.has((m as MolInput).format)
-  && (m as MolInput).name.length <= 512;
+  && (m as MolInput).name.length <= 512
+  && ((m as MolInput).puckers === undefined
+    || (Array.isArray((m as MolInput).puckers) && (m as MolInput).puckers!.length >= 1 && (m as MolInput).puckers!.length <= 8
+      && (m as MolInput).puckers!.every((s) => typeof s === 'string' && s.length <= 2_000_000)));
 const isReceptorMol = (m: unknown): m is MolInput => isMol(m) && ALLOWED_RECEPTOR_FORMATS.has(m.format);
 const isBox = (b: unknown): b is Box => !!b && typeof b === 'object' && (() => {
   const c = (b as Record<string, unknown>).center, sz = (b as Record<string, unknown>).size;

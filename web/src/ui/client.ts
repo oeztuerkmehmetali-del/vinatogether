@@ -1,7 +1,7 @@
 import { isCoarse } from './keepalive';
 import type { Backend, DockRequest, DockResult, GridSet, Ligand, ReceptorAtoms, WorkerReply, WorkerRequest } from '../core/types';
 
-export interface MolInput { name: string; format: string; text: string }
+export interface MolInput { name: string; format: string; text: string; puckers?: string[] }
 export type Box = DockRequest['box'];
 
 /** prep.worker: kind 'prepare'. Receptor+ligand text -> grid maps + parsed ligand. */

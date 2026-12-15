@@ -26,6 +26,10 @@ export interface LigandPrep {
   name: string; smiles: string; ok: boolean;
   /** MDL molfile at pH 7.4 with 3D coordinates (when ok); PDBQT text for a PDBQT input. */
   mol?: string;
+  /** Distinct low-energy non-aromatic ring puckers (2–4 V2000 SDF blocks) when RDKit multi-pucker sampling finds alternatives. */
+  puckers?: string[];
+  /** Internal handoff: pH-protonated isomeric SMILES awaiting lazy RDKit ETKDGv3 embedding in tools.worker.ts. */
+  phSmiles?: string;
   error?: string;
   atoms: number; hydrogens: number;
   /** Sum of formal charges. */
@@ -47,6 +51,8 @@ export interface PrepRequest {
   ph?: number;
   /** Enumerate alternate ligand protomers within ph ± phWindow (default 0 = single dominant state; e.g. 1.0 = pH 6.4..8.4). */
   phWindow?: number;
+  /** Maximum distinct low-energy non-aromatic ring puckers kept for 1D SMILES / 2D inputs (default 4; set 1 for single conformer). */
+  maxPuckers?: number;
 }
 export interface PrepResult { receptor: ReceptorPrep; ligands: LigandPrep[] }
 

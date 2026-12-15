@@ -103,8 +103,8 @@ export interface ResultVerifier {
   verify(i: number, unpacked: unknown): unpacked is VerifiedPayload;
   /** Returns the locally recomputed canonical Mode-1 Vina affinity for `unpacked` (for tamper-proof tier ranking). */
   canonicalAffinity(i: number, unpacked: unknown): number | undefined;
-  /** Returns the canonical locally-derived Ligand for index `i` when available, else a sanitized copy of the peer's Ligand. */
-  canonicalLigand(i: number, fallback: Ligand): Ligand;
+  /** Returns the canonical locally-derived Ligand for index `i` (matching winning pucker if `poses` is given) when available, else a sanitized copy of the peer's Ligand. */
+  canonicalLigand(i: number, fallback: Ligand, poses?: Pose[]): Ligand;
   /** Overwrites pose affinities with the verifier's own locally rescored Vina affinities so peers cannot bias rankings within tolerance. */
   canonicalPoses(i: number, poses: Pose[], engine?: Backend): Pose[];
 }
@@ -117,7 +117,7 @@ export function createResultVerifier(
 ): ResultVerifier {
   const modeCap = Math.max(1, Math.min(Number.isFinite(numModes) ? Math.floor(numModes) : 9, MAX_MODES_CAP));
   let recParsed: ReceptorAtoms | null | undefined; // undefined = not tried yet, null = unparseable (e.g. synthetic unit-test fixture)
-  const ligCache = new Map<number, CachedLigand | null>();
+  const ligCache = new Map<number, CachedLigand[] | null>();
 
   const gridSp = gridSpacingForBox(box);
   const gridHalfSpan: [number, number, number] = [
@@ -140,87 +140,127 @@ export function createResultVerifier(
     return recParsed;
   };
 
-  const getLigand = (i: number): CachedLigand | null => {
+  const parseOneLigand = (name: string, format: string, text: string): CachedLigand => {
+    const parsed = format === 'pdbqt'
+      ? parseLigandPdbqt(text, sanitizeName(name))
+      : prepareMolecule(text, format as MolFormat);
+    const { ligand, numTors, neighbors } = parsed;
+    const n = ligand.atoms.length;
+    const xs = Uint8Array.from(ligand.atoms, (a) => {
+      const idx = XS_NAMES.indexOf(a.type as (typeof XS_NAMES)[number]);
+      return idx < 0 ? UNSCORED : idx;
+    });
+    const bonds: Array<{ a: number; b: number; r0: number }> = [];
+    const angles: Array<{ a: number; b: number; r0: number }> = [];
+    const rigidPairs: Array<{ a: number; b: number; r0: number }> = [];
+    const chirals: Array<{ i0: number; i1: number; i2: number; i3: number; sign: number }> = [];
+    const refCoords = new Float64Array(3 * n);
+    for (let a = 0; a < n; a++) {
+      refCoords[3 * a] = ligand.atoms[a].x;
+      refCoords[3 * a + 1] = ligand.atoms[a].y;
+      refCoords[3 * a + 2] = ligand.atoms[a].z;
+    }
+    // Order-independent torsion-tree rigidity: every pair not separated by any torsion (with both axis atoms a,b immobile
+    // relative to the parent segment) has strictly invariant Euclidean distance under rigid-rotor Vina kinematics.
+    const moveSets = ligand.rotatableBonds.map((rb) => {
+      const s = new Uint8Array(n);
+      for (const idx of rb.moves) s[idx] = 1;
+      return { a: rb.a, b: rb.b, s };
+    });
+    const movesRelative = (a: number, b: number): boolean =>
+      moveSets.some(({ a: ra, b: rb, s }) => a !== ra && a !== rb && b !== ra && b !== rb && s[a] !== s[b]);
+    for (let a = 0; a < n; a++) {
+      const A = ligand.atoms[a];
+      for (let b = a + 1; b < n; b++) {
+        if (!movesRelative(a, b)) {
+          const B = ligand.atoms[b];
+          rigidPairs.push({ a, b, r0: Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) });
+        }
+      }
+    }
+    const angleSeen = new Set<number>();
+    for (let a = 0; a < n; a++) {
+      const nbrs = neighbors[a];
+      if (nbrs.length === 4) {
+        const v0 = chiralVol(refCoords, nbrs[0], nbrs[1], nbrs[2], nbrs[3]);
+        if (Math.abs(v0) >= MIN_CHIRAL_VOL) chirals.push({ i0: nbrs[0], i1: nbrs[1], i2: nbrs[2], i3: nbrs[3], sign: Math.sign(v0) });
+      } else if (nbrs.length === 3) {
+        const v0 = chiralVol(refCoords, a, nbrs[0], nbrs[1], nbrs[2]);
+        if (Math.abs(v0) >= MIN_CHIRAL_VOL) chirals.push({ i0: a, i1: nbrs[0], i2: nbrs[1], i3: nbrs[2], sign: Math.sign(v0) });
+      }
+      for (const b of nbrs) {
+        if (a < b) {
+          const A = ligand.atoms[a], B = ligand.atoms[b];
+          bonds.push({ a, b, r0: Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) });
+        }
+      }
+      // 1-3 pairs around central atom `a` enforce bond-angle and rigid-ring geometry
+      for (let j = 0; j < nbrs.length; j++) {
+        for (let k = j + 1; k < nbrs.length; k++) {
+          const u = Math.min(nbrs[j], nbrs[k]), v = Math.max(nbrs[j], nbrs[k]);
+          const key = u * n + v;
+          if (!angleSeen.has(key)) {
+            angleSeen.add(key);
+            const U = ligand.atoms[u], V = ligand.atoms[v];
+            angles.push({ a: u, b: v, r0: Math.hypot(U.x - V.x, U.y - V.y, U.z - V.z) });
+          }
+        }
+      }
+    }
+    const intra = buildIntraPairs(ligand, neighbors);
+    const rawRefIntra = intraEnergy(intra, refCoords, 1000, true);
+    const refIntra = Number.isFinite(rawRefIntra) ? rawRefIntra : 0;
+    return { ligand: { ...ligand, name: sanitizeName(name || ligand.name) }, xs, intra, refIntra, torsDiv: 1 + 0.05846 * numTors, bonds, angles, rigidPairs, chirals };
+  };
+
+  const getLigandCandidates = (i: number): CachedLigand[] | null => {
     if (ligCache.has(i)) return ligCache.get(i)!;
     const m = ligands[i];
     if (!m) { ligCache.set(i, null); return null; }
     try {
-      const parsed = m.format === 'pdbqt'
-        ? parseLigandPdbqt(m.text, sanitizeName(m.name))
-        : prepareMolecule(m.text, m.format as MolFormat);
-      const { ligand, numTors, neighbors } = parsed;
-      const n = ligand.atoms.length;
-      const xs = Uint8Array.from(ligand.atoms, (a) => {
-        const idx = XS_NAMES.indexOf(a.type as (typeof XS_NAMES)[number]);
-        return idx < 0 ? UNSCORED : idx;
-      });
-      const bonds: Array<{ a: number; b: number; r0: number }> = [];
-      const angles: Array<{ a: number; b: number; r0: number }> = [];
-      const rigidPairs: Array<{ a: number; b: number; r0: number }> = [];
-      const chirals: Array<{ i0: number; i1: number; i2: number; i3: number; sign: number }> = [];
-      const refCoords = new Float64Array(3 * n);
-      for (let a = 0; a < n; a++) {
-        refCoords[3 * a] = ligand.atoms[a].x;
-        refCoords[3 * a + 1] = ligand.atoms[a].y;
-        refCoords[3 * a + 2] = ligand.atoms[a].z;
-      }
-      // Order-independent torsion-tree rigidity: every pair not separated by any torsion (with both axis atoms a,b immobile
-      // relative to the parent segment) has strictly invariant Euclidean distance under rigid-rotor Vina kinematics.
-      const moveSets = ligand.rotatableBonds.map((rb) => {
-        const s = new Uint8Array(n);
-        for (const idx of rb.moves) s[idx] = 1;
-        return { a: rb.a, b: rb.b, s };
-      });
-      const movesRelative = (a: number, b: number): boolean =>
-        moveSets.some(({ a: ra, b: rb, s }) => a !== ra && a !== rb && b !== ra && b !== rb && s[a] !== s[b]);
-      for (let a = 0; a < n; a++) {
-        const A = ligand.atoms[a];
-        for (let b = a + 1; b < n; b++) {
-          if (!movesRelative(a, b)) {
-            const B = ligand.atoms[b];
-            rigidPairs.push({ a, b, r0: Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) });
-          }
-        }
-      }
-      const angleSeen = new Set<number>();
-      for (let a = 0; a < n; a++) {
-        const nbrs = neighbors[a];
-        if (nbrs.length === 4) {
-          const v0 = chiralVol(refCoords, nbrs[0], nbrs[1], nbrs[2], nbrs[3]);
-          if (Math.abs(v0) >= MIN_CHIRAL_VOL) chirals.push({ i0: nbrs[0], i1: nbrs[1], i2: nbrs[2], i3: nbrs[3], sign: Math.sign(v0) });
-        } else if (nbrs.length === 3) {
-          const v0 = chiralVol(refCoords, a, nbrs[0], nbrs[1], nbrs[2]);
-          if (Math.abs(v0) >= MIN_CHIRAL_VOL) chirals.push({ i0: a, i1: nbrs[0], i2: nbrs[1], i3: nbrs[2], sign: Math.sign(v0) });
-        }
-        for (const b of nbrs) {
-          if (a < b) {
-            const A = ligand.atoms[a], B = ligand.atoms[b];
-            bonds.push({ a, b, r0: Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) });
-          }
-        }
-        // 1-3 pairs around central atom `a` enforce bond-angle and rigid-ring geometry
-        for (let j = 0; j < nbrs.length; j++) {
-          for (let k = j + 1; k < nbrs.length; k++) {
-            const u = Math.min(nbrs[j], nbrs[k]), v = Math.max(nbrs[j], nbrs[k]);
-            const key = u * n + v;
-            if (!angleSeen.has(key)) {
-              angleSeen.add(key);
-              const U = ligand.atoms[u], V = ligand.atoms[v];
-              angles.push({ a: u, b: v, r0: Math.hypot(U.x - V.x, U.y - V.y, U.z - V.z) });
-            }
-          }
-        }
-      }
-      const intra = buildIntraPairs(ligand, neighbors);
-      const rawRefIntra = intraEnergy(intra, refCoords, 1000, true);
-      const refIntra = Number.isFinite(rawRefIntra) ? rawRefIntra : 0;
-      const cached: CachedLigand = { ligand: { ...ligand, name: sanitizeName(m.name || ligand.name) }, xs, intra, refIntra, torsDiv: 1 + 0.05846 * numTors, bonds, angles, rigidPairs, chirals };
-      ligCache.set(i, cached);
-      return cached;
+      const texts = m.puckers && m.puckers.length > 1 ? m.puckers : [m.text];
+      const list = texts.map((t) => parseOneLigand(m.name, m.format, t));
+      ligCache.set(i, list);
+      return list;
     } catch {
       ligCache.set(i, null);
       return null;
     }
+  };
+
+  const matchesGeometry = (expLig: CachedLigand, poses: Pose[]): boolean => {
+    const n = expLig.ligand.atoms.length;
+    const heavy = heavyIndices(expLig.xs);
+    for (const p of poses) {
+      if (p.coords.length !== 3 * n) return false;
+      for (const a of (heavy.length ? heavy : Array.from({ length: n }, (_, k) => k))) {
+        if (
+          Math.abs(p.coords[3 * a] - box.center[0]) > gridHalfSpan[0] ||
+          Math.abs(p.coords[3 * a + 1] - box.center[1]) > gridHalfSpan[1] ||
+          Math.abs(p.coords[3 * a + 2] - box.center[2]) > gridHalfSpan[2]
+        ) return false;
+      }
+      for (const { a, b, r0 } of expLig.bonds) {
+        if (Math.abs(Math.hypot(p.coords[3 * a] - p.coords[3 * b], p.coords[3 * a + 1] - p.coords[3 * b + 1], p.coords[3 * a + 2] - p.coords[3 * b + 2]) - r0) > BOND_LENGTH_TOLERANCE) return false;
+      }
+      for (const { a, b, r0 } of expLig.angles) {
+        if (Math.abs(Math.hypot(p.coords[3 * a] - p.coords[3 * b], p.coords[3 * a + 1] - p.coords[3 * b + 1], p.coords[3 * a + 2] - p.coords[3 * b + 2]) - r0) > ANGLE_DIST_TOLERANCE) return false;
+      }
+      for (const { a, b, r0 } of expLig.rigidPairs) {
+        if (Math.abs(Math.hypot(p.coords[3 * a] - p.coords[3 * b], p.coords[3 * a + 1] - p.coords[3 * b + 1], p.coords[3 * a + 2] - p.coords[3 * b + 2]) - r0) > RIGID_SEGMENT_TOLERANCE) return false;
+      }
+      for (const ch of expLig.chirals) {
+        if (chiralVol(p.coords, ch.i0, ch.i1, ch.i2, ch.i3) * ch.sign <= 0) return false;
+      }
+    }
+    return true;
+  };
+
+  const matchCandidate = (i: number, poses: Pose[]): CachedLigand | null => {
+    const cands = getLigandCandidates(i);
+    if (!cands || !cands.length) return null;
+    if (cands.length === 1) return cands[0];
+    return cands.find((c) => matchesGeometry(c, poses)) ?? cands[0];
   };
 
   return {
@@ -249,92 +289,64 @@ export function createResultVerifier(
       }
 
       // Fail closed: physical & topological verification requires parseable receptor and ligand structures
-      const expLig = getLigand(i);
+      const cands = getLigandCandidates(i);
       const recAtoms = getReceptor();
-      if (!expLig || !recAtoms) return false;
+      if (!cands || !cands.length || !recAtoms) return false;
 
-      const n = expLig.ligand.atoms.length;
-      if (u.ligand.atoms.length !== n) return false;
-      for (let a = 0; a < n; a++) {
-        if (u.ligand.atoms[a].type !== expLig.ligand.atoms[a].type) return false;
-      }
-
-      // Verify per-heavy-atom grid-box containment (matching Vina cache::within) & covalent/chiral geometry on every pose
-      const heavy = heavyIndices(expLig.xs);
-      for (const p of u.poses) {
-        for (const a of (heavy.length ? heavy : Array.from({ length: n }, (_, k) => k))) {
-          if (
-            Math.abs(p.coords[3 * a] - box.center[0]) > gridHalfSpan[0] ||
-            Math.abs(p.coords[3 * a + 1] - box.center[1]) > gridHalfSpan[1] ||
-            Math.abs(p.coords[3 * a + 2] - box.center[2]) > gridHalfSpan[2]
-          ) return false;
-        }
-
-        for (const { a, b, r0 } of expLig.bonds) {
-          const dx = p.coords[3 * a] - p.coords[3 * b];
-          const dy = p.coords[3 * a + 1] - p.coords[3 * b + 1];
-          const dz = p.coords[3 * a + 2] - p.coords[3 * b + 2];
-          if (Math.abs(Math.hypot(dx, dy, dz) - r0) > BOND_LENGTH_TOLERANCE) return false;
-        }
-        for (const { a, b, r0 } of expLig.angles) {
-          const dx = p.coords[3 * a] - p.coords[3 * b];
-          const dy = p.coords[3 * a + 1] - p.coords[3 * b + 1];
-          const dz = p.coords[3 * a + 2] - p.coords[3 * b + 2];
-          if (Math.abs(Math.hypot(dx, dy, dz) - r0) > ANGLE_DIST_TOLERANCE) return false;
-        }
-        for (const { a, b, r0 } of expLig.rigidPairs) {
-          const dx = p.coords[3 * a] - p.coords[3 * b];
-          const dy = p.coords[3 * a + 1] - p.coords[3 * b + 1];
-          const dz = p.coords[3 * a + 2] - p.coords[3 * b + 2];
-          if (Math.abs(Math.hypot(dx, dy, dz) - r0) > RIGID_SEGMENT_TOLERANCE) return false;
-        }
-        for (const ch of expLig.chirals) {
-          const v = chiralVol(p.coords, ch.i0, ch.i1, ch.i2, ch.i3);
-          if (v * ch.sign <= 0) return false;
-        }
-      }
-
-      // Exact physical Vina energy check across both qvina LUT (Wasm/WebGL) and analytical (WebGPU) formulas
       const poses = u.poses;
-      for (let k = 1; k < poses.length; k++) {
-        if (poses[k].affinity + 1e-3 < poses[k - 1].affinity) return false;
-        for (let j = 0; j < k; j++) {
-          if (heavy.length > 0 && heavyRmsdUpper(poses[j].coords, poses[k].coords, heavy) < MIN_MODE_RMSD) return false;
+      const verifyAgainst = (expLig: CachedLigand): boolean => {
+        const n = expLig.ligand.atoms.length;
+        if (u.ligand!.atoms.length !== n) return false;
+        for (let a = 0; a < n; a++) {
+          if (u.ligand!.atoms[a].type !== expLig.ligand.atoms[a].type) return false;
         }
-      }
-      const checkFormula = (qvinaTable: boolean, intraCap: number): boolean => {
-        const totals: number[] = [];
-        const intras: number[] = [];
-        for (const p of poses) {
-          const inter = directInter(recAtoms, expLig.xs, p.coords, qvinaTable);
-          const intra = intraEnergy(expLig.intra, p.coords, intraCap, qvinaTable);
-          if (!Number.isFinite(inter) || !Number.isFinite(intra)) return false;
-          intras.push(intra);
-          totals.push(inter + intra);
+        if (!matchesGeometry(expLig, poses)) return false;
+
+        // Exact physical Vina energy check across both qvina LUT (Wasm/WebGL) and analytical (WebGPU) formulas
+        const heavy = heavyIndices(expLig.xs);
+        for (let k = 1; k < poses.length; k++) {
+          if (poses[k].affinity + 1e-3 < poses[k - 1].affinity) return false;
+          for (let j = 0; j < k; j++) {
+            if (heavy.length > 0 && heavyRmsdUpper(poses[j].coords, poses[k].coords, heavy) < MIN_MODE_RMSD) return false;
+          }
         }
-        const bestIntra = intras[0];
-        const tolTotal = SCORE_TOLERANCE_KCAL * expLig.torsDiv;
-        // Block self-intersecting torsion folds (where high intra[0] cancels algebraically in totals[0] - bestIntra)
-        if (bestIntra > Math.max(10, expLig.refIntra + 10)) return false;
-        if (poses[0].affinity < 0 && totals[0] > Math.max(0, expLig.refIntra) + tolTotal) return false;
-        for (let k = 0; k < poses.length; k++) {
-          // Pose 0 must be the lowest-total-energy pose so a clashing pose 0 cannot fabricate negative scores for poses 1..N
-          if (k > 0 && totals[k] + tolTotal < totals[0]) return false;
-          const expectedAff = (totals[k] - bestIntra) / expLig.torsDiv;
-          if (!Number.isFinite(expectedAff) || Math.abs(poses[k].affinity - expectedAff) > SCORE_TOLERANCE_KCAL) return false;
-        }
-        return true;
+        const checkFormula = (qvinaTable: boolean, intraCap: number): boolean => {
+          const totals: number[] = [];
+          const intras: number[] = [];
+          for (const p of poses) {
+            const inter = directInter(recAtoms, expLig.xs, p.coords, qvinaTable);
+            const intra = intraEnergy(expLig.intra, p.coords, intraCap, qvinaTable);
+            if (!Number.isFinite(inter) || !Number.isFinite(intra)) return false;
+            intras.push(intra);
+            totals.push(inter + intra);
+          }
+          const bestIntra = intras[0];
+          const tolTotal = SCORE_TOLERANCE_KCAL * expLig.torsDiv;
+          // Block self-intersecting torsion folds (where high intra[0] cancels algebraically in totals[0] - bestIntra)
+          if (bestIntra > Math.max(10, expLig.refIntra + 10)) return false;
+          if (poses[0].affinity < 0 && totals[0] > Math.max(0, expLig.refIntra) + tolTotal) return false;
+          for (let k = 0; k < poses.length; k++) {
+            // Pose 0 must be the lowest-total-energy pose so a clashing pose 0 cannot fabricate negative scores for poses 1..N
+            if (k > 0 && totals[k] + tolTotal < totals[0]) return false;
+            const expectedAff = (totals[k] - bestIntra) / expLig.torsDiv;
+            if (!Number.isFinite(expectedAff) || Math.abs(poses[k].affinity - expectedAff) > SCORE_TOLERANCE_KCAL) return false;
+          }
+          return true;
+        };
+
+        return checkFormula(true, 1000) || checkFormula(false, 1000);
       };
 
-      return checkFormula(true, 1000) || checkFormula(false, 1000);
+      return cands.some(verifyAgainst);
     },
 
     canonicalAffinity(i: number, unpacked: unknown): number | undefined {
-      const expLig = getLigand(i);
       const recAtoms = getReceptor();
-      if (!expLig || !recAtoms || !unpacked || typeof unpacked !== 'object') return undefined;
+      if (!recAtoms || !unpacked || typeof unpacked !== 'object') return undefined;
       const poses = (unpacked as Partial<VerifiedPayload>).poses;
       if (!Array.isArray(poses) || !poses.length) return undefined;
+      const expLig = matchCandidate(i, poses);
+      if (!expLig) return undefined;
       let bestTotal = Infinity, bestIntra = 0;
       for (const p of poses) {
         if (!p?.coords) return undefined;
@@ -348,7 +360,7 @@ export function createResultVerifier(
     },
 
     canonicalPoses(i: number, poses: Pose[], _engine?: Backend): Pose[] {
-      const expLig = getLigand(i);
+      const expLig = matchCandidate(i, poses);
       const recAtoms = getReceptor();
       if (!expLig || !recAtoms || !poses.length) return poses;
       // All backends (Wasm, WebGPU, WebGL2) use the canonical qvina r^2 table for final pose rescoring
@@ -371,9 +383,9 @@ export function createResultVerifier(
       }));
     },
 
-    canonicalLigand(i: number, fallback: Ligand): Ligand {
-      const expLig = getLigand(i);
-      if (expLig) return expLig.ligand;
+    canonicalLigand(i: number, fallback: Ligand, poses?: Pose[]): Ligand {
+      const matched = poses?.length ? matchCandidate(i, poses) : getLigandCandidates(i)?.[0];
+      if (matched) return matched.ligand;
       return {
         ...fallback,
         name: sanitizeName(fallback.name),

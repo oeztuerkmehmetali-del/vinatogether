@@ -766,10 +766,11 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
       ligands = []; rows = []; selected = null;
       list.forEach((j, i) => {
         const l = res.ligands[i];
-        const mol = l.ok && l.mol ? { name: j.name, smiles: j.smiles, format: j.format === 'pdbqt' ? 'pdbqt' : 'sdf', text: l.mol } : null;
+        const puckers = l.ok && l.puckers && l.puckers.length > 1 ? l.puckers : undefined;
+        const mol = l.ok && l.mol ? { name: j.name, smiles: j.smiles, format: j.format === 'pdbqt' ? 'pdbqt' : 'sdf', text: l.mol, ...(puckers && { puckers }) } : null;
         if (mol) ligands.push(mol);
         rows.push({ name: j.name, smiles: j.smiles, mol, ligand: null, poses: [], shown: 0, input: j.text, inputFormat: j.format, secs: null,
-          status: mol ? `${l.atoms} atoms, charge ${l.charge}${l.gen3d ? ', 3D built' : ''}` : `prepare failed: ${l.error}` });
+          status: mol ? `${l.atoms} atoms, charge ${l.charge}${l.gen3d ? (puckers ? `, 3D built (${puckers.length} ring puckers)` : ', 3D built') : ''}` : `prepare failed: ${l.error}` });
       });
       prepared = true;
       // prepared ligands (SMILES, SDF) are only known now: widen the box, never shrink it, keep its center (loop avoids spread call-stack overflow on >50k ligands)
@@ -787,19 +788,36 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
   });
 
   const laneEngine: Record<Lane, Backend> = { gpu: 'wasm-st', cpu: 'wasm-st' }; // the engine each lane works on (set at the start of a run)
-  /** One docking job on the lane's engine; an engine failure silently steps down the ladder (src/ui/engine.ts). */
+  /** One docking job on the lane's engine; docks multiple ring puckers (when present) and keeps the lowest-energy pose. */
   async function dock(mol: MolInput, s: RunSettings, lane: Lane, onProgress: (f: number, s: string) => void, stale?: () => boolean, slot = 0): Promise<DockOutcome & { backend: Backend }> {
     const rec = receptor!, plan = cpuPlan(s.exhaustiveness, Boolean(s.wideMode)), threads = plan.threads === 1 ? 1 : plan.w > 1 ? plan.share : cpuThreads(); // several ligands at once: each search gets its share of the cores
-    const startB: Backend = s.wideMode && lane === 'cpu' ? 'wasm-st' : laneEngine[lane];
-    const out = await withEngineFallback(startB, (b) =>
-      client.run(rec, mol, { box: s.box, exhaustiveness: s.exhaustiveness, seed: s.seed, numModes: s.numModes, quickShare: s.quickShare, ...(s.wideMode && { wideMode: true }), ...(s.spacing !== undefined && { spacing: s.spacing }), ...(threads !== null && { cpuThreads: threads }), ...(slot && { cpuSlot: slot }) }, b, onProgress), stale);
-    if (out.failed.length) {
-      laneEngine[lane] = out.backend;
-      if (lane === 'gpu' && !gpuOn(out.backend)) { gpuB = null; setOn(0); } // the GPU failed while searching: nothing is sent to it any more
-      if (lane === 'gpu' || !gpuB) { applyShare(); s.engine = engine; s.gpuShare = effShare(); } // the session file names the engine that produced the poses
-      showEngine(`${out.failed.map((f) => `${f.backend} failed (${f.error})`).join('; ')} -> fell back`);
+    const runOne = async (cand: MolInput, progFn: (f: number, st: string) => void): Promise<DockOutcome & { backend: Backend }> => {
+      const startB: Backend = s.wideMode && lane === 'cpu' ? 'wasm-st' : laneEngine[lane];
+      const out = await withEngineFallback(startB, (b) =>
+        client.run(rec, cand, { box: s.box, exhaustiveness: s.exhaustiveness, seed: s.seed, numModes: s.numModes, quickShare: s.quickShare, ...(s.wideMode && { wideMode: true }), ...(s.spacing !== undefined && { spacing: s.spacing }), ...(threads !== null && { cpuThreads: threads }), ...(slot && { cpuSlot: slot }) }, b, progFn), stale);
+      if (out.failed.length) {
+        laneEngine[lane] = out.backend;
+        if (lane === 'gpu' && !gpuOn(out.backend)) { gpuB = null; setOn(0); } // the GPU failed while searching: nothing is sent to it any more
+        if (lane === 'gpu' || !gpuB) { applyShare(); s.engine = engine; s.gpuShare = effShare(); } // the session file names the engine that produced the poses
+        showEngine(`${out.failed.map((f) => `${f.backend} failed (${f.error})`).join('; ')} -> fell back`);
+      }
+      return { ...out.value, backend: out.backend };
+    };
+    const puckers = mol.puckers && mol.puckers.length > 1 ? mol.puckers : null;
+    if (!puckers) return runOne(mol, onProgress);
+    let best: (DockOutcome & { backend: Backend }) | null = null;
+    let totalMs = 0;
+    for (let pi = 0; pi < puckers.length; pi++) {
+      if (stale?.()) break;
+      const cand: MolInput = { name: mol.name, format: mol.format, text: puckers[pi] };
+      const cur = await runOne(cand, (f, st) => onProgress((pi + f) / puckers.length, `${st} (pucker ${pi + 1}/${puckers.length})`));
+      totalMs += cur.result.elapsedMs;
+      const curAff = cur.result.poses[0]?.affinity ?? Infinity;
+      const bestAff = best?.result.poses[0]?.affinity ?? Infinity;
+      if (!best || curAff < bestAff) best = cur;
     }
-    return { ...out.value, backend: out.backend };
+    if (!best) throw new Error('no pucker docked');
+    return { ...best, result: { ...best.result, elapsedMs: totalMs } };
   }
 
   $('home').addEventListener('click', (ev) => { // the name goes back to the start page; finished ligands are kept by the autosave and come back with "Continue"
@@ -975,7 +993,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     const d = sh?.campaign?.done[i], row = rows.find((r) => r.mol === ligands[i]);
     if (!d || !row) return;
     const u = unpack(d.result) as SharedResult;
-    row.ligand = u.ligand ? (verifier ? verifier.canonicalLigand(i, u.ligand) : u.ligand) : null;
+    row.ligand = u.ligand ? (verifier ? verifier.canonicalLigand(i, u.ligand, u.poses) : u.ligand) : null;
     row.poses = verifier ? verifier.canonicalPoses(i, u.poses, u.engine as Backend) : u.poses;
     row.shown = 0; row.secs = u.secs; row.lag = typeof u.lag === 'number' && Number.isFinite(u.lag) && u.lag >= 0 ? u.lag : null;
     const now = new Date().toISOString(); row.t1 ??= now; row.t0 ??= now; // shortcut: a peer's result carries no clock times, so arrival stands in; results carried over on join count from the join time
