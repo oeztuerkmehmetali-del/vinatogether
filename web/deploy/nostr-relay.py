@@ -69,7 +69,7 @@ BOOT_SECRET = secrets.token_bytes(32)
 HEX64_RE = re.compile(r"\A[0-9a-f]{64}\Z")
 HEX128_RE = re.compile(r"\A[0-9a-f]{128}\Z")
 
-# --- BIP-340 secp256k1 Schnorr verifier (C libsecp256k1 fast path ~0.06 ms/sig, pure-Python fallback ~1.2 ms/sig) ---
+# --- BIP-340 secp256k1 Schnorr verifier (C libsecp256k1 fast path ~0.06 ms/sig; pure-Python fallback ~60 ms/sig, disabled unless RELAY_ALLOW_PURE_PYTHON=1) ---
 def _init_c_schnorr():
     for soname in ("libsecp256k1.so.2", "libsecp256k1.so.1", "libsecp256k1.so"):
         try:
@@ -111,6 +111,15 @@ def _init_c_schnorr():
 
 
 _VERIFY_C_SCHNORR = _init_c_schnorr()
+ALLOW_PURE_PYTHON = os.environ.get("RELAY_ALLOW_PURE_PYTHON", "").strip().lower() in ("1", "true", "yes")
+
+
+def ensure_schnorr_backend(c_verifier=_VERIFY_C_SCHNORR, allow_pure_python: bool = ALLOW_PURE_PYTHON) -> None:
+    if c_verifier is None and not allow_pure_python:
+        raise SystemExit(
+            "FATAL: libsecp256k1 not found; install libsecp256k1 or set RELAY_ALLOW_PURE_PYTHON=1 "
+            "to enable the ~60 ms/sig pure-Python fallback."
+        )
 _P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F
 _N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
 _G = (
@@ -614,6 +623,7 @@ async def handle_turn_http(reader: asyncio.StreamReader, writer: asyncio.StreamW
 
 
 async def main() -> None:
+    ensure_schnorr_backend()
     stop = asyncio.get_running_loop().create_future()
     for sig in (signal.SIGINT, signal.SIGTERM):
         try:

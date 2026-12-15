@@ -2,9 +2,10 @@
 // There is no master. This file is the agreement logic only (no network, no clock): messages in, messages out.
 //
 // Rules that make the copies agree whatever the order, loss or repetition of messages:
-// - a finished ligand is never unfinished again; of two results for one ligand the one from the lower peer id is
-//   kept (peer ids are random, so the choice is arbitrary on purpose: keeping the better score instead would
-//   favour ligands that happened to be docked twice and skew the ranking)
+// - a finished ligand is never unfinished again; of two results for one ligand, the better 2.0 kcal/mol affinity
+//   tier wins (preventing 0-effort clashes from overwriting docked hits), and ties inside the same tier are broken
+//   by a deterministic FNV-1a hash of (campaignId, ligandIndex, author/peer) (then signature) so no peer id can
+//   systematically outrank others
 // - a claim ("peer P is docking ligand i") is only a hint to avoid double work; it counts while P is connected
 // - heartbeats carry a digest of the finished list; two copies that differ exchange what the other lacks
 // - a failure ("peer P could not dock ligand i") is per peer and only grows; each peer's whole list rides on its own

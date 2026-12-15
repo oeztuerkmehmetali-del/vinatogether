@@ -81,14 +81,17 @@ describe('createInboundGate', () => {
     gate.drop('evil');
     expect(gate.allowCtrl('evil', { t: 'have', id: 'x', peers: [] })).toBe(true);
 
-    // Large >2 MB frames allowed at most 4 times per 15 s while awaiting inputs, then blocked once loaded
+    // Large >2 MB frames allowed at most 4 times per 15 s per peer while awaiting inputs, so one peer cannot block the host
     const big = MAX_RESULT_WIRE_BYTES + 1024;
-    for (let k = 0; k < 4; k++) expect(gate.allowBytes('bulk', big)).toBe(true);
-    expect(gate.allowBytes('bulk', big)).toBe(false);
+    for (let k = 0; k < 4; k++) expect(gate.allowBytes('bulk', big, 'evil')).toBe(true);
+    expect(gate.allowBytes('bulk', big, 'evil')).toBe(false);
+    expect(gate.allowBytes('bulk', big, 'host')).toBe(true);
+    gate.drop('evil');
+    expect(gate.allowBytes('bulk', big, 'evil')).toBe(true);
     t += 16_000;
     expect(gate.allowCtrl('evil', { t: 'want', id: 'x' })).toBe(true);
     awaitingInputs = false;
-    expect(gate.allowBytes('bulk', big)).toBe(false);
-    expect(gate.allowBytes('bulk', MAX_RESULT_WIRE_BYTES)).toBe(true);
+    expect(gate.allowBytes('bulk', big, 'host')).toBe(false);
+    expect(gate.allowBytes('bulk', MAX_RESULT_WIRE_BYTES, 'host')).toBe(true);
   });
 });

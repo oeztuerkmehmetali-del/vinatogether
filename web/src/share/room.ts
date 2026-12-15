@@ -185,14 +185,14 @@ export function createInboundGate(acceptLargeInputs: () => boolean = () => true,
     return true;
   };
   return {
-    allowBytes: (kind: 'ctrl' | 'bulk', byteLength: number): boolean => {
+    allowBytes: (kind: 'ctrl' | 'bulk', byteLength: number, peer = 'inputs'): boolean => {
       const acceptLarge = kind === 'bulk' && acceptLargeInputs();
       if (!allowWireBytes(kind, byteLength, acceptLarge)) return false;
-      return kind === 'ctrl' || byteLength <= MAX_RESULT_WIRE_BYTES || inLarge.allow('inputs');
+      return kind === 'ctrl' || byteLength <= MAX_RESULT_WIRE_BYTES || inLarge.allow(peer);
     },
     allowCtrl: (peer: string, data: unknown) => inCtrl.allow(peer) && allowKind(peer, data),
     allowBulk: (peer: string, data: unknown) => inBulk.allow(peer) && allowKind(peer, data),
-    drop: (peer: string) => { inCtrl.drop(peer); inBulk.drop(peer); inWant.drop(peer); inHave.drop(peer); },
+    drop: (peer: string) => { inCtrl.drop(peer); inBulk.drop(peer); inWant.drop(peer); inHave.drop(peer); inLarge.drop(peer); },
   };
 }
 
@@ -218,8 +218,8 @@ export const openRoom: OpenRoom = async (id, secret, on, opts) => {
   const ctrl = room.makeAction<JsonValue>('m');
   const bulk = room.makeAction<JsonValue>('d');
   const gate = createInboundGate(opts?.acceptLargeInputs);
-  ctrl.onReceive(({ byteLength }) => gate.allowBytes('ctrl', byteLength));
-  bulk.onReceive(({ byteLength }) => gate.allowBytes('bulk', byteLength));
+  ctrl.onReceive(({ byteLength, peerId }) => gate.allowBytes('ctrl', byteLength, peerId));
+  bulk.onReceive(({ byteLength, peerId }) => gate.allowBytes('bulk', byteLength, peerId));
   const onErr = (e: unknown) => on.error(e instanceof Error ? e.message : String(e));
   const outCtrl = perPeer<JsonValue>((to, msg) => ctrl.send(msg, { target: to }).catch(onErr), 16, ctrlKey);
   const outBulk = perPeer<JsonValue>((to, msg) => bulk.send(msg, { target: to }).catch(onErr), 4, bulkKey);
