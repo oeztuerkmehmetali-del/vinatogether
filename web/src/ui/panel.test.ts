@@ -7,7 +7,7 @@ import type * as ResumeModule from './resume';
 import { mountPanel } from './panel';
 import type { Viewer } from './viewer';
 
-const det = vi.hoisted(() => ({ backend: 'wasm-st', pockets: [] as unknown[], fail: false, none: false, badLig: '' }));
+const det = vi.hoisted(() => ({ backend: 'wasm-st', pockets: [] as unknown[], fail: false, none: false, badLig: '', lastPh: undefined as number | undefined }));
 vi.mock('../core/capabilities', () => ({ detectBackend: async (_e?: unknown, gpu = true) => ({ backend: !gpu && det.backend !== 'wasm-st' ? (self.crossOriginIsolated ? 'wasm-mt' : 'wasm-st') : det.backend, reason: 'test' }) }));
 // the saved run: what autosave wrote, and what the page offers on load
 const saves = vi.hoisted(() => ({ list: [] as unknown[], offer: null as unknown }));
@@ -15,10 +15,13 @@ vi.mock('./resume', async (orig) => ({ ...(await orig<typeof ResumeModule>()), s
 
 vi.mock('../tools/api', () => ({
   get detectPockets() { return det.none ? undefined : async () => { if (det.fail) throw new Error('fpocket crashed'); return det.pockets; }; },
-  prepareAll: async (req: { ligands: { name: string }[] }) => ({
-    receptor: { text: 'ATOM      1  N   MET A   1       1.000   0.000   0.000  1.00  0.00           N\nEND', format: 'pdb', added: 0 },
-    ligands: req.ligands.map((l) => (l.name === det.badLig ? { ok: false, error: 'bad valence' } : { ok: true, mol: 'x', atoms: 2, charge: 0, gen3d: false })),
-  }),
+  prepareAll: async (req: { ligands: { name: string }[]; ph?: number }) => {
+    det.lastPh = req.ph;
+    return {
+      receptor: { text: 'ATOM      1  N   MET A   1       1.000   0.000   0.000  1.00  0.00           N\nEND', format: 'pdb', added: 0 },
+      ligands: req.ligands.map((l) => (l.name === det.badLig ? { ok: false, error: 'bad valence' } : { ok: true, mol: 'x', atoms: 2, charge: 0, gen3d: false })),
+    };
+  },
 }));
 // Panel UI tests mock prepareAll with dummy 'x' ligand strings; real physics verification is tested in src/share/verify.test.ts
 vi.mock('../share/verify', async (orig) => {
@@ -159,6 +162,22 @@ describe('mountPanel', () => {
     root.querySelector<HTMLButtonElement>('#fpocket')!.click();
     await vi.waitFor(() => expect(b('prep')).toBe(false));
     expect(root.querySelector('#toolmsg')!.textContent).toContain('fpocket crashed');
+  });
+
+  it('passes custom user-selected pH from Step 3 directly into prepareAll (default 7.4)', async () => {
+    const root = document.createElement('div');
+    mountPanel(root, brokenViewer([]), { run: vi.fn(), dispose: () => {} });
+    const phInput = root.querySelector<HTMLInputElement>('#ph')!;
+    expect(phInput.value).toBe('7.4');
+    upload(root, 'rec', new File([PDB], 'rec.pdb'));
+    upload(root, 'lig', new File([LIG], 'lig.sdf'));
+    await vi.waitFor(() => expect(root.querySelector<HTMLButtonElement>('#fpocket')!.disabled).toBe(false));
+    root.querySelector<HTMLButtonElement>('#fpocket')!.click();
+    await vi.waitFor(() => expect(root.querySelector<HTMLButtonElement>('#prep')!.disabled).toBe(false));
+    phInput.value = '5.5';
+    root.querySelector<HTMLButtonElement>('#prep')!.click();
+    await vi.waitFor(() => expect(root.querySelector('#prepout')!.textContent).toContain('pH 5.5'));
+    expect(det.lastPh).toBe(5.5);
   });
 
   it('Enter on a detected pocket applies its box', async () => {

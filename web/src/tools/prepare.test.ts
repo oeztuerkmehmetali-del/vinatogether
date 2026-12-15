@@ -216,6 +216,10 @@ describe('one-click Prepare output is docking-ready (SMILES -> ligand, raw PDB -
     for (const sdf of mac.puckers ?? [mac.mol]) {
       expect(parseLigand({ format: 'sdf', text: sdf, name: '2vw5' }).ligand.atoms.length).toBeGreaterThan(40);
     }
+    // Charged 5-membered ribose nucleotide (AMP) must preserve both C2'/C3'-endo puckers via 1-bond ring-neighbor RMSD + 10 kcal/mol window
+    const amp = await prepareLigand('Nc1ncnc2c1ncn2[C@@H]1O[C@H](COP(=O)(O)O)[C@@H](O)[C@H]1O', 'smi', 7.4);
+    expect(amp.gen3d).toBe(true);
+    expect(amp.puckers?.length ?? 1).toBeGreaterThanOrEqual(2);
     // Strict CSP safety: Emscripten glue must never use dynamic code generation (new Function / eval)
     const rkGlue = readFileSync(new URL('../../tools/build/rdkit_etkdg.js', import.meta.url), 'utf8');
     expect(rkGlue).not.toMatch(/\bnew Function\b|\beval\s*\(/);

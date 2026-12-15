@@ -86,8 +86,8 @@ const html = `
   <label>seed <input id="seed" type="number" min="0" max="2147483647" step="1" value="42"></label>
   <label>modes <input id="modes" type="number" min="1" max="20" value="9"></label>
 </fieldset>
-<fieldset><legend><b>3</b> Prepare</legend><p class="hint">Adds hydrogens at pH 7.4 and builds 3D ligands. Unlocks after pocket detection.</p>
-<button id="prep" class="big primary" disabled title="Ligands: protonate at pH 7.4 (Open Babel with clean-room pKa rules) and build 3D. Receptor: PROPKA 3-inspired empirical pKa estimation + reduce H-bond network flips.">Prepare (pH 7.4)</button>
+<fieldset><legend><b>3</b> Prepare</legend><p class="hint">Adds hydrogens at the chosen pH and builds 3D ligands. Unlocks after pocket detection.</p>
+<div class="row"><label>pH <input id="ph" type="number" min="0" max="14" step="0.1" value="7.4"></label><button id="prep" class="big primary" disabled title="Ligands: protonate at the chosen pH (Open Babel with clean-room pKa rules) and build 3D (lazy RDKit ETKDGv3 multi-pucker on SMILES/2D). Receptor: PROPKA 3-inspired empirical pKa estimation + reduce H-bond network flips.">Prepare</button></div>
 <div id="prepout"></div></fieldset>
 <fieldset><legend><b>4</b> Run</legend><p class="hint">Saved in this browser after every ligand. You can close the page and continue later.</p>
 <div class="row"><button id="run" class="big primary" disabled>Run docking</button><button id="session" class="big" disabled title="Save the run to a file now, also while docking. Open it later, here or on another computer, to continue.">Save to file</button></div>
@@ -253,7 +253,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     const left = running && !sh ? rows.filter((r) => r.mol && !r.poses.length && !r.t1).length : lastRun ? pendingRows(rows, lastRun, settings()).length : 0; // during a run: what no ligand has finished yet (failed ones count as finished)
     const open = sh?.campaign ? campaignLeft(sh.campaign) : null, dead = sh?.stuck().length ?? 0; // dead: failed on this and every connected computer
     $('run').textContent = open !== null ? (open - dead ? `Dock for the shared run (${open - dead} left)` : dead ? `Shared run finished (${dead} failed)` : 'Shared run finished') : left ? `${running && !lastRun?.resumed ? 'Docking' : 'Continue docking'} (${left} left)` : 'Run docking';
-    for (const id of ['rec', 'lig', 'smiles', 'open', 'example']) $<HTMLInputElement>(id).disabled = busy || !!room; // inputs locked while a run or prepare is in flight, and for a shared run (every browser must hold the same inputs)
+    for (const id of ['rec', 'lig', 'smiles', 'ph', 'open', 'example']) $<HTMLInputElement>(id).disabled = busy || !!room; // inputs locked while a run or prepare is in flight, and for a shared run (every browser must hold the same inputs)
     root.querySelectorAll('fieldset').forEach((f, i) => { f.disabled = loaded && i < 4; }); // steps 1-3 and the search settings; the Run step stays usable
     $('rec').classList.toggle('done', !!raw); $('lig').classList.toggle('done', files.length + libSmiles.length > 0); // green upload button: this input is loaded (also after a restored run)
   };
@@ -757,7 +757,9 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
       const cleaned = raw.format === 'pdbqt'
         ? { text: raw.text, report: { removedHeterogens: [], waters: 0, altlocs: 0, chainBreaks: [], models: 0, mse: 0 } }
         : cleanReceptor(raw.text);
-      const res = await prepareAll({ receptor: { text: cleaned.text, format: raw.format }, ligands: list }, (f, s) => { prog.value = f; stage(s); });
+      const rawPh = num('ph');
+      const ph = Number.isFinite(rawPh) ? Math.round(Math.max(0, Math.min(14, rawPh)) * 100) / 100 : 7.4;
+      const res = await prepareAll({ receptor: { text: cleaned.text, format: raw.format }, ligands: list, ph }, (f, s) => { prog.value = f; stage(s); });
       const cr = cleaned.report;
       prepLog(raw.format === 'pdbqt'
         ? 'receptor PDBQT kept unchanged (already prepared)'
@@ -780,8 +782,8 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
       if (need > Math.min(...cur.size)) boxCtl.set({ center: cur.center, size: cur.size.map((s) => Math.max(s, need)) as [number, number, number] });
       prog.value = 1;
       const shiftNote = res.receptor.pkaShifted?.length
-        ? `empirical pKa shifted ${res.receptor.pkaShifted.length} residue(s): ${res.receptor.pkaShifted.slice(0, 6).map((s) => `${s.residue}→${s.state}(${s.pka})`).join(', ')}`
-        : 'empirical pKa pH 7.4 (no shifted residues)';
+        ? `empirical pKa pH ${ph} shifted ${res.receptor.pkaShifted.length} residue(s): ${res.receptor.pkaShifted.slice(0, 6).map((s) => `${s.residue}→${s.state}(${s.pka})`).join(', ')}`
+        : `empirical pKa pH ${ph} (no shifted residues)`;
       prepLog(`${$('prepout').textContent}\nreceptor ${src.name}: ${res.receptor.added} H added (reduce + ${shiftNote}); ${ligands.length} of ${list.length} ligand(s) ready`);
       view(() => { if (viewer.showPrepared(receptor!, ligands, ligands.length - 1, boxCtl.get())) reStick(); });
     } catch (e) { prepLog(msg(e)); } finally { busy = false; renderRows(); refresh(); flushSave(); }

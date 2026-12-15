@@ -1,8 +1,8 @@
 // Minimal BSD-3-Clause RDKit ETKDGv3 + MMFF94s ring-pucker conformer generator for VinaTogether (Wasm).
 // Takes a pH-protonated isomeric SMILES (from obabel -r -d -p <pH> -osmi), embeds 1 conformer (or up to
 // maxPuckers distinct low-energy ring puckers when non-aromatic rings >= 5 atoms exist) with ETKDGv3,
-// minimizes each conformer with MMFF94s (fallback UFF), clusters by flexible-ring heavy-atom RMSD (>= 0.35 A
-// within 5.0 kcal/mol), and returns standard V2000 MDL molblocks separated by "$$$$\n".
+// minimizes each conformer with MMFF94s (fallback UFF), clusters by flexible-ring + 1-bond heavy-neighbor
+// RMSD (>= 0.50 A within 10.0 kcal/mol), and returns standard V2000 MDL molblocks separated by "$$$$\n".
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -67,8 +67,10 @@ std::string embedPuckers(const std::string &smiles, int maxPuckers, int seed) {
     return std::string("ERR:addHs:") + e.what();
   }
 
-  // Identify heavy atoms belonging to non-aromatic rings of size >= 5 (whose pucker Vina keeps rigid).
-  std::set<int> flexSet;
+  // Identify heavy atoms in non-aromatic rings of size >= 5 (whose pucker Vina keeps rigid) plus their
+  // directly bonded 1-bond heavy neighbors (whose axial/equatorial exit vectors swing 0.6–1.0 A on
+  // 5-membered furanose/ribose ring flips while remaining invariant to exocyclic bond torsions).
+  std::set<int> ringSet;
   const auto *ri = mol->getRingInfo();
   if (ri && ri->isInitialized()) {
     for (const auto &ring : ri->atomRings()) {
@@ -82,8 +84,46 @@ std::string embedPuckers(const std::string &smiles, int maxPuckers, int seed) {
       }
       if (nonArom) {
         for (int idx : ring) {
-          if (mol->getAtomWithIdx(idx)->getAtomicNum() > 1) flexSet.insert(idx);
+          if (mol->getAtomWithIdx(idx)->getAtomicNum() > 1) ringSet.insert(idx);
         }
+      }
+    }
+  }
+  std::set<int> flexSet(ringSet.begin(), ringSet.end());
+  for (int idx : ringSet) {
+    for (const auto *nbr : mol->atomNeighbors(mol->getAtomWithIdx(idx))) {
+      if (nbr->getAtomicNum() > 1) flexSet.insert(static_cast<int>(nbr->getIdx()));
+    }
+  }
+  // Also include tertiary amide cores (R-C(=O)-N(R1)(R2)) whose cis/trans C-N rotation Vina keeps frozen.
+  for (const auto *bond : mol->bonds()) {
+    if (bond->getIsAromatic() || bond->getBondType() != Bond::SINGLE) continue;
+    const Atom *a1 = bond->getBeginAtom();
+    const Atom *a2 = bond->getEndAtom();
+    const Atom *cAtom = nullptr;
+    const Atom *nAtom = nullptr;
+    if (a1->getAtomicNum() == 6 && a2->getAtomicNum() == 7) { cAtom = a1; nAtom = a2; }
+    else if (a1->getAtomicNum() == 7 && a2->getAtomicNum() == 6) { cAtom = a2; nAtom = a1; }
+    if (!cAtom || !nAtom) continue;
+    const Atom *oAtom = nullptr;
+    for (const auto *cb : mol->atomBonds(cAtom)) {
+      if (cb->getBondType() == Bond::DOUBLE) {
+        const Atom *other = cb->getOtherAtom(cAtom);
+        if (other->getAtomicNum() == 8) { oAtom = other; break; }
+      }
+    }
+    if (!oAtom) continue;
+    std::vector<int> nHeavy;
+    for (const auto *nb : mol->atomNeighbors(nAtom)) {
+      if (nb->getIdx() != cAtom->getIdx() && nb->getAtomicNum() > 1) nHeavy.push_back(static_cast<int>(nb->getIdx()));
+    }
+    if (nHeavy.size() >= 2) {
+      flexSet.insert(static_cast<int>(cAtom->getIdx()));
+      flexSet.insert(static_cast<int>(oAtom->getIdx()));
+      flexSet.insert(static_cast<int>(nAtom->getIdx()));
+      for (int hIdx : nHeavy) flexSet.insert(hIdx);
+      for (const auto *cn : mol->atomNeighbors(cAtom)) {
+        if (cn->getAtomicNum() > 1) flexSet.insert(static_cast<int>(cn->getIdx()));
       }
     }
   }
@@ -102,7 +142,9 @@ std::string embedPuckers(const std::string &smiles, int maxPuckers, int seed) {
   params.useMacrocycleTorsions = true;
   params.useRandomCoords = false;
   params.maxIterations = 200;
-  params.pruneRmsThresh = samplePuckers ? 0.25 : -1.0;
+  // Do not prune by whole-molecule RMSD during embedding (Vina rotates acyclic side chains freely);
+  // deduplication happens below strictly on ring + 1-bond heavy-neighbor geometry after MMFF94s.
+  params.pruneRmsThresh = -1.0;
 
   std::vector<int> cids = DGeomHelpers::EmbedMultipleConfs(*mol, numConfs, params);
   if (cids.empty()) {
@@ -135,11 +177,11 @@ std::string embedPuckers(const std::string &smiles, int maxPuckers, int seed) {
     atomMap.reserve(flexAtoms.size());
     for (int a : flexAtoms) atomMap.emplace_back(a, a);
     for (size_t i = 1; i < ranked.size() && static_cast<int>(kept.size()) < maxPuckers; ++i) {
-      if (ranked[i].first - e0 > 5.0) break;
+      if (ranked[i].first - e0 > 10.0) break;
       bool distinct = true;
       for (int k : kept) {
         double rmsd = MolAlign::alignMol(*mol, *mol, ranked[i].second, k, &atomMap);
-        if (rmsd < 0.35) {
+        if (rmsd < 0.50) {
           distinct = false;
           break;
         }
