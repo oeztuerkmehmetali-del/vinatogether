@@ -99,29 +99,29 @@ A natural first question is how much faster Vina-family docking can run strictly
 \caption{Single-core docking accuracy and mean runtime across all 285 CASF-2016 crystal complexes (native C++ engine) alongside published \emph{de novo} baselines. Top-1 and Top-3 denote symmetry-corrected pose RMSD $\le 2.0$~\AA{}; bold marks head-to-head best values.}
 \label{tab:phase1}
 \footnotesize
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabularx}{\textwidth}{@{}Lccccccc@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}Lcccccccccc@{}}
 \toprule
-\rowcolor{subhdr}\multicolumn{8}{@{}l}{\thdr{A. Head-to-head benchmark (CASF-2016 3D ligand prep, intact complexes, identical inputs \& seed)}} \\
- & \multicolumn{3}{c}{\thdr{Known Pocket ($N=285$)}} & \multicolumn{3}{c}{\thdr{Whole-Protein Blind ($N=285$)}} & \thdr{Pocket Flex Top-1} \\
-\softcmid{lr}{2-4} \softcmid{lr}{5-7} \softcmid{l}{8-8}
-\thdr{Engine} & \thdr{Top-1 / Top-3} & \thdr{Med.\ RMSD} & \thdr{Time (Spd)} & \thdr{Top-1 / Top-3} & \thdr{Med.\ RMSD} & \thdr{Time (Spd)} & \thdr{10+ rot.\ ($n\!=\!45$)} \\
+\rowcolor{subhdr}\multicolumn{10}{@{}l}{\thdr{A. Head-to-head benchmark (CASF-2016 3D ligand prep, intact complexes, identical inputs \& seed)}} \\
+ & \multicolumn{4}{c}{\thdr{Known Pocket ($N=285$)}} & \multicolumn{4}{c}{\thdr{Whole-Protein Blind ($N=285$)}} & \thdr{Pocket Flex Top-1} \\
+\softcmid{lr}{2-5} \softcmid{lr}{6-9} \softcmid{l}{10-10}
+\thdr{Engine} & \thdr{Top-1} & \thdr{Top-3} & \thdr{Med.\ RMSD} & \thdr{Time (Spd)} & \thdr{Top-1} & \thdr{Top-3} & \thdr{Med.\ RMSD} & \thdr{Time (Spd)} & \thdr{10+ rot.\ ($n\!=\!45$)} \\
 \softmid
-QuickVina~2.1~\cite{alhossary2015} & \textbf{62.8\%} / 73.7\% & 1.07~\AA & 14.29~s (1.00$\times$) & 23.2\% / 31.2\% & 9.25~\AA & 29.47~s (1.00$\times$) & \textbf{35.6\%} \\
-\rowcolor{rowtint}QuickVina-W~\cite{hassan2017} & 61.1\% / 70.9\% & \textbf{1.05~\AA} & 25.27~s (0.57$\times$) & \textbf{29.1\%} / 38.9\% & \textbf{7.46~\AA} & 27.79~s (1.06$\times$) & 31.1\% \\
-VT Standard & 61.1\% / 72.6\% & 1.16~\AA & 8.55~s (1.67$\times$) & 25.6\% / 32.6\% & 7.77~\AA & 17.04~s (1.73$\times$) & 33.3\% \\
-\rowcolor{rowtint}VT Wide & 61.1\% / 70.9\% & \textbf{1.05~\AA} & 11.20~s (1.28$\times$) & \textbf{29.1\%} / 38.9\% & \textbf{7.46~\AA} & 17.32~s (1.70$\times$) & 31.1\% \\
+QuickVina~2.1~\cite{alhossary2015} & \textbf{62.8\%} & 73.7\% & 1.07~\AA & 14.29~s (1.00$\times$) & 23.2\% & 31.2\% & 9.25~\AA & 29.47~s (1.00$\times$) & \textbf{35.6\%} \\
+\rowcolor{rowtint}QuickVina-W~\cite{hassan2017} & 61.1\% & 70.9\% & \textbf{1.05~\AA} & 25.27~s (0.57$\times$) & \textbf{29.1\%} & 38.9\% & \textbf{7.46~\AA} & 27.79~s (1.06$\times$) & 31.1\% \\
+VT Standard & 61.1\% & 72.6\% & 1.16~\AA & 8.55~s (1.67$\times$) & 25.6\% & 32.6\% & 7.77~\AA & 17.04~s (1.73$\times$) & 33.3\% \\
+\rowcolor{rowtint}VT Wide & 61.1\% & 70.9\% & \textbf{1.05~\AA} & 11.20~s (1.28$\times$) & \textbf{29.1\%} & 38.9\% & \textbf{7.46~\AA} & 17.32~s (1.70$\times$) & 31.1\% \\
 \addlinespace[3pt]
-VT Quick & 55.4\% / 65.6\% & 1.49~\AA & \textbf{3.25~s} (4.40$\times$) & 20.0\% / 23.5\% & 9.50~\AA & \textbf{7.17~s} (4.11$\times$) & 22.2\% \\
-\rowcolor{rowtint}VT Wide-Quick & 58.9\% / 67.7\% & 1.15~\AA & 3.97~s (3.60$\times$) & 18.6\% / 25.3\% & 10.81~\AA & 7.24~s (4.07$\times$) & 33.3\% \\
+VT Quick & 55.4\% & 65.6\% & 1.49~\AA & \textbf{3.25~s} (4.40$\times$) & 20.0\% & 23.5\% & 9.50~\AA & \textbf{7.17~s} (4.11$\times$) & 22.2\% \\
+\rowcolor{rowtint}VT Wide-Quick & 58.9\% & 67.7\% & 1.15~\AA & 3.97~s (3.60$\times$) & 18.6\% & 25.3\% & 10.81~\AA & 7.24~s (4.07$\times$) & 33.3\% \\
 \addlinespace[6pt]
-\rowcolor{subhdr}\multicolumn{8}{@{}l}{\thdr{B. Published CASF-2016 \emph{de novo} docking baselines (external protocols; Top-1 and median RMSD only)}} \\
+\rowcolor{subhdr}\multicolumn{10}{@{}l}{\thdr{B. Published CASF-2016 \emph{de novo} docking baselines (external protocols; Top-1 and median RMSD only)}} \\
 \softmid
-AutoDock Vina~\cite{trott2010,cai2024,che2025} & 52.3\%$^{\dagger}$ & --- & --- & 34--47\%$^{\ddagger}$ & 2.21--3.37~\AA$^{\ddagger}$ & --- & --- \\
-\rowcolor{rowtint}Vina-GPU~\cite{ding2023,cai2024} & 51.2\%$^{\dagger}$ & --- & --- & --- & --- & --- & --- \\
-SMINA, Vina score~\cite{lacour2026,koes2013} & 47.3\%$^{*}$ & 2.22~\AA$^{*}$ & --- & --- & --- & --- & --- \\
-\rowcolor{rowtint}QuickVina~2~\cite{alhossary2015,lacour2026} & 35.8\%$^{*}$ & 3.11~\AA$^{*}$ & --- & --- & --- & --- & --- \\
-QuickVina-W~\cite{hassan2017,che2025,lacour2026} & 35.5\%$^{*}$ & 3.21~\AA$^{*}$ & --- & 34--47\%$^{\ddagger}$ & 2.48--3.12~\AA$^{\ddagger}$ & --- & --- \\
+AutoDock Vina~\cite{trott2010,cai2024,che2025} & 52.3\%$^{\dagger}$ & --- & --- & --- & 34--47\%$^{\ddagger}$ & --- & 2.21--3.37~\AA$^{\ddagger}$ & --- & --- \\
+\rowcolor{rowtint}Vina-GPU~\cite{ding2023,cai2024} & 51.2\%$^{\dagger}$ & --- & --- & --- & --- & --- & --- & --- & --- \\
+SMINA, Vina score~\cite{lacour2026,koes2013} & 47.3\%$^{*}$ & --- & 2.22~\AA$^{*}$ & --- & --- & --- & --- & --- & --- \\
+\rowcolor{rowtint}QuickVina~2~\cite{alhossary2015,lacour2026} & 35.8\%$^{*}$ & --- & 3.11~\AA$^{*}$ & --- & --- & --- & --- & --- & --- \\
+QuickVina-W~\cite{hassan2017,che2025,lacour2026} & 35.5\%$^{*}$ & --- & 3.21~\AA$^{*}$ & --- & 34--47\%$^{\ddagger}$ & --- & 2.48--3.12~\AA$^{\ddagger}$ & --- & --- \\
 \bottomrule
 \end{tabularx}
 
