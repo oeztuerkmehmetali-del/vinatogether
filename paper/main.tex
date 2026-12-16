@@ -361,29 +361,30 @@ Unlike Webina~1.0.2~\cite{kochnev2020} (single-ligand CPU-only WebAssembly Vina~
 
 \begin{table*}[!t]
 \centering
-\caption{Browser docking backends and end-to-end in-browser preparation redocking across all 57 non-redundant CASF-2016 protein families (one representative per cluster; pocket exh 8, seed \texttt{20260101}).}
+\caption{Browser docking backends and end-to-end in-browser preparation redocking across all 57 non-redundant CASF-2016 protein families (one representative per cluster; pocket exh 8, seed \texttt{20260101}; $R$ and MAE in kcal/mol relative to native C++ Standard).}
 \label{tab:browser_val}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}LcccccL@{}}
+\begin{tabularx}{\textwidth}{@{}LccccccL@{}}
 \toprule
-\rowcolor{subhdr}\thdr{Pipeline / Backend} & \thdr{Done} & \thdr{Top-1 ($\le 2$~\AA)} & \thdr{Top-3 ($\le 2$~\AA)} & \thdr{Med.\ RMSD} & \thdr{$R$ (MAE)} & \thdr{Protocol / Notes} \\
+\rowcolor{subhdr}\thdr{Pipeline / Backend} & \thdr{Done} & \thdr{Top-1 ($\le 2$~\AA)} & \thdr{Top-3 ($\le 2$~\AA)} & \thdr{Med.\ RMSD} & \thdr{$R$} & \thdr{MAE} & \thdr{Notes} \\
 \softmid
-Native C++ Standard (\texttt{f64}) & 57/57 & 63.2\% & 73.7\% & 1.05~\AA & ref. & Desktop OB + Meeko \\
-\rowcolor{rowtint}Browser Wasm Standard (\texttt{f32}) & 57/57 & 64.9\% & 73.7\% & 1.05~\AA & 0.971 (0.27) & Desktop PDBQTs (\texttt{wd-st}) \\
-Browser Wasm Wide-Quick (\texttt{f32}) & 57/57 & 63.2\% & 75.4\% & 1.15~\AA & 0.952 (0.30) & vs 61.4\% native Top-1 \\
-\rowcolor{rowtint}Browser Wasm Quick (\texttt{f32}) & 57/57 & 59.6\% & 68.4\% & 1.16~\AA & 0.936 (0.40) & vs 50.9\% native Top-1 \\
+Native C++ Standard (\texttt{f64}) & 57/57 & 63.2\% & 73.7\% & 1.05~\AA & ref. & ref. & Desktop OB + Meeko \\
+\rowcolor{rowtint}Browser Wasm Standard (\texttt{f32}) & 57/57 & 64.9\% & 73.7\% & 1.05~\AA & 0.971 & 0.27 & Desktop PDBQTs (\texttt{wd-st}) \\
+Browser Wasm Wide-Quick (\texttt{f32}) & 57/57 & 63.2\% & 75.4\% & 1.15~\AA & 0.952 & 0.30 & Native Wide-Quick 61.4\% \\
+\rowcolor{rowtint}Browser Wasm Quick (\texttt{f32}) & 57/57 & 59.6\% & 68.4\% & 1.16~\AA & 0.936 & 0.40 & Native Quick 50.9\% \\
 \addlinespace[3pt]
-WebGPU Standard + Wasm fallback & 57/57 (50) & \textbf{70.2\%} (74.0\%) & 75.4\% (80.0\%) & 1.02~\AA{} (0.87) & 0.973 (0.24) & Radeon~890M, 512 ch/exh \\
-\rowcolor{rowtint}WebGPU Quick + Wasm fallback & 57/57 (56) & 64.9\% (66.1\%) & 73.7\% (75.0\%) & 1.22~\AA{} (1.14) & 0.888 (0.56) & vs 50.9\% CPU Quick (6.78~s) \\
+WebGPU Standard + Wasm fallback$^{*}$ & 57/57 & \textbf{70.2\%} & 75.4\% & 1.02~\AA & 0.973 & 0.24 & Radeon~890M, 512 ch/exh \\
+\rowcolor{rowtint}WebGPU Quick + Wasm fallback$^{*}$ & 57/57 & 64.9\% & 73.7\% & 1.22~\AA & 0.888 & 0.56 & Mean 6.78~s/complex \\
 \addlinespace[3pt]
-Browser prep (3D \texttt{.mol2}) & 57/57 & 68.4\% & 71.9\% & \textbf{0.84~\AA} & 0.920 (0.51) & \texttt{propka+reduce+obabel} (1.9~s) \\
-\rowcolor{rowtint}Browser prep (1D SMILES) & 57/57 & 57.9\% (50.9\%) & 66.7\% (59.6\%) & 1.74~\AA & 0.918 (0.55) & RDKit ETKDGv3, 1.75 confs avg \\
+Browser prep: 3D \texttt{.mol2} & 57/57 & 68.4\% & 71.9\% & \textbf{0.84~\AA} & 0.920 & 0.51 & \texttt{propka+reduce+obabel} \\
+\rowcolor{rowtint}Browser prep: 1D SMILES, 1 conf. & 57/57 & 50.9\% & 59.6\% & 1.91~\AA & 0.861 & 0.72 & Single RDKit ETKDGv3 \\
+Browser prep: 1D SMILES, multi-pucker & 57/57 & 57.9\% & 66.7\% & 1.74~\AA & 0.918 & 0.55 & Mean 1.75 confs/ligand \\
 \bottomrule
 \end{tabularx}
 
 \vspace{5pt}
-\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont WebGPU parentheses: GPU-only subset before Wasm fallback (1 ligand $>32$ torsions; 6 large peptides in Standard). SMILES parentheses: single-pucker RDKit ETKDGv3 ($R = 0.861$, MAE 0.72~kcal/mol; cf.\ desktop 51.2--52.3\%~\cite{cai2024}, 35.8\%~\cite{lacour2026}); multi-pucker samples up to 4 non-aromatic ring/tertiary-amide conformers (100 total across 57 ligands; median 1.9~s RDKit prep) and keeps the lowest-energy pose.}
+\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont $^{*}$End-to-end 57/57 runs include WebAssembly fallback on GPU-capped ligands; GPU-only subsets reached 74.0\% Top-1 / 0.87~\AA{} on 50/57 in Standard (7 fell back) and 66.1\% / 1.14~\AA{} on 56/57 in Quick (1 $>32$ torsions). Multi-pucker SMILES samples up to 4 ring/tertiary-amide conformers (100 total across 57 ligands; median 1.9~s RDKit prep; cf.\ desktop SMILES 51.2--52.3\%~\cite{cai2024}, 35.8\%~\cite{lacour2026}) and retains the lowest-energy pose.}
 \end{table*}
 
 \paragraph{In-browser structure preparation.}
@@ -515,6 +516,6 @@ Extended Table~\ref{tab:ext_stats} compiles cognate scoring, intact-assembly $\l
 \section{Heterogeneous multi-device browser benchmark}
 \label{sec:p2p_bench}
 
-We prepared 300 compounds (24 ChEMBL, 276 ZINC) at $\text{pH}~7.4$ in the browser and docked them into an \texttt{fpocket} bovine $\beta$-trypsin cavity (PDB~3PTB, exhaustiveness 8) on \url{https://vinatogether.192-52-42-129.sslip.io/}. Ten live sessions ($n=1$ per count, 1--5 devices in Quick and Standard) completed with zero pose-verification rejections (Figure~\ref{fig:sessionresults} and Extended Table~\ref{tab:p2p_devices}). Across all 300 compounds, live five-device Quick matched five-device Standard ($\rho = 0.951$, identical 5/5 top-5, 9/10 top-10), and both live runs closely tracked native QuickVina~2.1 ($\rho = 0.940$ Standard [4/5 top-5, \#1--\#4 exact, 9/10 top-10] and $\rho = 0.925$ Quick [4/5, 8/10]). A deterministic seed-42 WebAssembly check further confirmed tight numeric affinity parity between Quick and Standard ($\rho = 0.981$, $R = 0.981$, MAE 0.084~kcal/mol; Standard vs native QuickVina~2.1 $\rho = 0.885$, $R = 0.891$, MAE 0.496~kcal/mol; archived in \texttt{scores300\_20261205\_\{normal,quick\}\_5.json} and \texttt{scores300\_3ptb\_std\_vs\_quick\_affinities.tsv}).
+We prepared 300 compounds (24 ChEMBL, 276 ZINC) at $\text{pH}~7.4$ in the browser and docked them into an \texttt{fpocket} bovine $\beta$-trypsin cavity (PDB~3PTB, exh~8) on \url{https://vinatogether.192-52-42-129.sslip.io/}. Ten live sessions ($n=1$ per count, 1--5 devices in Quick and Standard) finished with zero pose rejections (Figure~\ref{fig:sessionresults}, Extended Table~\ref{tab:p2p_devices}). Live five-device Quick matched Standard ($\rho = 0.951$, 5/5 top-5, 9/10 top-10), and both tracked native QuickVina~2.1 ($\rho = 0.940$ Standard [4/5, \#1--\#4 exact, 9/10] and $\rho = 0.925$ Quick [4/5, 8/10]). A deterministic seed-42 Wasm check confirmed tight Quick vs Standard parity ($\rho = 0.981$, $R = 0.981$, MAE 0.084~kcal/mol; Standard vs QuickVina~2.1 $\rho = 0.885$, $R = 0.891$, MAE 0.496~kcal/mol; \texttt{scores300\_20261205\_*\_5.json}, \texttt{scores300\_3ptb\_std\_vs\_quick\_affinities.tsv}).
 
 \end{document}
