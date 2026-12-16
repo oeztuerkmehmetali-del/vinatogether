@@ -74,8 +74,9 @@ const html = `
   <label>Receptor (pdb / pdbqt) <input id="rec" type="file" accept=".pdb,.pdbqt"></label>
   <label>Ligand file(s) <input id="lig" type="file" multiple accept=".pdb,.pdbqt,.sdf,.mol,.mol2,.smi,.smiles,.txt,.csv,.tsv"></label>
   <label title="Upload any VinaTogether session file (.json) to inspect a completed run for peer review and reproducibility, or to continue an interrupted run.">Upload session file (.json) — peer review, reproducibility, or resume <input id="open" type="file" accept=".json"></label>
-  <label>Ligands from SMILES: comma- or newline-separated, optional <code>SMILES&nbsp;name</code><br>
-  <textarea id="smiles" rows="4" cols="44" placeholder="SMILES, one per line or comma-separated"></textarea></label>
+  <div class="smihead"><label for="smiles">Ligands from SMILES: comma- or newline-separated, optional <code>SMILES&nbsp;name</code></label><button id="smihelp-btn" type="button" class="helpbtn" aria-expanded="false" aria-controls="smihelp-note" title="How SMILES are handled" aria-label="How SMILES are handled">?</button></div>
+  <div id="smihelp-note" class="helpnote" hidden><b>How SMILES are handled:</b> Each SMILES is protonated at the chosen pH (Open Babel) and built into 3D with RDKit (ETKDGv3 + MMFF94s). Whenever RDKit generates 2–4 distinct 3D ring shapes (or tertiary-amide conformers) for a SMILES ligand, VinaTogether loops over every shape, runs a full docking call on each shape sequentially, and keeps the single lowest-energy winning pose. The browser simply hides this loop inside one ligand row and exports only that winning pose. Flat/aromatic SMILES and uploaded 3D files dock once.</div>
+  <textarea id="smiles" rows="4" cols="44" placeholder="CC(=O)Oc1ccccc1C(=O)O aspirin&#10;NC(=N)c1ccccc1 benzamidine&#10;CN1C=NC2=C1C(=O)N(C(=O)N2C)C&#10;CCO ethanol, c1ccccc1 benzene"></textarea>
 </fieldset>
 <fieldset><legend><b>2</b> Pocket and search box (Å)</legend><p class="hint">Detect pockets or select Whole protein (blind docking with QuickVina-W); the next step unlocks afterwards.</p><div id="boxui">${boxHtml}</div>
   <label class="stk" title="Show the picked pocket's residues as sticks (off: cartoon only)"><input type="checkbox" id="stk" checked><span>Sticks</span></label></fieldset>
@@ -110,7 +111,7 @@ const html = `
 <div class="legal-card">
 <ul class="legal-list">
   <li><b>Core licenses:</b> VinaTogether web/GPU code is <b>MIT</b> and its docking core (derived from <i>AutoDock Vina</i>, <i>QuickVina 2/W</i>, and <i>scip-qvina</i>; zero AutoDock 4 or MGLTools code) is <b>Apache-2.0</b>, © 2026 M. A. Öztürk &amp; S. J. Elsässer.</li>
-  <li><b>Bundled prep &amp; demo terms:</b> <code>Open Babel</code> (<code>obabel.wasm</code>) is <b>GPL-2.0-only</b> (copyleft applies if redistributing or embedding the bundle), <code>reduce</code> is <b>Apache-2.0 / UC Regents</b>, <code>fpocket</code> is <b>MIT / Qhull / UIUC VMD plugin headers</b>, and the built-in ChEMBL 300 demo set is <b>CC BY-SA 3.0</b>.</li>
+  <li><b>Bundled prep &amp; demo terms:</b> <code>Open Babel</code> (<code>obabel.wasm</code>) is <b>GPL-2.0-only</b> (copyleft applies if redistributing or embedding the bundle), <code>RDKit</code> (<code>rdkit_etkdg.wasm</code>) is <b>BSD-3-Clause</b>, <code>reduce</code> is <b>Apache-2.0 / UC Regents</b>, <code>fpocket</code> is <b>MIT / Qhull / UIUC VMD plugin headers</b>, and the built-in ChEMBL 300 demo set is <b>CC BY-SA 3.0</b>.</li>
   <li><b>Research tool, no warranty:</b> Provided "AS IS" without warranty; commercial or redistributing users must verify upstream copyleft/data terms and third-party chemical or patent rights independently.</li>
 </ul>
 <div class="legal-more"><a href="./licenses.html" target="_blank" rel="noopener noreferrer">License guide, source download &amp; legal notices &rarr;</a></div>
@@ -648,6 +649,12 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     }
     resetLigands();
     refresh();
+  });
+  $('smihelp-btn').addEventListener('click', () => {
+    const note = $('smihelp-note');
+    const open = note.hidden;
+    note.hidden = !open;
+    $('smihelp-btn').setAttribute('aria-expanded', String(open));
   });
   $('smiles').addEventListener('input', () => { resetLigands(); refresh(); });
   for (const id of ['preset', 'exh', 'seed', 'modes']) $(id).addEventListener('input', refresh); // changed settings turn "Continue" back into a full run

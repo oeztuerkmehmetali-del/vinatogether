@@ -178,6 +178,16 @@ describe('mountPanel', () => {
     root.querySelector<HTMLButtonElement>('#prep')!.click();
     await vi.waitFor(() => expect(root.querySelector('#prepout')!.textContent).toContain('pH 5.5'));
     expect(det.lastPh).toBe(5.5);
+
+    // SMILES '?' help button toggles explanation note and placeholder shows multi-format ghost examples
+    const helpBtn = root.querySelector<HTMLButtonElement>('#smihelp-btn')!;
+    const helpNote = root.querySelector<HTMLElement>('#smihelp-note')!;
+    expect(helpNote.hidden).toBe(true);
+    helpBtn.click();
+    expect(helpNote.hidden).toBe(false);
+    expect(helpBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(helpNote.textContent).toContain('2–4 distinct 3D ring shapes');
+    expect(root.querySelector<HTMLTextAreaElement>('#smiles')!.placeholder).toContain('aspirin');
   });
 
   it('Enter on a detected pocket applies its box', async () => {

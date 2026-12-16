@@ -21,6 +21,7 @@ sync() {
     echo "$(date +%T) build FAILED, nothing synced (see $LOG)"; return 1
   fi
   if "${RSYNC[@]}" --chmod=D755,F644 dist/ "$TARGET"; then
+    rm -f "$LOG"
     echo "$(date +%T) synced -> $TARGET"
   else
     echo "$(date +%T) deploy FAILED ($TARGET)"
