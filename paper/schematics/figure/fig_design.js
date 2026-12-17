@@ -140,8 +140,8 @@ export default function draw(F, L) {
     hetero: { N: '#0055B3', O: '#C82829' },
   });
   L.text(a, 171, 48, '**Ligands**', { size: 7.4, color: INK });
-  L.text(a, 171, 59.5, 'Open Babel 3D', { size: 6.8, color: MUTED });
-  L.text(a, 171, 71, 'pH 7.4 + rotors', { size: 6.8, color: MUTED });
+  L.text(a, 171, 59.5, 'pH + RDKit 3D', { size: 6.8, color: MUTED });
+  L.text(a, 171, 71, 'ring puckers', { size: 6.8, color: MUTED });
 
   L.arrow(a, [119, 90], [119, 102], { stroke: INK, width: 0.85, head: 3.3 });
 
@@ -160,18 +160,17 @@ export default function draw(F, L) {
   }
   L.text(a, 236, 139.5, 'pull 1 ligand', { size: 6.8, color: MUTED, anchor: 'end', italic: true });
 
-  // --- Stage 3: Heterogeneous Peer Worker Pool (y = 153..211 pt) ---
+  // --- Stage 3: Device-Agnostic Peer Worker Pool (y = 153..211 pt) ---
   const peers = [
-    { kind: 'laptop',      title: 'Host laptop',  sub: 'GPU + Wasm',  col: BLUE,  w: 56, x: 1 },
-    { kind: 'workstation', title: 'Workstation',  sub: '16T Wasm',    col: GREEN, w: 56, x: 61 },
-    { kind: 'desktop',     title: 'Desktop PC',   sub: '5T + GPU',    col: AMBER, w: 56, x: 121 },
-    { kind: 'phone',       title: 'Smartphone',   sub: '8-core ARM',  col: SKY,   w: 56, x: 181 },
+    { kind: 'laptop',      title: 'Laptop',       col: BLUE,  w: 56, x: 1 },
+    { kind: 'workstation', title: 'Workstation',  col: GREEN, w: 56, x: 61 },
+    { kind: 'desktop',     title: 'Desktop PC',   col: AMBER, w: 56, x: 121 },
+    { kind: 'phone',       title: 'Smartphone',   col: SKY,   w: 56, x: 181 },
   ];
   for (const pr of peers) {
     L.rect(a, pr.x, 153, pr.w, 58, { r: 4, fill: '#FFFFFF', stroke: pr.col, width: 0.9 });
-    drawDeviceIcon(L, a, pr.kind, pr.x + pr.w / 2, 169, pr.col);
-    L.text(a, pr.x + pr.w / 2, 191, `**${pr.title}**`, { size: 7.2, color: INK, anchor: 'middle' });
-    L.text(a, pr.x + pr.w / 2, 203, pr.sub, { size: 6.8, color: MUTED, anchor: 'middle' });
+    drawDeviceIcon(L, a, pr.kind, pr.x + pr.w / 2, 174, pr.col);
+    L.text(a, pr.x + pr.w / 2, 198, `**${pr.title}**`, { size: 7.4, color: INK, anchor: 'middle' });
   }
 
   // Converging connectors -> Stage 4 Zero-Trust Verification
