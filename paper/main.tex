@@ -509,17 +509,17 @@ Extended Table~\ref{tab:ext_stats} compiles cognate scoring, intact-assembly $\l
 \label{tab:p2p_devices}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}lLcccc@{}}
+\begin{tabularx}{\textwidth}{@{}cLcccc@{}}
 \toprule
-\rowcolor{subhdr}\multicolumn{3}{@{}l}{\thdr{Added Device \& 5-Device Share}} & \multicolumn{3}{c}{\thdr{Cumulative Pool Performance (all active devices)}} \\
+\rowcolor{subhdr}\multicolumn{3}{@{}l}{\thdr{Active Pool Size \& 5-Device Share}} & \multicolumn{3}{c}{\thdr{Cumulative Pool Performance (all active devices)}} \\
 \softcmid{r}{1-3}\softcmid{l}{4-6}
-\thdr{Pool} & \thdr{Device Added (Browser Lanes)} & \thdr{5-Dev Share} & \thdr{Std Wall (Spd)} & \thdr{Quick Wall (Spd)} & \thdr{vs 1-Dev Std} \\
+\thdr{Devices} & \thdr{Device Added (Browser Lanes)} & \thdr{5-Dev Share} & \thdr{Std Wall (Spd)} & \thdr{Quick Wall (Spd)} & \thdr{vs 1-Dev Std} \\
 \softmid
-1 dev     & Laptop (Ryzen AI~9 HX~370; 21 Wasm + Radeon~890M) & 72 / 97   & 336 / 345~s (1.0$\times$) & 100 / 107~s (1.0$\times$) & 3.4$\times$ / 3.2$\times$ \\
-\rowcolor{rowtint}1--2 devs & +~Desktop (Win; 5 Wasm + throttled GPU)         & 5 / 4     & 325 / 333~s (1.0$\times$) & 102 / 110~s (1.0$\times$) & 3.3$\times$ / 3.1$\times$ \\
-1--3 devs & +~Workstation (i7-14700K; 16 Wasm threads)      & 129 / 126 & 114 / 122~s (2.9$\times$) & 47 / 56~s (2.1$\times$)   & 7.1$\times$ / 6.2$\times$ \\
-\rowcolor{rowtint}1--4 devs & +~Cloud VM (bwCloud; 16 Wasm threads)           & 75 / 58   & 84 / 91~s (4.0$\times$)   & 37 / 45~s (2.7$\times$)   & 9.1$\times$ / 7.7$\times$ \\
-1--5 devs & +~Phone (Honor Magic~V2; 8 ARM cores, Chrome)   & 19 / 15   & 78 / 86~s (4.3 / 4.0$\times$) & 34 / 41~s (2.9 / 2.6$\times$) & 9.9$\times$ / 8.4$\times$ \\
+1 & Laptop (Ryzen AI~9 HX~370; 21 Wasm + Radeon~890M) & 72 / 97   & 336 / 345~s (1.0$\times$) & 100 / 107~s (1.0$\times$) & 3.4$\times$ / 3.2$\times$ \\
+\rowcolor{rowtint}2 & +~Desktop (Win; 5 Wasm + throttled GPU)         & 5 / 4     & 325 / 333~s (1.0$\times$) & 102 / 110~s (1.0$\times$) & 3.3$\times$ / 3.1$\times$ \\
+3 & +~Workstation (i7-14700K; 16 Wasm threads)      & 129 / 126 & 114 / 122~s (2.9$\times$) & 47 / 56~s (2.1$\times$)   & 7.1$\times$ / 6.2$\times$ \\
+\rowcolor{rowtint}4 & +~Cloud VM (bwCloud; 16 Wasm threads)           & 75 / 58   & 84 / 91~s (4.0$\times$)   & 37 / 45~s (2.7$\times$)   & 9.1$\times$ / 7.7$\times$ \\
+5 & +~Phone (Honor Magic~V2; 8 ARM cores, Chrome)   & 19 / 15   & 78 / 86~s (4.3 / 4.0$\times$) & 34 / 41~s (2.9 / 2.6$\times$) & 9.9$\times$ / 8.4$\times$ \\
 \bottomrule
 \end{tabularx}
 
