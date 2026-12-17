@@ -655,9 +655,15 @@ Extended Table~\ref{tab:ext_stats} compiles cognate scoring, intact-assembly $\l
 \end{table*}
 
 
-\section{Heterogeneous multi-device browser benchmark}
+\newpage
+\section{Multi-device browser pooling benchmark}
 \label{sec:p2p_bench}
 
-We prepared 300 compounds (24 ChEMBL, 276 ZINC) at $\text{pH}~7.4$ in the browser and docked them into an fpocket-detected bovine $\beta$-trypsin cavity (PDB~3PTB, exh~8) on the live web instance (\url{https://vinatogether.192-52-42-129.sslip.io/}). Ten live sessions ($n=1$ per pool size, 1--5 devices in Quick and Standard) finished with zero pose rejections (Figure~\ref{fig:sessionresults}, Extended Table~\ref{tab:p2p_devices}). Live five-device Quick matched Standard ($\rho = 0.951$, 5/5 top-5, 9/10 top-10), and both tracked native QuickVina~2.1 ($\rho = 0.940$ Standard [4/5, \#1--\#4 exact, 9/10] and $\rho = 0.925$ Quick [4/5, 8/10]). In an additional fixed-seed (seed~42) single-browser control, Quick and Standard scores agreed closely ($\rho = 0.981$, $R = 0.981$, MAE $0.084$~kcal/mol; Standard vs QuickVina~2.1 $\rho = 0.885$, $R = 0.891$, MAE $0.496$~kcal/mol).
+\paragraph{Live pooling protocol.}
+We prepared 300 compounds (24 from ChEMBL and 276 from ZINC) at $\text{pH}~7.4$ directly inside the browser and docked them into an fpocket-detected bovine $\beta$-trypsin pocket (PDB~3PTB, exhaustiveness~8) on the live VinaTogether server. Ten single-trial sessions ($n=1$ per pool size, scaling from one to five devices in Standard and Quick modes) completed with zero pose rejections (Figure~\ref{fig:sessionresults} and Extended Table~\ref{tab:p2p_devices}).
+
+\newpage
+\paragraph{Cross-hardware ranking agreement.}
+Across all 300 compounds, five-device Quick closely reproduced five-device Standard, achieving Spearman $\rho = 0.951$ with identical top-five hits and nine of the top ten in common. Both five-device browser sessions also tracked native desktop QuickVina~2.1 closely ($\rho = 0.940$ in Standard and $\rho = 0.925$ in Quick, each recovering four of the top five native hits, including the top four in exact order for Standard). In a fixed-seed single-browser control (seed~42), Quick and Standard scores agreed within a mean absolute error of 0.084~kcal/mol ($\rho = 0.981$, $R = 0.981$), compared with 0.496~kcal/mol between browser Standard and native QuickVina~2.1 ($\rho = 0.885$, $R = 0.891$).
 
 \end{document}
