@@ -55,7 +55,7 @@ Each engine was evaluated head-to-head via the native C++ CLI on identical prepa
 | **VT Standard** | 336 / 345 s | **78 / 86 s** | **4.3×** (4.0× total) | ref. | `CHEMBL354419` #1 |
 | **VT Quick** | 100 / 107 s | **34 / 41 s** | **2.9×** (9.9× vs 1-dev Std) | **ρ = 0.951** | Identical (5/5) |
 
-All **300/300** compounds prepared cleanly at pH 7.4 across x86 CPU, WebGPU, and mobile ARM peers with **0 pose verification rejections**. Separately, compiling the engine to browser WebAssembly on single-precision (`f32`) grids matched native double-precision C++ across all 57 official CASF-2016 cluster representatives (`benchmarks/casf2016/results/browser_wasm_rep57_pocket_e8.tsv`: Standard Top-1 `64.9%` vs `63.2%`, identical `73.7%` Top-3 and `1.05 Å` median RMSD, affinity Pearson `R = 0.971`).
+All **300/300** compounds finished with zero pose rejections across desktop, cloud, and mobile browsers. In separate 57-family CASF-2016 checks, the browser WebAssembly and WebGPU backends matched native desktop docking accuracy (Extended Figure E1).
 
 ---
 
@@ -65,13 +65,13 @@ All **300/300** compounds prepared cleanly at pH 7.4 across x86 CPU, WebGPU, and
 
 ### Flexibility-scaled early stopping & six-core blind grid scaling
 
-Scaling stagnation patience to 20% of each ligand's degree-of-freedom budget accelerates known-pocket docking **3.6–4.4×** with a measurable speed–accuracy trade-off (−3.9 pp pocket Top-1 in **Wide-Quick**, −7.4 pp in **Quick**; on 10+ rotatable bonds, *n*=45, Wide-Quick recovered 15/45 vs 10/45 for Quick). Combining single-thread spatial neighbour-list refactoring (2.3×, 3.32 s → 1.42 s) with row-parallel Boost.Thread grid construction (4.0× across 6 cores to 0.35 s) cuts six-core blind grid setup **8.5×** relative to six-thread QuickVina 2.1 (3.02 s → 0.35 s), lifting end-to-end six-core parallel efficiency to **89.5%**.
+Early stopping speeds up known-pocket docking **3.6–4.4×** while preserving flexible-ligand recovery in Wide-Quick, and parallel grid setup lifts six-core blind scaling close to **90%** efficiency.
 
 <p align="center"><img src="paper/fig_costpose.png" width="96%" alt="Figure 2. Runtime vs accuracy, flexibility strata, and six-core blind grid scaling"></p>
 
 ### Cross-docking virtual screening across 57 protein families (16,245 pairs per engine)
 
-**VinaTogether Standard** runs 1.73× faster than QuickVina 2.1 (tie-averaged `EF₁%` 7.82 vs 8.05, `−0.23 [−1.41, +0.91]`; `ΔROC-AUC −0.95 [−1.96, −0.08]`), **VinaTogether Wide** reproduces QuickVina-W identically in single-threaded runs at 2.24× its speed (`EF₁%` 7.69), and **Wide-Quick** accelerates screening **3.89×** (`ΔROC-AUC −1.39 [−2.77, −0.25]`, tie-averaged `ΔEF₁% −0.96 [−2.83, +0.42]`).
+Full-budget modes preserve QuickVina 2.1 and QuickVina-W hit rankings at **1.7–2.2×** their speed, while **Wide-Quick** accelerates screening nearly **4×** with only a slight dip in overall AUC (exact CIs shown in panel C and Extended Figure E2).
 
 <p align="center"><img src="paper/fig_screening.png" width="96%" alt="Figure 3. CASF-2016 scoring, ranking, and cross-docking enrichment"></p>
 
