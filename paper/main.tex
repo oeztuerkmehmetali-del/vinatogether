@@ -523,10 +523,10 @@ Vina (lit.)$^{\S}$~\cite{su2019} & --- & --- & --- & 29.8\% / 40.4\% & --- & ---
 \fi
 
 \paragraph{Benchmark protocol.}
-All native CASF-2016 benchmarks ran interleaved per complex on one dedicated Intel Core i7-14700K workstation using identical receptor and ligand PDBQT files and randomised initial poses across all six engines (complete preparation versions, box definitions, thread tracks, random seeds, and statistical estimators in Extended Table~\ref{tab:sys_params}; external \emph{de novo} baselines cite~\cite{su2019,cai2024,che2025,lacour2026,koes2013}, excluding static crystal rescoring). For $57 \times 285$ cross-docking ($16{,}245$ pairs/engine), 12 workers shared six physical P-cores, yielding SMT-contended absolute runtimes in Table~\ref{tab:screening} whose head-to-head speed-up ratios remain directly comparable to Table~\ref{tab:phase1}.
+All native CASF-2016 benchmarks ran interleaved per complex on one dedicated Intel Core i7-14700K workstation using identical receptor and ligand PDBQT files and randomised initial poses across all six engines (complete preparation versions, box definitions, thread tracks, random seeds, and statistical estimators in Extended Table~\ref{tab:sys_params}; external \emph{de novo} baselines cite~\cite{su2019,cai2024,che2025,lacour2026,koes2013}, excluding static crystal rescoring). For $57 \times 285$ cross-docking ($16{,}245$ pairs/engine), 12 workers shared six physical P-cores, yielding SMT-contended absolute runtimes in Table~\ref{tab:screening} whose head-to-head speedup ratios remain directly comparable to Table~\ref{tab:phase1}.
 
 \paragraph{Extended statistics and three-seed variance.}
-\siDisp~\ref{tab:ext_stats} compiles cognate scoring, intact-assembly $\le 4$~\AA{} blind recovery, Holm--Bonferroni-adjusted pocket McNemar tests, three-seed Monte Carlo variance across all 57 non-redundant families, and size-controlled cross-docking metrics across all six engines. Only Quick incurs a significant Holm-adjusted pocket pose loss (with Wide-Quick staying close to QuickVina~2.1 on 10+ rotatable bonds: 15/45 vs 16/45, vs 10/45 for Quick, $p=0.18$), three-seed runs confirm consistent stochastic variance across engines, and single-thread cognate affinities match identically between standalone and screening tracks.
+\siDisp~\ref{tab:ext_stats} compiles cognate scoring, intact-assembly $\le 4$~\AA{} blind recovery, Holm--Bonferroni-adjusted pocket McNemar tests, three-seed Monte Carlo variance across all 57 families, and size-controlled cross-docking metrics across all six engines. Only Quick incurs a significant Holm-adjusted pocket pose loss (Wide-Quick stays close to QuickVina~2.1 on 10+ rotatable bonds: 15/45 vs 16/45; Quick 10/45, $p=0.18$), three-seed runs show consistent stochastic variance, and single-thread cognate affinities match identically across tracks.
 
 \begin{table*}[!t]
 \centering
@@ -549,7 +549,7 @@ All native CASF-2016 benchmarks ran interleaved per complex on one dedicated Int
 \end{tabularx}
 
 \vspace{4pt}
-\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont 5-Dev Share: ligands docked per device (Std / Quick; summing to 300 / 300) inside the full 5-device pool. Cumulative wall times and speed-ups reflect all active devices up to that row working together.}
+\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont 5-Dev Share: ligands docked per device (Std / Quick; summing to 300 / 300) inside the full 5-device pool. Cumulative wall times and speedups reflect all active devices up to that row working together.}
 \end{table*}
 
 
