@@ -47,13 +47,16 @@ function* atomLines(text: string): Generator<string> {
 
 export function parseReceptorPdbqt(text: string): Receptor {
   const atoms: PdbqtAtom[] = [];
+  let hasCharge = false;
   for (const l of atomLines(text)) {
     if (l.startsWith('ATOM') || l.startsWith('HETATM')) {
       if (atoms.length >= 200_000) throw new Error('receptor PDBQT exceeds 200,000 atoms');
+      if (l.slice(68, 76).trim() !== '') hasCharge = true;
       atoms.push(parseAtom(l));
     }
   }
   if (!atoms.length) throw new Error('receptor PDBQT has no ATOM records');
+  if (!hasCharge) throw new Error('receptor PDBQT lacks partial-charge column (69-76); pass format "pdb" for raw PDB files');
   const xyz = new Float64Array(3 * atoms.length);
   atoms.forEach((a, i) => { xyz[3 * i] = a.x; xyz[3 * i + 1] = a.y; xyz[3 * i + 2] = a.z; });
   const ad = atoms.map((a) => a.ad);

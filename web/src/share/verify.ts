@@ -1,7 +1,7 @@
 // Zero-trust verification of docking results received from peers in a shared campaign.
 // Every participant already holds the SHA-256-verified receptor, ligand inputs, and search box.
 // Finding a low-energy pose is expensive (Monte Carlo + BFGS), whereas checking covalent geometry
-// and computing exact Vina direct-sum + intramolecular energy takes < 0.3 ms per ligand.
+// and computing exact Vina direct-sum + intramolecular energy takes < 0.1 ms/pose (~0.7 ms per 9-mode ligand; ~1.1 ms with ECDSA verifyDone).
 import type { Backend, Ligand, Pose, ReceptorAtoms } from '../core/types';
 import { directInter, UNSCORED } from '../engines/webgpu/directScore';
 import { parseReceptor, receptorAtomsNear } from '../prep/api';

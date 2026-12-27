@@ -30,6 +30,7 @@ export interface RunSettings {
   exhaustiveness: number;
   seed: number;
   numModes: number;
+  ph?: number;
   box: Box;
   prepared: boolean;
   environment: string;
@@ -75,7 +76,7 @@ export function buildSession(
       numModes: s.numModes,
       searchBox: { center: s.box.center, size: s.box.size, unit: 'Angstrom' },
       receptorPreparation: s.prepared
-        ? 'PROPKA 3-inspired empirical residue pKa estimation at pH 7.4 followed by reduce -BUILD (Apache-2.0, Wasm) with 36 added ion, cofactor, and PTM dictionaries (60 entries total) for Asn/Gln/His flips and H-bond network optimisation'
+        ? `PROPKA 3-inspired empirical residue pKa estimation at pH ${(s.ph ?? 7.4).toFixed(1)} followed by reduce -BUILD (Apache-2.0, Wasm) with 36 added ion, cofactor, and PTM dictionaries (60 entries total) for Asn/Gln/His flips and H-bond network optimisation`
         : 'receptor used as uploaded (no preparation run)',
       ligandPreparation: s.prepared
         ? 'Open Babel (GPL-2.0, Wasm): largest fragment, hydrogens stripped then rule-based protonation at the selected pH; lazy-loaded RDKit (BSD-3-Clause, Wasm) ETKDGv3 + MMFF94s multi-pucker 3D embedding (up to 4 ring/tertiary-amide conformers) on SMILES/2D inputs'

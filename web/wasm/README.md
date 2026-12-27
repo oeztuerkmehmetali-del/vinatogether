@@ -7,7 +7,7 @@ C++ port of the VinaTogether search + scoring core, exported through `src/webdoc
 The two C++ directories are intentionally separate builds of the same docking algorithm — **not** accidentally out-of-sync duplicates:
 
 - **`engine/src/lib/` (Desktop CLI):** Full native C++ engine (`AVX2` SIMD grid interpolation, `Boost.Thread` row-parallel grid setup, filesystem I/O, and CLI `--batch --wide` scheduling).
-- **`web/wasm/vendor/lib/` (Browser Wasm):** Emscripten-trimmed snapshot omitting native-only code (`grid_avx2.cpp`, `my_pid.*`, `parallel_progress.*`, `non_cache.*`, `pdb.*`, `tee.h`) and adapted for browser memory limits (single-precision `f32` grids, `f64` bookkeeping, exact direct-sum final rescoring).
+- **`web/wasm/vendor/lib/` (Browser Wasm):** Emscripten-trimmed snapshot omitting native-only code (`grid_avx2.cpp`, `my_pid.*`, `parallel_progress.*`, `non_cache.*`, `pdb.*`, `tee.h`) and adapted for browser memory limits (single-precision `f32` grids for search and post-search BFGS refinement, `f64` bookkeeping, and exact direct-sum final rescoring; only native C++ refines on `non_cache`).
 
 Both share the same Vina torsional-entropy scoring formula, Quick early-stopping rule (`0.20 * N_steps`), and Wide spatial octree algorithm.
 

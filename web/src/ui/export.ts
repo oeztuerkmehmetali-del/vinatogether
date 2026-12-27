@@ -68,7 +68,7 @@ const elemOf = (adOrXs: string): string => {
 export function buildResultsCsv(rows: ExportRow[], s: RunSettings | null, corrId = 'N0'): string {
   const lines: string[] = [];
   if (s) {
-    lines.push(`# VinaTogether ranked results (${safeLine(s.version, 32)}, exhaustiveness=${s.exhaustiveness}, seed=${s.seed}, pH=7.4)`);
+    lines.push(`# VinaTogether ranked results (${safeLine(s.version, 32)}, exhaustiveness=${s.exhaustiveness}, seed=${s.seed}, pH=${(s.ph ?? 7.4).toFixed(1)})`);
     lines.push(`# Search box center (A): ${s.box.center.map((x) => x.toFixed(2)).join(', ')} | size (A): ${s.box.size.map((x) => x.toFixed(2)).join(', ')}`);
     lines.push('# Note: AutoDock Vina affinities (kcal/mol) are empirical ranking scores, not calibrated thermodynamic free energies.');
   }
@@ -258,7 +258,7 @@ export function buildPymolSession(
     '# VinaTogether PyMOL session (.p1m) — open directly in PyMOL (File -> Open... or: pymol <file>.p1m)',
   ];
   if (s) {
-    lines.push(`# Settings: ${safeLine(s.version, 32)}, exhaustiveness=${s.exhaustiveness}, seed=${s.seed}, pH=7.4`);
+    lines.push(`# Settings: ${safeLine(s.version, 32)}, exhaustiveness=${s.exhaustiveness}, seed=${s.seed}, pH=${(s.ph ?? 7.4).toFixed(1)}`);
     lines.push(`# Search box center (A): ${s.box.center.map((x) => x.toFixed(2)).join(', ')} | size (A): ${s.box.size.map((x) => x.toFixed(2)).join(', ')}`);
   }
   lines.push('');

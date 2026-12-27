@@ -10,9 +10,9 @@ export const CORRECTIONS: Correction[] = [
   { id: 'N2', label: 'N2 SILE', hint: 'Affinity / heavy atoms^0.3 (Nissink 2009).' },
   { id: 'N3', label: 'N3 sqrt-N', hint: 'Affinity / heavy atoms^0.5 (Jacobsson & Karlen 2006).' },
   { id: 'N4', label: 'N4 cbrt-N', hint: 'Affinity / heavy atoms^(1/3) (Jacobsson & Karlen 2006).' },
-  { id: 'N5', label: 'N5 FQ', hint: 'Fit quality: LE / size-dependent LE scale (Reynolds 2007, 2008); not defined below about 10 heavy atoms.' },
-  { id: 'N6', label: 'N6 NoC-eff', hint: 'Affinity / carbon atoms (Garcia-Sosa 2010).' },
-  { id: 'N7', label: 'N7 HA-resid', hint: 'Residual of a straight-line fit of affinity on heavy atoms across all docked ligands (following Carta 2007); needs 3 ligands of at least 2 sizes.' },
+  { id: 'N5', label: 'N5 FQ', hint: 'Fit quality: LE / size-dependent LE scale (Reynolds 2007, 2008); not defined below 10 heavy atoms (lower is better).' },
+  { id: 'N6', label: 'N6 NoC-eff', hint: 'Affinity / carbon atoms (Garcia-Sosa 2010; lower is better).' },
+  { id: 'N7', label: 'N7 HA-resid', hint: 'Residual of an ordinary-least-squares fit of affinity on heavy atoms across all docked ligands (lower is better; needs 3 ligands of at least 2 sizes).' },
 ];
 
 /** Heavy atoms and carbons of a docked ligand (polar hydrogens are the H / HD types and do not count). */
@@ -41,7 +41,7 @@ export function correct(id: string, items: Item[], fit: Item[] = items): Array<n
     case 'N2': return safe((i) => i.affinity / i.heavy ** 0.3);
     case 'N3': return safe((i) => i.affinity / i.heavy ** 0.5);
     case 'N4': return safe((i) => i.affinity / i.heavy ** (1 / 3));
-    case 'N5': return safe((i) => { const s = leScale(i.heavy); return s > 0 ? i.affinity / i.heavy / s : NaN; });
+    case 'N5': return safe((i) => { if (i.heavy < 10) return NaN; const s = leScale(i.heavy); return s > 0 ? i.affinity / i.heavy / s : NaN; });
     case 'N6': return safe((i) => i.affinity / i.carbon);
     case 'N7': {
       const n = fit.length, mx = fit.reduce((s, i) => s + i.heavy, 0) / n, my = fit.reduce((s, i) => s + i.affinity, 0) / n;

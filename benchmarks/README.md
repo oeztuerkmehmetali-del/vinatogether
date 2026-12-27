@@ -62,7 +62,7 @@ python3 paper/fig_ext_stats.py
 ### 2. Browser WebAssembly Validation (Minutes)
 
 ```bash
-# Paired 300-compound 3PTB browser Wasm Standard vs Quick affinity check (Extended Methods E4; use --limit 3 for a 10 s smoke test):
+# Paired 300-compound 3PTB browser Wasm Standard vs Quick affinity check (Extended Methods E4; use --limit 3 for a ~70 s smoke test):
 node benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs --limit 3 --out /tmp/smoke_3ptb.tsv
 
 # 57-complex CASF-2016 browser Wasm f32-grid parity check (Extended Methods E2; requires CASF-2016 prep below):

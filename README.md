@@ -17,7 +17,7 @@ Institute for Biology & Center for Integrative Biological Signalling Studies (CI
 
 ## The Problem
 
-Structure-based virtual screening helps researchers prioritise candidate ligands before wet-lab synthesis, yet widely used docking engines remain slow on a single computer and require command-line installation, external structure-preparation tools, or institutional clusters. Existing browser tools run slowly on a single CPU thread in one tab, leaving the collective GPU and CPU capacity of a laboratory's everyday laptops, desktops, and smartphones unused.
+Structure-based virtual screening helps researchers prioritise candidate ligands before wet-lab synthesis, yet widely used docking engines remain slow on a single computer and require command-line installation, external structure-preparation tools, or institutional clusters. Existing browser tools run on a single computer's CPU in one tab, leaving the collective GPU and CPU capacity of a laboratory's everyday laptops, desktops, and smartphones unused.
 
 **VinaTogether** removes both walls in one open browser platform:
 
@@ -196,7 +196,7 @@ node scripts/run_browser_wasm_rep57.mjs
 
 ## Security, Privacy & Institutional Hosting
 
-All structure preparation and molecular docking run inside the browser's hardware-isolated WebAssembly/WebGPU sandbox; no receptor, ligand, or pose data are uploaded to our web server. Shared multi-device sessions require explicit user consent before opening network connections, use our self-hosted zero-retention signaling relay on bwCloud (University of Freiburg) with ephemeral in-memory room identities (`identity: 'none'`), authenticate peer results with ephemeral **ECDSA P-256** signatures, and physically re-evaluate every incoming 3D pose locally (`< 0.3 ms`) before accepting it. See [`SECURITY.md`](SECURITY.md) for the full University IT, CISO, and GDPR architecture brief.
+All structure preparation and molecular docking run inside the browser's hardware-isolated WebAssembly/WebGPU sandbox; no receptor, ligand, or pose data are uploaded to our web server. Shared multi-device sessions require explicit user consent before opening network connections, use our self-hosted zero-retention signaling relay on bwCloud (University of Freiburg) with ephemeral in-memory room identities (`identity: 'none'`), authenticate peer results with ephemeral **ECDSA P-256** signatures, and physically re-evaluate every incoming 3D pose locally (`< 0.1 ms/pose`; `~0.7–1.1 ms` per 9-mode ligand with signature verification) before accepting it. See [`SECURITY.md`](SECURITY.md) for the full University IT, CISO, and GDPR architecture brief.
 
 ## License
 

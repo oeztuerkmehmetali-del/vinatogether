@@ -98,8 +98,10 @@ for yi, (lbl, t1, t3, rmsd, r, mae, grp) in zip(y, rows):
                 label="Top-1" if yi == y[-1] else None)
     axA.scatter([t3], [yi], s=26, facecolor="white", edgecolor=col, linewidth=1.15, marker="s", zorder=3,
                 label="Top-3" if yi == y[-1] else None)
-    axA.text(t1 - 0.9, yi, f"{t1:.1f}", ha="right", va="center", fontsize=6.4, color=INK)
-    axA.text(t3 + 0.9, yi, f"{t3:.1f}", ha="left", va="center", fontsize=6.4, color=MUTED)
+    axA.text(t1 - 0.9, yi, f"{t1:.1f}", ha="right", va="center", fontsize=6.4, color=INK,
+             bbox=dict(boxstyle="square,pad=0.08", facecolor="white", edgecolor="none", alpha=0.88), zorder=5)
+    axA.text(t3 + 0.9, yi, f"{t3:.1f}", ha="left", va="center", fontsize=6.4, color=MUTED,
+             bbox=dict(boxstyle="square,pad=0.08", facecolor="white", edgecolor="none", alpha=0.88), zorder=5)
 
 axA.set_yticks(y)
 axA.set_yticklabels([r[0] for r in rows], fontsize=7.0)

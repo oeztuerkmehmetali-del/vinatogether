@@ -304,12 +304,21 @@ class EngineContext:
         if not self.progress_path.exists():
             self.progress_path.write_text("\t".join(PROG_COLS) + "\n")
 
+        git_sha = None
+        git_dirty = None
+        if (Path(__file__).resolve().parents[3] / ".git").exists():
+            try:
+                cwd = Path(__file__).resolve().parent
+                git_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=cwd, text=True).strip()
+                git_dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=cwd, text=True).strip())
+            except Exception:
+                pass
         meta = {
             "engine": eng,
             "bin": str(bin_path),
             "bin_md5": hashlib.md5(bin_path.read_bytes()).hexdigest(),
-            "git_sha": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parent, text=True).strip() if (Path(__file__).resolve().parents[3] / ".git").exists() else None,
-            "git_dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=Path(__file__).resolve().parent, text=True).strip()) if (Path(__file__).resolve().parents[3] / ".git").exists() else None,
+            "git_sha": git_sha,
+            "git_dirty": git_dirty,
             "argv": sys.argv,
             "flags": flags,
             "manifest": args.manifest,

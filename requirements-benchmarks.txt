@@ -1,0 +1,9 @@
+# Optional dependencies required only to re-run CASF-2016 preparation,
+# PROPKA comparison, or headless-browser validation scripts in
+# benchmarks/casf2016/scripts/. Core figure and statistics reproduction
+# needs only requirements.txt.
+-r requirements.txt
+rdkit
+meeko
+propka
+playwright

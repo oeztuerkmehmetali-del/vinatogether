@@ -17,4 +17,4 @@ Zero-install browser molecular docking and WebRTC peer-to-peer screening applica
 | **[SCRIPTS — QA & DEPLOY]** | `scripts/check-isolation.mjs`, `scripts/check-compat.mjs`, `scripts/sync-all.sh` | COOP/COEP check, multi-browser engine harness, and atomic production bundle deploy |
 | **[BENCHMARK]** | `../benchmarks/browser_p2p/` | 1-to-5 device heterogeneous WebRTC P2P session scaling harness (`scripts/run_phone5.mjs`), 300-ligand Wasm affinity script, and recorded results |
 | **[DEPLOY CONFIG]** | `deploy/bwcloud-user-data.yaml`, `deploy/nostr-relay.py`, `DEPLOY.md` | Production nginx / cloud-init config, hardened BIP-340 signaling + `/turn` service, strict CSP + COOP/COEP headers, and TLS-443 TURN setup |
-| **[OUTPUT]** | `dist/` (gitignored) | Production static bundle served at `https://vinatogether.192-52-42-129.sslip.io/` (`vinatogether.biologie.uni-freiburg.de` pending campus DNS) |
+| **[OUTPUT]** | `dist/` (gitignored) | Production static bundle served at `https://vinatogether.192-52-42-129.sslip.io/` (`vinatogether.cibss.uni-freiburg.de` pending campus DNS) |

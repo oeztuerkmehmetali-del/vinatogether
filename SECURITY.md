@@ -22,7 +22,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 | **Does VinaTogether share a browser origin with other apps?** | **No.** Hosted on a dedicated origin (`vinatogether.*`) with `Origin-Agent-Cluster: ?1`. |
 | **What happens before a user clicks *Join* on an invite link?** | **Zero** WebSocket, WebRTC, STUN, or `IndexedDB` activity occurs prior to consent. |
 | **Are cookies, accounts, or analytics used?** | **No.** Ephemeral in-memory session keys only; zero cookies or persistent user IDs. |
-| **How are peer-submitted poses and scores verified?** | **Geometry and energy only.** Every received 3D pose is locally verified for chemical geometry and physically re-scored in `< 0.3 ms` before acceptance, preventing falsified scores or distorted structures from entering rankings. Because lightweight verification checks physical consistency rather than remote search effort, an adversarial link holder could still return valid, poorly docked poses to consume ligand slots; private invite links are therefore intended for invited collaborators (labs, teams, or courses). |
+| **How are peer-submitted poses and scores verified?** | **Geometry and energy only.** Every received 3D pose is locally verified for chemical geometry and physically re-scored (`< 0.1 ms/pose`; `~0.7–1.1 ms` per 9-mode ligand with signature verification) before acceptance, preventing falsified scores or distorted structures from entering rankings. Because lightweight verification checks physical consistency rather than remote search effort, an adversarial link holder could still return valid, poorly docked poses to consume ligand slots; private invite links are therefore intended for invited collaborators (labs, teams, or courses). |
 | **Does the signaling or TURN relay log IP addresses or payloads?** | **No.** Both our BIP-340 signaling relay (`web/deploy/nostr-relay.py`), nginx (`access_log off; error_log /dev/null crit;`), and TLS-443 `coturn` (`no-stdout-log`, `log-file=/dev/null`) run zero-log in RAM, auditable in `web/deploy/bwcloud-user-data.yaml`. |
 
 ---
@@ -32,7 +32,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 ### 2.1 Dedicated Browser Origin & Static Hosting
 - VinaTogether runs on its own dedicated HTTPS virtual host
   (`https://vinatogether.192-52-42-129.sslip.io/`, or a campus-assigned FQDN
-  such as `vinatogether.biologie.uni-freiburg.de`).
+  such as `vinatogether.cibss.uni-freiburg.de`).
 - Legacy URLs on shared lab servers return an immediate HTTP `301` redirect so no co-hosted
   application shares VinaTogether's browser origin (`RFC 6454`) or `IndexedDB` storage.
 - Nginx serves static assets (`GET`/`HEAD` only) and proxies two loopback endpoints: WebSocket
@@ -65,7 +65,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
   **ECDSA P-256** keypair per room (`web/src/share/sign.ts`), binding its `author` fingerprint
   1-to-1 to its authenticated WebRTC transport channel and blocking peer-ID grinding,
   self-impersonation, and third-party ID squatting.
-- **Local Physics Re-Scoring (`< 0.3 ms` per ligand):** Before recording any peer pose,
+- **Local Physics Re-Scoring (`< 0.1 ms/pose`; `~0.7 ms` per 9-mode ligand):** Before recording any peer pose,
   `web/src/share/verify.ts` verifies atom counts and X-Score types, rigid torsion-segment
   distances (`±0.15 Å`), 1–2 covalent bond lengths (`±0.25 Å`), 1–3 angle distances
   (`±0.375 Å`), signed tetrahedral chirality, inter-mode heavy-atom RMSD (`≥ 0.5 Å`),
@@ -78,7 +78,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
   and pose frames `> 2 MB` *before* buffer allocation or JSON parsing, with single-pass depth
   (`≤ 32`), typed-array element caps (`≤ 2,000,000`), bounded large-input windows during initial
   join (`≤ 4` transfers per 15 s), and per-peer `want`/`have` rate limiters (`1`/`4` per 10 s).
-- **Bounded WebAssembly Sandboxes:** All five Wasm modules are compiled with
+- **Bounded WebAssembly Sandboxes:** All six Wasm modules are compiled with
   `-sSTACK_OVERFLOW_CHECK=1`, `1–4 MB` stacks, explicit memory ceilings (`1 GB` preparation,
   `4 GB` docking, `1 GiB` grid-map cap), and a `60 s` Web Worker watchdog (`Worker.terminate()`).
 - **Safe File Exports:** Self-contained PyMOL `.p1m` sessions run inside PyMOL's restricted
@@ -117,7 +117,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 > **Campus Production DNS Note:** The public demonstration host uses
 > `vinatogether.192-52-42-129.sslip.io`. For permanent campus production, University IT should
 > assign a university-managed DNS `A` + `AAAA` record (e.g.,
-> `vinatogether.biologie.uni-freiburg.de` -> `192.52.42.129` /
+> `vinatogether.cibss.uni-freiburg.de` -> `192.52.42.129` /
 > `2001:7c0:2300:1048:f816:3eff:fe1c:5950`) to remove reliance on external `sslip.io` DNS.
 
 ---
@@ -155,7 +155,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 ```bash
 cd web
 npm ci
-npx vitest run   # Runs 260 unit, cryptographic, parser & Wasm security tests
+npx vitest run   # Runs 262 unit, cryptographic, parser & Wasm security tests
 VITE_NOSTR_RELAYS="wss://vinatogether.uni-example.edu/relay" \
 VITE_STUN_URLS="stun:stun.uni-example.edu:3478" \
 VITE_CSP_CONNECT_SRC="wss://vinatogether.uni-example.edu" \
