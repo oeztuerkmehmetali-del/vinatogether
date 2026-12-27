@@ -38,7 +38,7 @@ Complete, self-contained traceability map linking every figure, table, and Exten
 
 ### 1. Offline Full-Paper Verification (Under 1 Minute, Zero External Downloads)
 
-Recomputes exact tie-averaged Table 2 / Extended Figure E2 / paired CIs from archived raw runs, regenerates Figures 1–4 and Extended Figures E1–E2, compiles the 12-page manuscript PDF (original Tables E2–E3 revertible via `\useSIFiguresfalse`), and runs all 262 browser unit, physics, export, and security tests:
+Recomputes exact tie-averaged Table 2 / Extended Figure E2 / paired CIs from archived raw runs, regenerates Figures 1–4 and Extended Figures E1–E2, compiles the 12-page manuscript PDF (original Tables E2–E3 revertible via `\useSIFiguresfalse`), and runs all 263 browser unit, physics, export, and security tests:
 
 ```bash
 # A. Recompute exact tie-averaged Table 2, Extended Figure E2, paired CIs, and SCREENING_POST_ANALYSIS.md (< 3 s):
@@ -55,7 +55,7 @@ python3 paper/fig_ext_stats.py
 # C. Compile the 12-page manuscript PDF (3 passes) and remove LaTeX intermediates:
 (cd paper && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && cp -f main.pdf VinaTogether_paper.pdf && rm -f main.aux main.log main.out main.pdf)
 
-# D. Run all 262 browser unit, physics, export, and zero-trust security tests:
+# D. Run all 263 browser unit, physics, export, and zero-trust security tests:
 (cd web && npm ci && npx vitest run)
 ```
 
