@@ -1,0 +1,184 @@
+"""Generate Extended Figure E1 (fig_ext_browser.pdf / .png) for the VinaTogether paper.
+Visual replacement for Extended Table E2 (57 non-redundant CASF-2016 families, exh 8, seed 20260101)
+preserving every exact metric (Top-1, Top-3, Median RMSD, Pearson R, MAE vs native C++ f64).
+Unified Liberation Sans (TrueType embedded) + Wong colorblind-safe palette matching Figs. 2 & 3.
+"""
+from pathlib import Path
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.transforms import offset_copy
+
+def panel_title(ax, letter, title, size=8.8, y=1.045):
+    ax.text(0.0, y, letter, transform=ax.transAxes, fontsize=size, fontweight="bold",
+            color=INK, ha="left", va="bottom")
+    t_off = offset_copy(ax.transAxes, fig=ax.figure, x=11.0, y=0.0, units="points")
+    ax.text(0.0, y, title, transform=t_off, fontsize=size, fontweight="normal",
+            color=INK, ha="left", va="bottom")
+
+plt.rcParams.update({
+    "font.family": "sans-serif",
+    "font.sans-serif": ["Liberation Sans", "Arial", "Helvetica"],
+    "pdf.fonttype": 42,
+    "ps.fonttype": 42,
+    "font.size": 8.0,
+    "axes.labelsize": 8.0,
+    "xtick.labelsize": 7.2,
+    "ytick.labelsize": 7.3,
+    "legend.fontsize": 6.9,
+    "axes.linewidth": 0.65,
+    "xtick.major.width": 0.6,
+    "ytick.major.width": 0.6,
+    "xtick.major.size": 2.8,
+    "ytick.major.size": 2.8,
+    "axes.edgecolor": "#1F242B",
+    "text.color": "#1F242B",
+    "axes.labelcolor": "#1F242B",
+    "xtick.color": "#1F242B",
+    "ytick.color": "#1F242B",
+})
+
+INK = "#1F242B"
+BLUE = "#0072B2"
+SKY = "#56B4E9"
+GREEN = "#009E73"
+ORANGE = "#D55E00"
+PURPLE = "#6A51A3"
+MUTED = "#64748B"
+GRID = "#E6EBF0"
+BAND = "#F4F6F9"
+
+# Exact verified values matching Extended Table E2 (all 57/57 completed)
+ROWS = [
+    # (label, top1, top3, rmsd, R, MAE, group)
+    ("Native C++ Standard (f64)",       63.2, 73.7, 1.05, None,  None, "wasm"),
+    ("Browser Wasm Standard (f32)",     64.9, 73.7, 1.05, 0.971, 0.27, "wasm"),
+    ("Browser Wasm Wide-Quick (f32)",   63.2, 75.4, 1.15, 0.952, 0.30, "wasm"),
+    ("Browser Wasm Quick (f32)",        59.6, 68.4, 1.16, 0.936, 0.40, "wasm"),
+    ("WebGPU Standard + fallback*",     70.2, 75.4, 1.02, 0.973, 0.24, "gpu"),
+    ("WebGPU Quick + fallback*",        64.9, 73.7, 1.22, 0.888, 0.56, "gpu"),
+    ("Browser prep: 3D .mol2",          68.4, 71.9, 0.84, 0.920, 0.51, "prep"),
+    ("Browser prep: 1D SMILES (1 conf)",50.9, 59.6, 1.91, 0.861, 0.72, "prep"),
+    ("Browser prep: 1D SMILES (multi)", 57.9, 66.7, 1.74, 0.918, 0.55, "prep"),
+]
+
+# Reverse so first row sits at top
+rows = ROWS[::-1]
+n = len(rows)
+y = np.arange(n, dtype=float)
+# Add tiny visual gaps between groups (prep: 0,1,2; gpu: 3,4; wasm: 5,6,7,8)
+y = np.array([0.0, 1.0, 2.0,  3.35, 4.35,  5.70, 6.70, 7.70, 8.70])
+
+fig = plt.figure(figsize=(6.9, 3.60))
+axA = fig.add_axes([0.275, 0.215, 0.255, 0.665])
+axB = fig.add_axes([0.555, 0.215, 0.145, 0.665])
+axC = fig.add_axes([0.725, 0.215, 0.125, 0.665])
+axD = fig.add_axes([0.868, 0.215, 0.118, 0.665])
+
+# Subtle horizontal dividers between groups
+for ax in (axA, axB, axC, axD):
+    ax.axhspan(-0.5, 2.5, color=BAND, alpha=0.55, zorder=0, lw=0)
+    ax.axhspan(5.2, 9.2, color=BAND, alpha=0.55, zorder=0, lw=0)
+    ax.grid(axis="x", color=GRID, linewidth=0.55, zorder=0)
+    ax.set_ylim(-0.55, 9.25)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+
+# Group color helper
+GROUP_COL = {"wasm": BLUE, "gpu": GREEN, "prep": ORANGE}
+
+# ---- Panel A: Top-1 and Top-3 pose recovery (%) ----
+axA.axvline(63.2, color=MUTED, linestyle="--", linewidth=0.85, zorder=1)
+for yi, (lbl, t1, t3, rmsd, r, mae, grp) in zip(y, rows):
+    col = INK if grp == "wasm" and "Native" in lbl else GROUP_COL[grp]
+    axA.plot([t1, t3], [yi, yi], color=col, linewidth=1.55, alpha=0.75, zorder=2)
+    axA.scatter([t1], [yi], s=32, color=col, edgecolor="white", linewidth=0.45, zorder=4,
+                label="Top-1" if yi == y[-1] else None)
+    axA.scatter([t3], [yi], s=26, facecolor="white", edgecolor=col, linewidth=1.15, marker="s", zorder=3,
+                label="Top-3" if yi == y[-1] else None)
+    axA.text(t1 - 0.9, yi, f"{t1:.1f}", ha="right", va="center", fontsize=6.4, color=INK)
+    axA.text(t3 + 0.9, yi, f"{t3:.1f}", ha="left", va="center", fontsize=6.4, color=MUTED)
+
+axA.set_yticks(y)
+axA.set_yticklabels([r[0] for r in rows], fontsize=7.0)
+# Bold native reference label
+axA.get_yticklabels()[-1].set_fontweight("bold")
+axA.set_xlim(42, 83)
+axA.set_xticks([45, 55, 65, 75])
+axA.set_xlabel("Pose recovery ≤ 2 Å (%)")
+panel_title(axA, "A", "Top-1 & Top-3 recovery (57/57)")
+
+# Legend for Panel A (compact, centered above)
+from matplotlib.lines import Line2D
+leg_handles = [
+    Line2D([0], [0], marker="o", color="none", markerfacecolor=INK, markeredgecolor="white",
+           markersize=5.6, label="Top-1 (%)"),
+    Line2D([0], [0], marker="s", color="none", markerfacecolor="white", markeredgecolor=INK,
+           markeredgewidth=1.1, markersize=4.9, label="Top-3 (%)"),
+    Line2D([0], [0], color=MUTED, linestyle="--", linewidth=0.9, label="Native ref."),
+]
+axA.legend(handles=leg_handles, loc="lower left", bbox_to_anchor=(-0.02, -0.305),
+           ncol=3, frameon=False, handletextpad=0.3, columnspacing=0.75, fontsize=6.6)
+
+# ---- Panel B: Median RMSD (Å) ----
+axB.axvline(1.05, color=MUTED, linestyle="--", linewidth=0.85, zorder=1)
+for yi, (lbl, t1, t3, rmsd, r, mae, grp) in zip(y, rows):
+    col = INK if "Native" in lbl else GROUP_COL[grp]
+    axB.plot([0, rmsd], [yi, yi], color=col, linewidth=1.2, alpha=0.45, zorder=2)
+    axB.scatter([rmsd], [yi], s=30, color=col, edgecolor="white", linewidth=0.45, zorder=4)
+    axB.text(rmsd + 0.055, yi, f"{rmsd:.2f}", ha="left", va="center", fontsize=6.4, color=INK)
+
+axB.set_yticks(y)
+axB.set_yticklabels([])
+axB.set_xlim(0.45, 2.35)
+axB.set_xticks([0.5, 1.0, 1.5, 2.0])
+axB.set_xlabel("Median RMSD (Å)")
+panel_title(axB, "B", "Median RMSD")
+
+# ---- Panel C: Pearson R vs native C++ ----
+for yi, (lbl, t1, t3, rmsd, r, mae, grp) in zip(y, rows):
+    if r is None:
+        axC.text(0.84, yi, "ref.", ha="left", va="center", fontsize=6.4, color=MUTED, style="italic")
+        continue
+    col = GROUP_COL[grp]
+    axC.barh(yi, r, height=0.56, color=col, alpha=0.86, zorder=3)
+    axC.text(r + 0.008, yi, f"{r:.3f}", ha="left", va="center", fontsize=6.2, color=INK)
+
+axC.set_yticks(y)
+axC.set_yticklabels([])
+axC.set_xlim(0.80, 1.045)
+axC.set_xticks([0.80, 0.90, 1.00])
+axC.set_xlabel("Pearson R")
+panel_title(axC, "C", "Affinity R")
+
+# ---- Panel D: MAE vs native C++ (kcal/mol) ----
+for yi, (lbl, t1, t3, rmsd, r, mae, grp) in zip(y, rows):
+    if mae is None:
+        axD.text(0.06, yi, "ref.", ha="left", va="center", fontsize=6.4, color=MUTED, style="italic")
+        continue
+    col = GROUP_COL[grp]
+    axD.barh(yi, mae, height=0.56, color=col, alpha=0.86, zorder=3)
+    axD.text(mae + 0.018, yi, f"{mae:.2f}", ha="left", va="center", fontsize=6.2, color=INK)
+
+axD.set_yticks(y)
+axD.set_yticklabels([])
+axD.set_xlim(0.0, 0.92)
+axD.set_xticks([0.0, 0.25, 0.50, 0.75])
+axD.set_xlabel("MAE (kcal/mol)")
+panel_title(axD, "D", "Affinity MAE")
+
+# Color legend for groups centered across B-D
+grp_handles = [
+    Line2D([0], [0], color=BLUE, lw=4.5, label="Wasm (f32)"),
+    Line2D([0], [0], color=GREEN, lw=4.5, label="WebGPU + fallback"),
+    Line2D([0], [0], color=ORANGE, lw=4.5, label="Browser prep"),
+]
+fig.legend(handles=grp_handles, loc="lower right", bbox_to_anchor=(0.985, 0.018),
+           ncol=3, frameon=False, handlelength=1.1, columnspacing=1.0, fontsize=6.7)
+
+out_dir = Path(__file__).resolve().parent
+fig.savefig(out_dir / "fig_ext_browser.pdf")
+fig.savefig(out_dir / "fig_ext_browser.png", dpi=300)
+print("Saved fig_ext_browser.pdf and fig_ext_browser.png")
