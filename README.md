@@ -1,6 +1,6 @@
 # VinaTogether
 
-**Fast molecular docking in the browser by sharing the compute of many devices**
+**Zero-install collaborative molecular docking — pool laptops, desktops, and smartphones directly in the browser over one encrypted link.**
 
 Mehmet Ali Öztürk ([ORCID 0000-0002-0840-1402](https://orcid.org/0000-0002-0840-1402)) and Simon J. Elsässer ([ORCID 0000-0001-8724-4849](https://orcid.org/0000-0001-8724-4849))
 Institute for Biology & Center for Integrative Biological Signalling Studies (CIBSS), University of Freiburg
@@ -19,13 +19,13 @@ Institute for Biology & Center for Integrative Biological Signalling Studies (CI
 
 Structure-based virtual screening helps researchers prioritise candidate ligands before wet-lab synthesis, yet widely used docking engines remain slow on a single computer and require command-line installation, external structure-preparation tools, or institutional clusters. Existing browser tools run slowly on a single CPU thread in one tab, leaving the collective GPU and CPU capacity of a laboratory's everyday laptops, desktops, and smartphones unused.
 
-**VinaTogether** solves both bottlenecks in one open platform:
+**VinaTogether** removes both walls in one open browser platform:
 
-- **Accelerated unified engine:** Refactored C++/Wasm core uniting QuickVina 2 pocket search, QuickVina-W blind search, row-parallel multicore grids, and flexibility-scaled early stopping, plus WebGPU pocket shaders.
+- **Pool everyday devices with zero install:** Share one encrypted link so colleagues or students contribute their laptops, desktops, and smartphones directly in the browser — no installation, no accounts, and no compute server.
 
-- **Zero-install browser pooling:** Prepares receptors (PROPKA 3-inspired pKa + `reduce.wasm`) and ligands (`obabel.wasm` + lazy RDKit ETKDGv3/MMFF94s multi-pucker) at user-selectable pH (default `7.4`), detects pockets (`fpocket.wasm`), and pools laptops, desktops, and phones over one encrypted WebRTC URL with no compute server.
+- **Faster docking on standard hardware:** An accelerated core handles both targeted pocket and whole-protein searches, with an optional early-stopping preset for rapid library triage.
 
-- **Reproducible sharing & peer review:** Verifies shared-room inputs with **SHA-256**, physically rescores returned poses locally (`< 0.3 ms`), autosaves progress, and exports portable `.json` sessions (plus `.csv` and PyMOL `.p1m`) for resuming, sharing, and peer review.
+- **Complete, shareable, reviewable screens:** Detect binding sites, prepare proteins and ligands, inspect 3D hits, resume interrupted runs, and share portable session files for reproducibility or peer review — all inside one tab.
 
 <p align="center"><img src="paper/fig_design.png" width="96%" alt="Figure 1. VinaTogether architecture"></p>
 
