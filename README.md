@@ -124,6 +124,8 @@ vinatogether/
 
 ## Build & Run the Tools
 
+> **Two builds, same algorithm:** `engine/` builds the full native C++ desktop CLI (`AVX2`, `Boost.Thread`, filesystem I/O); `web/wasm/vendor/lib/` is its intentionally trimmed Emscripten/WebAssembly snapshot (`f32` grids, `f64` bookkeeping, exact rescoring; see [`web/wasm/README.md`](web/wasm/README.md)). Both implement identical Vina scoring, Quick early stopping, and Wide octree search.
+
 ### 1. Native C++ Docking Engine (`engine/`)
 
 Requires CMake ≥ 3.16, GCC 12+ / Clang 15+, and Boost (`program_options`, `system`, `filesystem`, `thread`).
