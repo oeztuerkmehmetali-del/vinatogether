@@ -3,7 +3,7 @@
 # benchmarks/casf2016/scripts/. Core figure and statistics reproduction
 # needs only requirements.txt.
 -r requirements.txt
-rdkit
-meeko
-propka
-playwright
+rdkit==2026.3.3
+meeko==0.8.0
+propka==3.5.1
+playwright==1.60.0

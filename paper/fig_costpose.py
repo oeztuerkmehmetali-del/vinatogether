@@ -131,19 +131,34 @@ for sp in ("top", "right"):
     axA.spines[sp].set_visible(False)
 
 # ==========================================
-# Panel B: Pocket accuracy by ligand flexibility (with 95% Wilson CIs)
+# Panel B: Pocket accuracy by ligand flexibility (loaded dynamically from prep_timings.tsv + rmsds.tsv; 95% Wilson CIs)
 # ==========================================
 x = np.arange(3)
-n_bins = [115, 125, 45]
 width = 0.132
-series = [
-    (-2.5, [100 * 80 / 115, 100 * 83 / 125, 100 * 16 / 45], "QV 2.1", GREY_DARK),
-    (-1.5, [100 * 81 / 115, 100 * 79 / 125, 100 * 14 / 45], "QV-W", GREY_MID),
-    (-0.5, [100 * 79 / 115, 100 * 80 / 125, 100 * 15 / 45], "VT Standard", BLUE),
-    (+0.5, [100 * 81 / 115, 100 * 79 / 125, 100 * 14 / 45], "VT Wide", PURPLE),
-    (+1.5, [100 * 78 / 115, 100 * 70 / 125, 100 * 10 / 45], "VT Quick", GREEN),
-    (+2.5, [100 * 79 / 115, 100 * 74 / 125, 100 * 15 / 45], "VT Wide-Quick", ORANGE),
+pt_df = pd.read_csv(BENCH_DIR / "inputs" / "prep_timings.tsv", sep="\t")
+rot_map = dict(zip(pt_df["pdb"], pt_df["lig_rot"].astype(int)))
+def _bin_idx(r):
+    return 0 if r <= 4 else (1 if r <= 9 else 2)
+
+panel_b_specs = [
+    (-2.5, "qv21", "QV 2.1", GREY_DARK),
+    (-1.5, "qvw", "QV-W", GREY_MID),
+    (-0.5, "vt_std", "VT Standard", BLUE),
+    (+0.5, "vt_w", "VT Wide", PURPLE),
+    (+1.5, "vt_std_quick", "VT Quick", GREEN),
+    (+2.5, "vt_w_quick", "VT Wide-Quick", ORANGE),
 ]
+n_bins = None
+series = []
+for mult, ek, lbl, col in panel_b_specs:
+    rdf = pd.read_csv(BENCH_DIR / "runs" / "cognate_pocket_e8_t1" / ek / "rmsds.tsv", sep="\t")
+    rdf["bin"] = rdf["lig_pdb"].map(rot_map).map(_bin_idx)
+    counts = [int((rdf["bin"] == b).sum()) for b in range(3)]
+    hits = [int(((rdf["bin"] == b) & (rdf["rmsd_top1"] <= 2.0)).sum()) for b in range(3)]
+    if n_bins is None:
+        n_bins = counts
+    assert counts == [115, 125, 45], f"{ek}: unexpected strata counts {counts}"
+    series.append((mult, [100.0 * h / c for h, c in zip(hits, counts)], lbl, col))
 
 axB.grid(axis="y", color="#EBEEF2", linewidth=0.55, zorder=0)
 for mult, vals, lbl, col in series:

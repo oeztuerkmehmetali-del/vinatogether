@@ -5,6 +5,7 @@ Unified Liberation Sans (TrueType embedded) + Wong colorblind-safe palette match
 """
 from pathlib import Path
 import numpy as np
+import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -49,18 +50,60 @@ MUTED = "#64748B"
 GRID = "#E6EBF0"
 BAND = "#F4F6F9"
 
-# Exact verified values matching Extended Table E2 (all 57/57 completed)
+# Dynamically load all 9 rows from archived 57-family browser benchmark TSVs
+RES_DIR = Path(__file__).resolve().parent.parent / "benchmarks" / "casf2016" / "results"
+df_wasm = pd.read_csv(RES_DIR / "browser_wasm_rep57_pocket_e8.tsv", sep="\t")
+df_gpu = pd.read_csv(RES_DIR / "browser_webgpu_rep57_pocket_e8.tsv", sep="\t")
+df_prep = pd.read_csv(RES_DIR / "browser_prep_e2e_rep57_pocket_e8.tsv", sep="\t")
+
+def _summarize(r1, r3, aff, ref_aff=None):
+    t1 = 100.0 * float(np.mean(r1 <= 2.0))
+    t3 = 100.0 * float(np.mean(r3 <= 2.0))
+    med = float(np.median(r1))
+    if ref_aff is None:
+        return t1, t3, med, None, None
+    R = float(np.corrcoef(aff, ref_aff)[0, 1])
+    mae = float(np.mean(np.abs(aff - ref_aff)))
+    return t1, t3, med, R, mae
+
+def _wasm_row(mode):
+    sub = df_wasm[df_wasm["mode"] == mode]
+    assert len(sub) == 57
+    return _summarize(sub["wasm_rmsd1"].to_numpy(), sub["wasm_rmsd3"].to_numpy(),
+                      sub["wasm_aff"].to_numpy(), sub["native_aff"].to_numpy())
+
+def _gpu_fallback_row(gpu_mode, wasm_mode):
+    g = df_gpu[df_gpu["mode"] == gpu_mode].set_index("pdb")
+    w = df_wasm[df_wasm["mode"] == wasm_mode].set_index("pdb")
+    assert len(g) == 57
+    r1, r3, aff, naff = [], [], [], []
+    for pdb, row in g.iterrows():
+        if int(row["ok"]) == 1:
+            r1.append(float(row["gpu_rmsd1"])); r3.append(float(row["gpu_rmsd3"]))
+            aff.append(float(row["gpu_aff"])); naff.append(float(row["native_aff"]))
+        else:
+            wr = w.loc[pdb]
+            r1.append(float(wr["wasm_rmsd1"])); r3.append(float(wr["wasm_rmsd3"]))
+            aff.append(float(wr["wasm_aff"])); naff.append(float(wr["native_aff"]))
+    return _summarize(np.array(r1), np.array(r3), np.array(aff), np.array(naff))
+
+def _prep_row(pipe):
+    sub = df_prep[df_prep["pipeline"] == pipe]
+    assert len(sub) == 57
+    return _summarize(sub["rmsd1"].to_numpy(), sub["rmsd3"].to_numpy(),
+                      sub["aff"].to_numpy(), sub["native_aff"].to_numpy())
+
+nat_sub = df_wasm[df_wasm["mode"] == "wasm_std"]
 ROWS = [
-    # (label, top1, top3, rmsd, R, MAE, group)
-    ("Native C++ Standard (f64)",       63.2, 73.7, 1.05, None,  None, "wasm"),
-    ("Browser Wasm Standard (f32)",     64.9, 73.7, 1.05, 0.971, 0.27, "wasm"),
-    ("Browser Wasm Wide-Quick (f32)",   63.2, 75.4, 1.15, 0.952, 0.30, "wasm"),
-    ("Browser Wasm Quick (f32)",        59.6, 68.4, 1.16, 0.936, 0.40, "wasm"),
-    ("WebGPU Standard + fallback*",     70.2, 75.4, 1.02, 0.973, 0.24, "gpu"),
-    ("WebGPU Quick + fallback*",        64.9, 73.7, 1.22, 0.888, 0.56, "gpu"),
-    ("Browser prep: 3D .mol2",          68.4, 71.9, 0.93, 0.921, 0.51, "prep"),
-    ("Browser prep: 1D SMILES (1 conf)",50.9, 59.6, 1.91, 0.861, 0.72, "prep"),
-    ("Browser prep: 1D SMILES (multi)", 57.9, 66.7, 1.74, 0.918, 0.55, "prep"),
+    ("Native C++ Standard (f64)",        *_summarize(nat_sub["native_rmsd1"].to_numpy(), nat_sub["native_rmsd3"].to_numpy(), nat_sub["native_aff"].to_numpy()), "wasm"),
+    ("Browser Wasm Standard (f32)",      *_wasm_row("wasm_std"), "wasm"),
+    ("Browser Wasm Wide-Quick (f32)",    *_wasm_row("wasm_w_quick"), "wasm"),
+    ("Browser Wasm Quick (f32)",         *_wasm_row("wasm_quick"), "wasm"),
+    ("WebGPU Standard + fallback*",      *_gpu_fallback_row("webgpu_std", "wasm_std"), "gpu"),
+    ("WebGPU Quick + fallback*",         *_gpu_fallback_row("webgpu_quick", "wasm_quick"), "gpu"),
+    ("Browser prep: 3D .mol2",           *_prep_row("browser_prep_3d"), "prep"),
+    ("Browser prep: 1D SMILES (1 conf)", *_prep_row("browser_prep_smiles_1p"), "prep"),
+    ("Browser prep: 1D SMILES (multi)",  *_prep_row("browser_prep_smiles"), "prep"),
 ]
 
 # Reverse so first row sits at top

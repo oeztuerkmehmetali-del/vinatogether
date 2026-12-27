@@ -137,15 +137,29 @@ for sp in ("top", "right"):
 # ==========================================
 # Panel B: Forward screening (anchored at 50% random ROC-AUC baseline; exact tie-averaged 57-target metrics & 95% CIs)
 # ==========================================
+pt_df = pd.read_csv(RUNS_DIR.parent / "inputs" / "prep_timings.tsv", sep="\t")
+heavy_map = dict(zip(pt_df["pdb"], pt_df["n_heavy"].astype(int)))
+
+def _tie_avg_auc(s, a):
+    s = np.round(np.asarray(s, dtype=float), 10)
+    a = np.asarray(a, dtype=int)
+    na = int(a.sum()); nd = len(s) - na
+    ranks = stats.rankdata(s, method="average")
+    return 100.0 * (na * nd + na * (na + 1) / 2.0 - ranks[a == 1].sum()) / (na * nd)
+
 def tie_avg_per_target(scores_tsv: Path):
     df = pd.read_csv(scores_tsv, sep="\t")
+    df["n_heavy"] = df["lig_pdb"].map(heavy_map)
     out = {}
     for rec, g in df.groupby("rec_pdb"):
-        s = g["score"].to_numpy(float)
+        s = np.round(g["score"].to_numpy(float), 10)
         a = g["is_native"].to_numpy(int)
         n = len(s); na = int(a.sum()); nd = n - na
-        ranks = stats.rankdata(s, method="average")
-        auc = 100.0 * (na * nd + na * (na + 1) / 2.0 - ranks[a == 1].sum()) / (na * nd)
+        auc = _tie_avg_auc(s, a)
+        h = g["n_heavy"].to_numpy(float)
+        slope, icpt = np.polyfit(h[a == 0], -s[a == 0], 1)
+        resid_asc = -((-s) - (slope * h + icpt))
+        auc_sc_val = _tie_avg_auc(resid_asc, a)
         order = np.argsort(s); ss = s[order]; as_ = a[order]
         th = ss[2]; sb = ss < th; td = ss == th
         ef1 = ((as_[sb].sum() + (3 - sb.sum()) * (as_[td].sum() / td.sum())) / 3.0) / (na / n)
@@ -159,29 +173,26 @@ def tie_avg_per_target(scores_tsv: Path):
         rie = w_exp[as_ == 1].sum() / na / ((1 - np.exp(-alpha)) / (np.exp(alpha / n) - 1) / n)
         bed = (rie * ra * np.sinh(alpha / 2) / (np.cosh(alpha / 2) - np.cosh(alpha / 2 - alpha * ra))
                + 1 / (1 - np.exp(alpha * (1 - ra)))) * 100.0
-        out[rec] = (auc, bed, ef1)
+        out[rec] = (auc, bed, ef1, auc_sc_val)
     return out
 
 ta_by_eng = {e: tie_avg_per_target(RUNS_DIR / "screening_pocket_e8_t1" / e / "scores.tsv") for e in engines_order}
 targets_sorted = sorted(ta_by_eng["qv21"].keys())
 
 aucs = [float(np.mean([ta_by_eng[e][t][0] for t in targets_sorted])) for e in engines_order]
-auc_sc = [screening_map[e]["enrichment"]["AUC_sizecorr"] for e in engines_order]
+auc_sc = [float(np.mean([ta_by_eng[e][t][3] for t in targets_sorted])) for e in engines_order]
 ef1s = [float(np.mean([ta_by_eng[e][t][2] for t in targets_sorted])) for e in engines_order]
 bedrocs = [float(np.mean([ta_by_eng[e][t][1] for t in targets_sorted])) for e in engines_order]
 auc_err_lo, auc_err_hi = [], []
 sc_err_lo, sc_err_hi = [], []
 
 for idx_e, e in enumerate(engines_order):
-    sdir = Path(screening_map[e]["run_dir"])
-    if not sdir.exists():
-        sdir = RUNS_DIR / Path(screening_map[e]["name"])
-    edf = pd.read_csv(sdir / "enrichment_per_target.tsv", sep="\t")
     rng_t = np.random.default_rng(20260101)
     t_idx = rng_t.integers(0, len(targets_sorted), size=(5000, len(targets_sorted)))
     a_arr = np.array([ta_by_eng[e][t][0] for t in targets_sorted])
+    s_arr = np.array([ta_by_eng[e][t][3] for t in targets_sorted])
     a_lo, a_hi = np.percentile(a_arr[t_idx].mean(axis=1), [2.5, 97.5])
-    s_lo, s_hi = np.percentile(edf["AUC_sizecorr"].to_numpy()[t_idx].mean(axis=1), [2.5, 97.5])
+    s_lo, s_hi = np.percentile(s_arr[t_idx].mean(axis=1), [2.5, 97.5])
     auc_err_lo.append(aucs[idx_e] - a_lo)
     auc_err_hi.append(a_hi - aucs[idx_e])
     sc_err_lo.append(auc_sc[idx_e] - s_lo)

@@ -16,7 +16,7 @@ import { share, type Share } from '../share/share';
 import { createRoomSigner, type RoomSigner } from '../share/sign';
 import { createResultVerifier, type ResultVerifier } from '../share/verify';
 import type { OpenRoom, Room } from '../share/room';
-import { withEngineFallback } from './engine';
+import { isLigandCapError, withEngineFallback } from './engine';
 import { cpuWidth, runLanes, type Lane } from './lanes';
 import type { Viewer } from './viewer';
 import { cleanReceptor } from '../prep/clean';
@@ -502,7 +502,7 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
     const when = (iso: string) => new Date(iso).toLocaleString([], { hour12: false }), t0s = rows.flatMap((r) => r.t0 ?? []).sort(), t1s = rows.flatMap((r) => r.t1 ?? []).sort();
     const t0 = lastRun?.startedAt ?? t0s[0], allDone = rows.every((r) => !r.mol || r.t1 || r.poses.length); // a run with ligands still queued is not finished
     const compute = rows.reduce((s, r) => s + (r.secs ?? 0), 0), lag = rows.reduce((s, r) => s + (r.lag ?? 0), 0); // search time summed over every result, whichever computer or device made it; preparing and waiting is summed apart
-    const devs = new Set(rows.filter((r) => r.poses.length).map((r) => parts(r.status)).filter((p) => p[0]).map((p) => `${p[0]} ${p[1]}`)); // each computer's GPU and CPU count once
+    const devs = new Set(rows.filter((r) => r.poses.length).map((r) => parts(r.status)).filter((p) => p[0]).map((p) => p[0])); // each computer/phone counts once across GPU + CPU lanes
     $('runtime').textContent = !t0s.length ? '' : `Started: ${when(t0)}, ` + (busy ? 'running…' : !t1s.length || !allDone ? 'not finished' : `finished: ${when(t1s[t1s.length - 1])}\nDuration: ${span(Date.parse(t0), Date.parse(t1s[t1s.length - 1]))}`) + (compute ? `\nTotal compute in ${devs.size} device${devs.size === 1 ? '' : 's'}: ${span(0, compute * 1000)} (sum of docking times)` : '') + (lag >= 1 ? `\nPreparing and waiting: ${span(0, lag * 1000)} (grids, engine start, queue; not docking)` : ''); // one fact per line (#runtime is white-space: pre-line)
     const tb = $('results').querySelector('tbody')!;
     const refocus = tb.contains(document.activeElement); // the rebuild destroys the focused control: keyboard users keep their place
@@ -808,10 +808,13 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
       const out = await withEngineFallback(startB, (b) =>
         client.run(rec, cand, { box: s.box, exhaustiveness: s.exhaustiveness, seed: s.seed, numModes: s.numModes, quickShare: s.quickShare, ...(s.wideMode && { wideMode: true }), ...(s.spacing !== undefined && { spacing: s.spacing }), ...(threads !== null && { cpuThreads: threads }), ...(slot && { cpuSlot: slot }) }, b, progFn), stale);
       if (out.failed.length) {
-        laneEngine[lane] = out.backend;
-        if (lane === 'gpu' && !gpuOn(out.backend)) { gpuB = null; setOn(0); } // the GPU failed while searching: nothing is sent to it any more
-        if (lane === 'gpu' || !gpuB) { applyShare(); s.engine = engine; s.gpuShare = effShare(); } // the session file names the engine that produced the poses
-        showEngine(`${out.failed.map((f) => `${f.backend} failed (${f.error})`).join('; ')} -> fell back`);
+        const ligandOnly = out.failed.every((f) => isLigandCapError(f.error));
+        if (!ligandOnly) {
+          laneEngine[lane] = out.backend;
+          if (lane === 'gpu' && !gpuOn(out.backend)) { gpuB = null; setOn(0); } // the GPU device failed while searching: nothing is sent to it any more
+          if (lane === 'gpu' || !gpuB) { applyShare(); s.engine = engine; s.gpuShare = effShare(); } // the session file names the engine that produced the poses
+        }
+        showEngine(`${out.failed.map((f) => `${f.backend} ${ligandOnly ? 'skipped' : 'failed'} (${f.error})`).join('; ')} -> fell back`);
       }
       return { ...out.value, backend: out.backend };
     };

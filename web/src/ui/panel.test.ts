@@ -1453,4 +1453,34 @@ describe('each result as it arrives', () => {
     cbs.forEach((c) => c.resolve());
     await vi.waitFor(() => expect(stageEl.textContent).toContain('Done: 2 docked'));
   });
+
+  it('keeps WebGPU active for subsequent ligands when one ligand hits a per-ligand GPU cap (R6-2)', async () => {
+    det.backend = 'webgpu';
+    const root = document.createElement('div');
+    document.body.append(root);
+    const ligand: Ligand = { name: 'L', atoms: [{ type: 'C_H', ad: 'C', charge: 0, x: 1, y: 2, z: 3 }], rotatableBonds: [] };
+    const seen: Array<[string, Backend]> = [];
+    const client: DockingClient = {
+      run: async (_rec, lig, _p, backend) => {
+        seen.push([lig.name, backend]);
+        if (lig.name === 'big_peptide' && (backend === 'webgpu' || backend === 'webgl')) {
+          throw new Error('webgpu: ligand has 36 torsions, max 32');
+        }
+        return { ligand, result: { backend, poses: [{ coords: new Float32Array([1, 2, 3]), affinity: -7.5, rmsdLower: 0, rmsdUpper: 0 }], elapsedMs: 10 } };
+      },
+      dispose: () => {},
+    };
+    mountPanel(root, brokenViewer([]), client);
+    upload(root, 'rec', new File([PDB], 'rec.pdb'));
+    upload(root, 'lig', [new File([LIG], 'big_peptide.pdbqt'), new File([LIG], 'small_drug.pdbqt')]);
+    await readyToRun(root);
+    // Turn CPU lane off so both ligands sequentially run through the GPU lane
+    root.querySelector<HTMLButtonElement>('#cpubtn')!.click();
+    root.querySelector<HTMLButtonElement>('#run')!.click();
+    await vi.waitFor(() => expect(root.querySelector('#stage')!.textContent).toContain('Done: 2 docked'));
+    // big_peptide fell back to wasm-st, while small_drug STILL ran on webgpu!
+    expect(seen.some(([n, b]) => n === 'big_peptide' && b === 'wasm-st')).toBe(true);
+    expect(seen.some(([n, b]) => n === 'small_drug' && b === 'webgpu')).toBe(true);
+    expect(root.querySelector('#runtime')!.textContent).toContain('Total compute in 1 device:');
+  });
 });

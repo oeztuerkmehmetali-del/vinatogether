@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Backend, DockResult } from '../core/types';
-import { withEngineFallback } from './engine';
+import { isLigandCapError, withEngineFallback } from './engine';
 
 /** Engine whose backend names are in `broken` throw; every call is recorded. */
 function fakeEngine(broken: Backend[]) {
@@ -40,5 +40,13 @@ describe('withEngineFallback', () => {
     const e = fakeEngine([]);
     expect((await withEngineFallback('wasm-st', e.job)).backend).toBe('wasm-st');
     expect((await withEngineFallback('wasm-mt', e.job)).backend).toBe('wasm-mt');
+  });
+  it('distinguishes per-ligand GPU capability caps from device/hardware failures', () => {
+    expect(isLigandCapError('webgpu: ligand has 36 torsions, max 32')).toBe(true);
+    expect(isLigandCapError('webgpu: ligand has 312 atoms (supported 1..256)')).toBe(true);
+    expect(isLigandCapError('webgpu: ligand has 20000 mobile pairs, max 16384')).toBe(true);
+    expect(isLigandCapError('WebGL: 40 torsions need 50 state floats per chain but this GPU captures 32')).toBe(true);
+    expect(isLigandCapError('Error: WebGPU device lost during dock (VK_ERROR_DEVICE_LOST)')).toBe(false);
+    expect(isLigandCapError('WebGPU adapter unavailable')).toBe(false);
   });
 });

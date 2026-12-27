@@ -75,9 +75,26 @@ try {
   const sRank = new Map(sOrder.map((r, i) => [r.name, i + 1]));
   const qRank = new Map(qOrder.map((r, i) => [r.name, i + 1]));
 
-  const outLines = ['name\tstd_kcal_mol\tquick_kcal_mol\tdiff_kcal_mol\tstd_rank\tquick_rank\tstd_wall_ms\tquick_wall_ms'];
+  // Preserve existing native QuickVina 2.1 reference columns when overwriting the archived TSV
+  const qvMap = new Map();
+  if (fs.existsSync(OUT)) {
+    const prev = fs.readFileSync(OUT, 'utf8').trim().split(/\r?\n/);
+    const hdr = prev[0]?.split('\t') ?? [];
+    const ni = hdr.indexOf('name'), qi = hdr.indexOf('qv21_kcal_mol'), ri = hdr.indexOf('qv21_rank');
+    if (ni >= 0 && qi >= 0 && ri >= 0) {
+      for (const ln of prev.slice(1)) {
+        const cols = ln.split('\t');
+        if (cols[ni] && cols[qi] && cols[ri]) qvMap.set(cols[ni], [cols[qi], cols[ri]]);
+      }
+    }
+  }
+  const hasQv = qvMap.size === sOrder.length && sOrder.every((r) => qvMap.has(r.name));
+  const outLines = [
+    'name\tstd_kcal_mol\tquick_kcal_mol\tdiff_kcal_mol\tstd_rank\tquick_rank\tstd_wall_ms\tquick_wall_ms' +
+    (hasQv ? '\tqv21_kcal_mol\tqv21_rank' : ''),
+  ];
   for (const r of sOrder) {
-    outLines.push([
+    const cols = [
       r.name,
       r.sAff.toFixed(3),
       r.qAff.toFixed(3),
@@ -86,7 +103,9 @@ try {
       qRank.get(r.name),
       r.stdMs,
       r.qckMs,
-    ].join('\t'));
+    ];
+    if (hasQv) cols.push(...qvMap.get(r.name));
+    outLines.push(cols.join('\t'));
   }
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, outLines.join('\n') + '\n');

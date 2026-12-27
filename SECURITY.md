@@ -23,7 +23,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 | **What happens before a user clicks *Join* on an invite link?** | **Zero** WebSocket, WebRTC, STUN, or `IndexedDB` activity occurs prior to consent. |
 | **Are cookies, accounts, or analytics used?** | **No.** Ephemeral in-memory session keys only; zero cookies or persistent user IDs. |
 | **How are peer-submitted poses and scores verified?** | **Geometry and energy only.** Every received 3D pose is locally verified for chemical geometry and physically re-scored (`< 0.1 ms/pose`; `~0.7–1.1 ms` per 9-mode ligand with signature verification) before acceptance, preventing falsified scores or distorted structures from entering rankings. Because lightweight verification checks physical consistency rather than remote search effort, an adversarial link holder could still return valid, poorly docked poses to consume ligand slots; private invite links are therefore intended for invited collaborators (labs, teams, or courses). |
-| **Does the signaling or TURN relay log IP addresses or payloads?** | **No.** Both our BIP-340 signaling relay (`web/deploy/nostr-relay.py`), nginx (`access_log off; error_log /dev/null crit;`), and TLS-443 `coturn` (`no-stdout-log`, `log-file=/dev/null`) run zero-log in RAM, auditable in `web/deploy/bwcloud-user-data.yaml`. |
+| **Does the signaling or TURN relay log IP addresses or payloads?** | **No.** Both our BIP-340 signaling relay (`web/deploy/nostr-relay.py`), nginx `/relay` and `/turn` proxy endpoints (`access_log off; error_log /dev/null crit;`; static asset access logs rotate after 7 days per § 4.1), and TLS-443 `coturn` (`no-stdout-log`, `log-file=/dev/null`) run zero-log in RAM, auditable in `web/deploy/bwcloud-user-data.yaml`. |
 
 ---
 
@@ -155,7 +155,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 ```bash
 cd web
 npm ci
-npx vitest run   # Runs 263 unit, cryptographic, parser & Wasm security tests
+npx vitest run   # Runs 265 unit, cryptographic, parser & Wasm security tests
 VITE_NOSTR_RELAYS="wss://vinatogether.uni-example.edu/relay" \
 VITE_STUN_URLS="stun:stun.uni-example.edu:3478" \
 VITE_CSP_CONNECT_SRC="wss://vinatogether.uni-example.edu" \

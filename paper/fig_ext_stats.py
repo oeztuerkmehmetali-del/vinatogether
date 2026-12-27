@@ -6,6 +6,7 @@ exact parity with every published number in Extended Table E3.
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from scipy import stats
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -93,58 +94,73 @@ for e, exp_u in expected_unan.items():
     assert a3 + no == exp_u, f"{e}: expected unanimous {exp_u}, got {a3 + no} (all3={a3}, none={no}, flip={fl})"
     print(f"  {e:14s}: seeds={np.round(seed_stats[e][0], 1)} mean={seed_stats[e][0].mean():.1f} sd={seed_stats[e][0].std(ddof=1):.1f}  all3={a3} flip={fl} none={no} unan={a3+no}/57")
 
-# Verified values from Extended Table E3 (exact)
-BLIND_4A = {
-    "qv21": (48.8, 30.2),
-    "qvw": (54.0, 37.2),
-    "vt_std": (51.9, 33.0),
-    "vt_w": (54.0, 37.2),
-    "vt_std_quick": (44.2, 26.3),
-    "vt_w_quick": (44.2, 26.7),
-}
-SCOR_RANK = {
-    "qv21": (0.576, 0.520),
-    "qvw": (0.558, 0.508),
-    "vt_std": (0.556, 0.474),
-    "vt_w": (0.558, 0.508),
-    "vt_std_quick": (0.510, 0.418),
-    "vt_w_quick": (0.549, 0.471),
-}
-# Pocket ΔTop-1 (pp) vs QV2.1, Holm-adjusted p (dagger for QVW unadjusted)
-MCNEMAR = {
-    "qv21": (0.0, "ref."),
-    "qvw": (-1.8, "p=0.40†"),
-    "vt_std": (-1.8, "p=0.60"),
-    "vt_w": (-1.8, "p=0.60"),
-    "vt_std_quick": (-7.4, "p=2.0e-4"),
-    "vt_w_quick": (-3.9, "p=0.104"),
-}
-# Size-controlled screening (AUC_SC, BED_SC, EF1_SC, Hit1%, Hit5%)
-SCR_SC = {
-    "qv21": (65.40, 16.32, 7.80, "24.6/44.0"),
-    "qvw": (64.71, 16.41, 8.13, "24.6/40.6"),
-    "vt_std": (64.01, 16.07, 8.13, "25.7/45.7"),
-    "vt_w": (64.71, 16.41, 8.13, "24.6/40.6"),
-    "vt_std_quick": (62.22, 14.49, 7.13, "22.3/41.4"),
-    "vt_w_quick": (63.25, 15.95, 8.23, "22.8/39.0"),
-}
-# Paired 57-target differences vs QV 2.1 [low, high] 95% bootstrap CI
-D_AUC = {
-    "qv21": (0.0, 0.0, 0.0),
-    "qvw": (-0.61, -1.35, 0.10),
-    "vt_std": (-0.95, -1.96, -0.08),
-    "vt_w": (-0.61, -1.35, 0.10),
-    "vt_std_quick": (-2.21, -3.94, -0.81),
-    "vt_w_quick": (-1.39, -2.77, -0.25),
-}
-D_EF = {
-    "qv21": (0.0, 0.0, 0.0),
-    "qvw": (-0.36, -1.59, 0.79),
-    "vt_std": (-0.23, -1.41, 0.91),
-    "vt_w": (-0.36, -1.59, 0.79),
-    "vt_std_quick": (-2.22, -4.63, -0.35),
-    "vt_w_quick": (-0.96, -2.83, 0.42),
-}
+# Dynamically load Blind <= 4 A, cognate R/rho, Holm-McNemar, and paired screening CIs from archived files
+BENCH = ROOT / "benchmarks" / "casf2016"
+BLIND_4A = {}
+for e in ENG_KEYS:
+    bdf = pd.read_csv(BENCH / "runs" / "cognate_blind_e16_t1" / e / "rmsds.tsv", sep="\t")
+    BLIND_4A[e] = (100.0 * float((bdf["centroid_dist"] <= 4.0).mean()),
+                   100.0 * float((bdf["rmsd_top1"] <= 4.0).mean()))
+
+SCOR_RANK = {}
+pock_hits = {}
+for e in ENG_KEYS:
+    rdf = pd.read_csv(BENCH / "runs" / "cognate_pocket_e8_t1" / e / "rmsds.tsv", sep="\t").set_index("pair_id")
+    sdf = pd.read_csv(BENCH / "runs" / "cognate_pocket_e8_t1" / e / "scores.tsv", sep="\t").set_index("pair_id")
+    pock_hits[e] = (rdf["rmsd_top1"] <= 2.0)
+    r_val = float(stats.pearsonr(-sdf["score"], sdf["logka"]).statistic)
+    rhos = [float(stats.spearmanr(-g["score"], g["logka"]).statistic) for _, g in sdf.groupby("target")]
+    SCOR_RANK[e] = (r_val, float(np.mean(rhos)))
+
+# Exact two-sided McNemar with 4-arm Holm-Bonferroni across VT arms (unadjusted for QVW)
+base_h = pock_hits["qv21"]
+raw_p = {}
+delta_t1 = {}
+for e in ENG_KEYS[1:]:
+    eh = pock_hits[e].reindex(base_h.index)
+    b = int((base_h & ~eh).sum())
+    c = int((~base_h & eh).sum())
+    raw_p[e] = float(stats.binomtest(min(b, c), b + c, 0.5).pvalue) if (b + c) else 1.0
+    delta_t1[e] = 100.0 * (float(eh.mean()) - float(base_h.mean()))
+vt_arms = ["vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
+order_p = sorted(vt_arms, key=lambda k: raw_p[k])
+holm_p = {}
+prev = 0.0
+for rank_i, k in enumerate(order_p):
+    adj = min(1.0, max(prev, raw_p[k] * (len(vt_arms) - rank_i)))
+    holm_p[k] = adj
+    prev = adj
+def _fmt_p(p, dag=""):
+    if p < 1e-3:
+        m = f"{p:.1e}".replace("e-0", "e-")
+        return f"p={m}{dag}"
+    return f"p={p:.3f}{dag}" if p < 0.2 else f"p={p:.2f}{dag}"
+
+MCNEMAR = {"qv21": (0.0, "ref."), "qvw": (delta_t1["qvw"], _fmt_p(raw_p["qvw"], "†"))}
+for k in vt_arms:
+    MCNEMAR[k] = (delta_t1[k], _fmt_p(holm_p[k]))
+
+paired_df = pd.read_csv(BENCH / "results" / "screening_pocket_e8_t1_paired.tsv", sep="\t")
+def _pget(arm, metric):
+    if arm == "qv21":
+        sub = paired_df[(paired_df["arm"] == "vt_std") & (paired_df["metric"] == metric)].iloc[0]
+        return float(sub["mean_base"]), 0.0, 0.0, 0.0
+    sub = paired_df[(paired_df["arm"] == arm) & (paired_df["metric"] == metric)].iloc[0]
+    return float(sub["mean_arm"]), float(sub["mean_diff"]), float(sub["ci_lo"]), float(sub["ci_hi"])
+
+SCR_SC = {}
+D_BED = {}
+D_AUCSC = {}
+for e in ENG_KEYS:
+    auc_sc, d_asc, lo_asc, hi_asc = _pget(e, "AUC_sizecorr")
+    bed_sc, _, _, _ = _pget(e, "BEDROC_sizecorr")
+    ef1_sc, _, _, _ = _pget(e, "EF1_sizecorr")
+    _, d_bed, lo_bed, hi_bed = _pget(e, "BEDROC")
+    h1, _, _, _ = _pget(e, "Succ1")
+    h5, _, _, _ = _pget(e, "Succ5")
+    SCR_SC[e] = (auc_sc, bed_sc, ef1_sc, f"{h1:.1f}/{h5:.1f}")
+    D_BED[e] = (d_bed, lo_bed, hi_bed)
+    D_AUCSC[e] = (d_asc, lo_asc, hi_asc)
 
 # Order top -> bottom = QV 2.1 down to VT Wide-Quick
 order = ENG_KEYS[::-1]
@@ -266,47 +282,50 @@ axE.set_xticks([60, 62, 64, 66])
 axE.set_xlabel(r"$\mathrm{AUC}_{\mathrm{SC}}$ (%; B=$\mathrm{BED}_{\mathrm{SC}}$, E=$\mathrm{EF}_{1\%,\mathrm{SC}}$)")
 panel_title(axE, "E", "Size-controlled screening")
 
-# ---- Panel F1: Paired ΔROC-AUC [95% CI] ----
+# ---- Panel F1: Paired ΔBEDROC80.5 [95% CI] (non-redundant with Fig. 3C) ----
 axF1.axvline(0.0, color=INK, linestyle="--", linewidth=0.75, zorder=1)
 for yi, e in zip(y, order):
-    d, lo, hi = D_AUC[e]
+    d, lo, hi = D_BED[e]
     if e == "qv21":
-        axF1.text(-0.15, yi, "ref.", ha="right", va="center", fontsize=5.9, color=MUTED, style="italic")
+        axF1.text(-0.20, yi, "ref.", ha="right", va="center", fontsize=5.9, color=MUTED, style="italic")
         continue
-    col = ORANGE if hi < 0 and d < -1.2 else BLUE
+    col = ORANGE if hi < 0 and d < -1.5 else BLUE
     axF1.errorbar(d, yi, xerr=[[d - lo], [hi - d]], fmt="o", markersize=4.0,
                   color=col, ecolor=col, elinewidth=1.0, capsize=2.0, capthick=0.9, zorder=4)
 
 axF1.set_yticks(y)
 axF1.set_yticklabels([])
-axF1.set_xlim(-4.3, 0.7)
-axF1.set_xticks([-4, -2, 0])
-axF1.set_xlabel("ΔROC-AUC (pp)")
+axF1.set_xlim(-7.2, 1.4)
+axF1.set_xticks([-6, -3, 0])
+axF1.set_xlabel(r"$\Delta\mathrm{BEDROC}$")
 panel_title(axF1, "F", "Paired 95% CI vs QV 2.1")
 
-# ---- Panel F2: Paired ΔEF1% [95% CI] ----
+# ---- Panel F2: Paired ΔAUC_SC [95% CI] ----
 axF2.axvline(0.0, color=INK, linestyle="--", linewidth=0.75, zorder=1)
 for yi, e in zip(y, order):
-    d, lo, hi = D_EF[e]
+    d, lo, hi = D_AUCSC[e]
     if e == "qv21":
-        axF2.text(-0.15, yi, "ref.", ha="right", va="center", fontsize=5.9, color=MUTED, style="italic")
+        axF2.text(-0.18, yi, "ref.", ha="right", va="center", fontsize=5.9, color=MUTED, style="italic")
         continue
-    col = ORANGE if hi < 0 else BLUE
+    col = ORANGE if hi < 0 and d < -1.5 else BLUE
     axF2.errorbar(d, yi, xerr=[[d - lo], [hi - d]], fmt="^", markersize=4.0,
                   color=col, ecolor=col, elinewidth=1.0, capsize=2.0, capthick=0.9, zorder=4)
 
 axF2.set_yticks(y)
 axF2.set_yticklabels([])
-axF2.set_xlim(-5.0, 1.4)
+axF2.set_xlim(-5.9, 1.0)
 axF2.set_xticks([-4, -2, 0])
-axF2.set_xlabel("ΔEF₁% (fold)")
+axF2.set_xlabel(r"$\Delta\mathrm{AUC}_{\mathrm{SC}}$ (pp)")
 
-# Subtle note at bottom about exact Vina lit / cognate R/rho
+# Subtle note at bottom generated directly from dynamic data
+sr_str = " · ".join(f"{ENG_LABELS[e].replace('VT Standard','VT Std')} {SCOR_RANK[e][0]:.3f}/{SCOR_RANK[e][1]:.3f}" for e in ENG_KEYS)
+ht_str = (
+    f"QV 2.1 {SCR_SC['qv21'][3]} · QV-W & VT Wide {SCR_SC['qvw'][3]} · VT Std {SCR_SC['vt_std'][3]} · "
+    f"VT Quick {SCR_SC['vt_std_quick'][3]} · VT Wide-Quick {SCR_SC['vt_w_quick'][3]}"
+)
 fig.text(0.505, 0.015,
-         "Cognate scoring R / ranking ρ (N=285):  QV 2.1 0.576/0.520 · QV-W 0.558/0.508 · VT Std 0.556/0.474 · "
-         "VT Wide 0.558/0.508 · VT Quick 0.510/0.418 · VT Wide-Quick 0.549/0.471 · Vina (lit.) 0.604/0.528\n"
-         "Hit 1%/5% (57×285):  QV 2.1 24.6/44.0 · QV-W & VT Wide 24.6/40.6 · VT Std 25.7/45.7 · "
-         "VT Quick 22.3/41.4 · VT Wide-Quick 22.8/39.0 · Vina (lit.) 29.8/40.4",
+         f"Cognate scoring R / ranking ρ (N=285):  {sr_str} · Vina (lit.) 0.604/0.528\n"
+         f"Hit 1%/5% (57×285):  {ht_str} · Vina (lit.) 29.8/40.4",
          fontsize=5.35, color=SLATE, ha="center", va="bottom", linespacing=1.45)
 
 out_dir = Path(__file__).resolve().parent
