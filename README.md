@@ -46,7 +46,7 @@ Each engine was evaluated head-to-head via the native C++ CLI on identical prepa
 | **VT Wide-Quick** | 58.9% | 3.60× | 18.6% | 7.10 | 33.3% | Balanced pocket triage |
 | **VT Quick** | 55.4% | **4.40×** | 20.0% | 5.83 | 22.2% | Fastest pocket triage |
 
-*External CASF-2016 baselines: Vina `EF₁% = 7.70` (Su et al., 2019), `52.3%` pocket Top-1 (Cai et al., 2024), `34–47%` monomer blind (Che & Zhang, 2025); SMINA `47.3%`, QV2 `35.8%`, QVW `35.5%` (Lacour et al., 2026).*
+*External CASF-2016 baselines: Vina `EF₁% = 7.70` (Su et al., 2019), `52.3%` pocket Top-1 (Cai et al., 2024), `34–47%` Vina / `35–44%` QVW single-chain homomer blind (Che & Zhang, 2025); SMINA `47.3%`, QV2.1 `35.8%`, QVW `35.5%` (Lacour et al., 2026).*
 
 ### 2. Live 5-Device Browser Pooling (`N = 300` ChEMBL + ZINC, PDB 3PTB)
 

@@ -212,9 +212,9 @@ axB.set_xticks([50, 55, 60, 65, 70])
 axB.set_xlabel("Top-1 recovery (%)")
 panel_title(axB, "B", "3-seed Top-1 (mean ± SD)")
 
-# ---- Panel C: Blind ≤ 4 Å (site vs pose) + monomer ref band ----
+# ---- Panel C: Blind ≤ 4 Å (site vs pose) + single-chain homomer ref band ----
 axC.axvspan(55, 69, color="#FDEBD0", alpha=0.65, zorder=0, lw=0)
-axC.text(62.0, 5.58, "Monomer\nlit. 55–69%", ha="center", va="bottom", fontsize=5.6, color="#9C5700")
+axC.text(62.0, 5.58, "Single-chain\nlit. 55–69%", ha="center", va="bottom", fontsize=5.4, color="#9C5700")
 h = 0.34
 for yi, e in zip(y, order):
     site, pose = BLIND_4A[e]
