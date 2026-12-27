@@ -1,0 +1,5 @@
+# Pinned Python dependencies for reproducing VinaTogether benchmark evaluations and Figures 2–3 & E1–E2.
+numpy==2.5.3
+pandas==2.3.3
+scipy==1.17.1
+matplotlib==3.10.9

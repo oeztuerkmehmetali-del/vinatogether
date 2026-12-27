@@ -393,8 +393,8 @@ def run_e2e_prep_mode(page, pdbs, prep_dir: Path, raw_dir: Path, out_path: Path)
                     const cands = (ligOut.puckers && ligOut.puckers.length > 1) ? ligOut.puckers : [ligOut.mol];
                     const firstLig = parseLigand({ format: 'sdf', text: cands[0] });
                     const grids = buildGridsReply(rec, { box, types: gridTypesFor(firstLig.ligand), spacing: 0.375 });
-                    const eng = new WasmEngine({ threaded: false });
-                    await eng.init();
+                    const eng = new WasmEngine('wasm-st');
+                    await eng.init(grids.receptor);
                     try {
                         let bestAff = Infinity, bestModels = [], totalDockMs = 0;
                         let firstAff = null, firstModels = [], firstDockMs = 0;
