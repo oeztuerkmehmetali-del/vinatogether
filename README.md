@@ -6,9 +6,12 @@ Mehmet Ali Öztürk ([ORCID 0000-0002-0840-1402](https://orcid.org/0000-0002-084
 Institute for Biology & Center for Integrative Biological Signalling Studies (CIBSS), University of Freiburg
 
 [![Live Web App](https://img.shields.io/badge/Live%20Web%20App-Open%20VinaTogether-004a99?style=for-the-badge)](https://vinatogether.192-52-42-129.sslip.io/)
-[![Paper PDF](https://img.shields.io/badge/Manuscript-Download%20PDF-1a7f4b?style=for-the-badge)](paper/VinaTogether_paper.pdf)
+[![Paper PDF](https://img.shields.io/badge/Manuscript-PDF%20(12%20pp)-1a7f4b?style=for-the-badge)](paper/VinaTogether_paper.pdf)
+[![Paper TeX](https://img.shields.io/badge/Source-.tex-4b5563?style=for-the-badge)](web/public/VinaTogether_paper.tex)
 [![Security Brief](https://img.shields.io/badge/Security%20%26%20GDPR-IT%20%2F%20CISO%20Brief-00346d?style=for-the-badge)](SECURITY.md)
 [![License](https://img.shields.io/badge/License-MIT%20%2F%20Apache--2.0%20%28%2B%20Third--Party%29-555555?style=for-the-badge)](LICENSE)
+
+*Interim public instance above; permanent University of Freiburg address `https://vinatogether.cibss.uni-freiburg.de` pending campus DNS provisioning.*
 
 ---
 
@@ -17,8 +20,9 @@ Institute for Biology & Center for Integrative Biological Signalling Studies (CI
 Structure-based virtual screening helps researchers prioritise candidate ligands before wet-lab synthesis, yet widely used docking engines remain slow on a single computer and require command-line installation, external structure-preparation tools, or institutional clusters. Existing browser tools run slowly on a single CPU thread in one tab, leaving the collective GPU and CPU capacity of a laboratory's everyday laptops, desktops, and smartphones unused.
 
 **VinaTogether** solves both bottlenecks in one open platform:
-- **Accelerated unified engine:** A refactored C++ and WebAssembly docking core uniting QuickVina 2 pocket search, QuickVina-W whole-protein blind search, row-parallel multi-core grid setup, and flexibility-scaled early stopping, complemented by high-parallelism WebGPU pocket shaders in the browser.
-- **Zero-install multi-device browser sessions:** A self-contained web app that prepares receptors (PROPKA 3-inspired empirical pKa rules + `reduce.wasm`), detects pockets (`fpocket.wasm`), builds pH 7.4 3D ligands (`obabel.wasm` + lazy-loaded RDKit ETKDGv3/MMFF94s multi-pucker `rdkit_etkdg.wasm` on SMILES/2D inputs), exports docked poses (PyMOL `.p1m` session, `.csv`, `.json`), and pools any laptops, desktops, or smartphones via a shared WebRTC link with real-time physical pose verification.
+- **Accelerated unified engine:** A refactored C++ and WebAssembly docking core uniting QuickVina 2 pocket search, QuickVina-W whole-protein blind search, row-parallel multicore grid setup, and flexibility-scaled early stopping, complemented by WebGPU pocket shaders in the browser.
+- **Zero-install collaborative browser app:** Prepares receptors (PROPKA 3-inspired pKa + `reduce.wasm`) and ligands (`obabel.wasm` + lazy-loaded RDKit ETKDGv3/MMFF94s multi-pucker `rdkit_etkdg.wasm` on SMILES/2D inputs) at a user-selectable pH (default `7.4`), detects pockets (`fpocket.wasm`), and pools laptops, desktops, and smartphones over one encrypted WebRTC link with zero compute server.
+- **Reproducible sharing & peer review:** Verifies shared-room inputs with **SHA-256**, physically rescores every returned pose locally (`< 0.3 ms`), autosaves progress, and exports portable `.json` session files (plus `.csv` and PyMOL `.p1m`) so interrupted screens resume anywhere and completed runs can be reopened for sharing or peer review.
 
 ![Figure 1. VinaTogether architecture: zero-install browser pooling and unified accelerated docking core.](paper/fig_design.png)
 
@@ -76,6 +80,20 @@ Adding a desktop PC, Linux workstation, cloud VM, and smartphone to the host lap
 
 ---
 
+## Extended Figures (Supplementary Information)
+
+Complex benchmark tables are presented as data-verified vector figures in the manuscript (original Extended Tables E2–E3 remain revertible via `\useSIFiguresfalse` in `paper/main.tex` or git tag [`si-tables-v1`](https://github.com/oeztuerkmehmetali-del/vinatogether/tree/si-tables-v1)). **Extended Table E1** (technical parameters & protocol) and **Extended Table E2** (5-device pooling breakdown) remain compact tables in the PDF.
+
+### Extended Figure E1 — Browser backend & in-browser preparation validation (`N = 57`)
+
+![Extended Figure E1. Browser docking backends and end-to-end preparation redocking across 57 CASF-2016 families.](paper/fig_ext_browser.png)
+
+### Extended Figure E2 — Extended CASF-2016 statistics & three-seed stability
+
+![Extended Figure E2. Three-seed stability, blind recovery ≤ 4 Å, McNemar tests, size-controlled screening, and paired 95% CIs.](paper/fig_ext_stats.png)
+
+---
+
 ## Repository Layout
 
 ```
@@ -85,7 +103,8 @@ vinatogether/
   engine/                         Native C++ docking engine (scip-qvina perf-0.10)
   web/                            Zero-install browser app (WebGPU, WebGL2, Wasm, WebRTC P2P, unit + security tests)
     public/example-session.json   Completed 3PTB trypsin example session (300 ChEMBL/ZINC docked ligands, 9 modes)
-    public/VinaTogether_paper.pdf Compiled manuscript linked directly in the browser UI
+    public/VinaTogether_paper.pdf Compiled 12-page manuscript PDF linked directly in the browser UI
+    public/VinaTogether_paper.tex Self-contained LaTeX source linked directly in the browser UI
     deploy/bwcloud-user-data.yaml Hardened production nginx + UFW + systemd configuration (COOP/COEP/CORP/CSP)
     deploy/nostr-relay.py         Zero-retention institutional WebRTC signaling relay (ephemeral kinds 20000-29999)
   benchmarks/
@@ -94,10 +113,10 @@ vinatogether/
     browser_p2p/                  [INPUTS] inputs/ · [SCRIPTS] scripts/ · [RESULTS] results/ (live 1→5 device sweep + 300-ligand Wasm affinities)
   paper/
     README.md                     Manuscript & figure regeneration guide
-    main.tex, numbers.tex         [SOURCE] LaTeX manuscript & measured benchmark macros
-    fig_*.py, schematics/         [SCRIPTS] Figure generators & vector schematic sources (Figs 1–4)
+    main.tex, numbers.tex         [SOURCE] LaTeX manuscript & measured benchmark macros (with \useSIFigures toggle)
+    fig_*.py, schematics/         [SCRIPTS] Figure generators & vector schematic sources (Figs 1–4 & E1–E2)
     fig_*.{svg,pdf,png}           [OUTPUT] Publication-ready figures
-    VinaTogether_paper.pdf        [OUTPUT] Compiled 11-page manuscript PDF (7 pp main + refs, 4 pp Extended Methods)
+    VinaTogether_paper.pdf        [OUTPUT] Compiled 12-page manuscript PDF (7 pp main + refs, 5 pp Extended Methods)
 ```
 
 ---
@@ -139,19 +158,19 @@ Every figure, table, and Extended Methods check in the manuscript is mapped dire
 | **Table 1 & Figure 2** (285-complex pocket/blind & 6T blind grid) | [`benchmarks/casf2016/README.md`](benchmarks/casf2016/README.md), [`paper/fig_costpose.py`](paper/fig_costpose.py) | `benchmarks/casf2016/runs/cognate_*`, `runs/rep57_blind_e16_t6/`, `results/scaling_blind_e16.json` |
 | **Table 2 & Figure 3** (57 × 285 tie-averaged screening) | [`benchmarks/casf2016/scripts/eval_tieavg.py`](benchmarks/casf2016/scripts/eval_tieavg.py), [`paper/fig_screening.py`](paper/fig_screening.py) | `benchmarks/casf2016/runs/screening_pocket_e8_t1/`, `results/screening_pocket_e8_t1*` |
 | **Figure 4** (live 1→5 device 3PTB browser pooling) | [`benchmarks/browser_p2p/scripts/run_phone5.mjs`](benchmarks/browser_p2p/scripts/run_phone5.mjs), [`paper/fig_sessionmerged.py`](paper/fig_sessionmerged.py) | `benchmarks/browser_p2p/results/sweep300_20261205_*.log`, `scores300_20261205_*_5.json` |
-| **Extended Table E2 & Methods E1, E3** (extended CASF stats, McNemar tests, 3-seed variance, 6-core scaling & compiler/fork controls) | [`benchmarks/casf2016/scripts/eval_casf2016.py`](benchmarks/casf2016/scripts/eval_casf2016.py), [`eval_tieavg.py`](benchmarks/casf2016/scripts/eval_tieavg.py), [`eval_qv21_gcc15_rep57.py`](benchmarks/casf2016/scripts/eval_qv21_gcc15_rep57.py), [`engine/test_batch_wide.sh`](engine/test_batch_wide.sh) | `benchmarks/casf2016/runs/rep57_*`, `results/scaling_*.json`, `results/SCREENING_POST_ANALYSIS.md`, `qv21_gcc15_rep57_pocket_e8.tsv`, `scip_qvina_gcc15_rep57_pocket_e8.tsv`, `multiseed_rep57_pocket_e8.tsv` |
-| **Extended Tables E1, E3 & Methods E2, E4** (browser Wasm/WebGPU/prep parity, `propka.ts`, security spec, 5-device & 3PTB parity) | [`run_browser_webgpu_rep57.py`](benchmarks/casf2016/scripts/run_browser_webgpu_rep57.py), [`eval_browser_propka_rep57.py`](benchmarks/casf2016/scripts/eval_browser_propka_rep57.py), [`run_browser_wasm_rep57.mjs`](benchmarks/casf2016/scripts/run_browser_wasm_rep57.mjs), [`run_3ptb_wasm_affinities.mjs`](benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs) | `browser_{wasm,webgpu,prep_e2e}_rep57_pocket_e8.tsv`, `browser_propka_rep57.tsv`, `scores300_20261205_*_5.json`, `scores300_3ptb_std_vs_quick_affinities.tsv` |
+| **Extended Figure E2 & Methods E1, E3** (extended CASF stats, McNemar tests, 3-seed stability, 6-core scaling & compiler/fork controls) | [`paper/fig_ext_stats.py`](paper/fig_ext_stats.py), [`eval_casf2016.py`](benchmarks/casf2016/scripts/eval_casf2016.py), [`eval_tieavg.py`](benchmarks/casf2016/scripts/eval_tieavg.py), [`eval_qv21_gcc15_rep57.py`](benchmarks/casf2016/scripts/eval_qv21_gcc15_rep57.py) | `benchmarks/casf2016/runs/rep57_*`, `results/scaling_*.json`, `results/SCREENING_POST_ANALYSIS.md`, `qv21_gcc15_rep57_pocket_e8.tsv`, `scip_qvina_gcc15_rep57_pocket_e8.tsv`, `multiseed_rep57_pocket_e8.tsv` |
+| **Extended Figure E1, Tables E1–E2 & Methods E2, E4** (browser Wasm/WebGPU/prep parity, `propka.ts`, security spec, 5-device & 3PTB parity) | [`paper/fig_ext_browser.py`](paper/fig_ext_browser.py), [`run_browser_webgpu_rep57.py`](benchmarks/casf2016/scripts/run_browser_webgpu_rep57.py), [`eval_browser_propka_rep57.py`](benchmarks/casf2016/scripts/eval_browser_propka_rep57.py), [`run_browser_wasm_rep57.mjs`](benchmarks/casf2016/scripts/run_browser_wasm_rep57.mjs), [`run_3ptb_wasm_affinities.mjs`](benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs) | `browser_{wasm,webgpu,prep_e2e}_rep57_pocket_e8.tsv`, `browser_propka_rep57.tsv`, `scores300_20261205_*_5.json`, `scores300_3ptb_std_vs_quick_affinities.tsv` |
 
 ### Reproduce the full paper offline (under 1 minute, zero external downloads)
 
 ```bash
-# 1. Recompute exact tie-averaged Table 2, Extended Table E2, paired CIs, and SCREENING_POST_ANALYSIS.md (< 3 s):
+# 1. Recompute exact tie-averaged Table 2, Extended Figure E2, paired CIs, and SCREENING_POST_ANALYSIS.md (< 3 s):
 python3 benchmarks/casf2016/scripts/eval_tieavg.py
 
-# 2. Regenerate publication Figures 1–4 directly from archived benchmark data:
-python3 paper/fig_design.py && python3 paper/fig_costpose.py && python3 paper/fig_screening.py && python3 paper/fig_sessionmerged.py
+# 2. Regenerate publication Figures 1–4 and Extended Figures E1–E2 directly from archived benchmark data:
+python3 paper/fig_design.py && python3 paper/fig_costpose.py && python3 paper/fig_screening.py && python3 paper/fig_sessionmerged.py && python3 paper/fig_ext_browser.py && python3 paper/fig_ext_stats.py
 
-# 3. Compile the 11-page manuscript PDF (3 passes) and mirror to web/public/:
+# 3. Compile the 12-page manuscript PDF (3 passes) and mirror to web/public/:
 (cd paper && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && pdflatex -interaction=nonstopmode main.tex >/dev/null && cp -f main.pdf VinaTogether_paper.pdf && cp -f main.pdf ../web/public/VinaTogether_paper.pdf && rm -f main.aux main.log main.out main.pdf)
 ```
 
