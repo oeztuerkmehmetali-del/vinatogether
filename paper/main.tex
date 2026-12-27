@@ -131,12 +131,12 @@ QuickVina-W~\cite{hassan2017,che2025,lacour2026} & 35.5\%$^{*}$ & --- & 3.21~\AA
 \end{tabularx}
 
 \vspace{5pt}
-\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont VT: VinaTogether; protocol in Extended Methods~\ref{sec:casf_proto}; speedups relative to QuickVina~2.1 (1.00$\times$). $^{\dagger}$10-conformer RDKit ETKDG, 20~\AA{} box~\cite{cai2024}; $^{*}$single Gypsum-DL conformers ($N=279\text{--}283$; QuickVina~2.1 in DockM8)~\cite{lacour2026}; $^{\ddagger}$homomeric oligomers (except dimer-interface ligands), $+2$~\AA{} blind box, exh 8--64~\cite{che2025}.}
+\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont VT: VinaTogether; protocol in Extended Methods~\ref{sec:casf_proto}; speedups relative to QuickVina~2.1 (1.00$\times$). $^{\dagger}$10-conformer RDKit ETKDG, 20~\AA{} box~\cite{cai2024}; $^{*}$single Gypsum-DL conformers ($N=279\text{--}283$; QuickVina~2.1 in DockM8)~\cite{lacour2026}; $^{\ddagger}$single chain retained for homomeric oligomers (except dimer-interface ligands), $+2$~\AA{} blind box, exh 8--64~\cite{che2025}.}
 \end{table*}
 
 Stripping memory and grid lookup overhead sped up full-budget pocket docking 1.7$\times$ over prebuilt QuickVina~2.1 while matching its pose accuracy within Monte Carlo seed noise (Table~\ref{tab:phase1}; \siDisp~\ref{tab:ext_stats}). Same toolchain controls across all 57 non-redundant CASF-2016 protein families confirmed that our C++ refactoring drives this gain (1.57$\times$), whereas compiler flags add only a small increment and the upstream \texttt{scip-qvina} base provides no shortcut (Extended Methods~\ref{sec:engine_opt}). On whole-protein blind docking, single-threaded Wide reproduced QuickVina-W bit-for-bit across every seed, preserving its 5.9-point blind Top-1 advantage over QuickVina~2.1 while running 1.6$\times$ faster on blind boxes and 2.3$\times$ faster on known pockets.
 
-Comparing our baselines with published \emph{de novo} CASF-2016 studies also explains why reported recovery rates vary widely (Table~\ref{tab:phase1}). Because Vina holds covalent geometry and non-aromatic ring puckers rigid, docking curated 3D ligands directly recovers more native poses than rebuilding conformers from 1D SMILES~\cite{cai2024,lacour2026}. Conversely, searching homomeric oligomers rather than intact heteromeric assemblies at higher exhaustiveness raises blind recovery at both 2~\AA{} (34--47\% Vina, 35--44\% QuickVina-W vs 23--29\%; Table~\ref{tab:phase1}) and 4~\AA{} (55--69\% vs 30--37\%; \siDisp~\ref{tab:ext_stats})~\cite{che2025}. Clean engineering alone thus delivers 1.6--2.3$\times$ faster full-budget docking with no accuracy loss; pushing single-device throughput further requires halting stagnant trajectories early.
+Comparing our baselines with published \emph{de novo} CASF-2016 studies also explains why reported recovery rates vary widely (Table~\ref{tab:phase1}). Because Vina holds covalent geometry and non-aromatic ring puckers rigid, docking curated 3D ligands directly recovers more native poses than rebuilding conformers from 1D SMILES~\cite{cai2024,lacour2026}. Conversely, retaining a single chain for homomeric oligomers (except dimer-interface ligands) at higher exhaustiveness shrinks the blind box and raises recovery at both 2~\AA{} (34--47\% Vina, 35--44\% QuickVina-W vs 23--29\%; Table~\ref{tab:phase1}) and 4~\AA{} (55--69\% vs 30--37\%; \siDisp~\ref{tab:ext_stats}) relative to searching intact biological assemblies~\cite{che2025}. Clean engineering alone thus delivers 1.6--2.3$\times$ faster full-budget docking with no accuracy loss; pushing single-device throughput further requires halting stagnant trajectories early.
 
 \subsection{Flexibility-scaled early stopping reaches \texorpdfstring{4$\times$}{4x} speedups on known pockets}
 
@@ -253,7 +253,7 @@ Claude (Anthropic) and Google Antigravity (Google) assisted with software engine
 
 {\fontsize{6.65}{7.25}\selectfont
 \begin{thebibliography}{99}
-\setlength{\itemsep}{0pt}
+\setlength{\itemsep}{-0.25pt}
 \setlength{\parskip}{0pt}
 \bibitem{kitchen2004} Kitchen DB, Decornez H, Furr JR, Bajorath J. Docking and scoring in virtual screening for drug discovery: methods and applications. \emph{Nat Rev Drug Discov} 3, 935--949 (2004). doi:10.1038/nrd1549
 \bibitem{lyu2019} Lyu J, Wang S, Balius TE, et al. Ultra-large library docking for discovering new chemotypes. \emph{Nature} 566, 224--229 (2019). doi:10.1038/s41586-019-0917-9
@@ -285,7 +285,7 @@ Claude (Anthropic) and Google Antigravity (Google) assisted with software engine
 \bibitem{carta2007} Carta G, Knox AJS, Lloyd DG. Unbiasing scoring functions: a new normalization and rescoring strategy. \emph{J Chem Inf Model} 47, 1564--1571 (2007). doi:10.1021/ci600471m
 \bibitem{mcnutt2021} McNutt AT, Francoeur P, Aggarwal R, et al. GNINA 1.0: molecular docking with deep learning. \emph{J Cheminform} 13, 43 (2021). doi:10.1186/s13321-021-00522-2
 \bibitem{scipqvina} Serkov M, Quantori. scip-qvina: QuickVina~2 fork (commit \texttt{a75c260}, 2022). \url{https://github.com/quantori/scip-qvina}
-\bibitem{meeko} Santos-Martins D, He Y, Eberhardt J, et al. Meeko: preparing ligands and receptors for AutoDock. \emph{J Chem Inf Model} 65, 13045--13050 (2025). doi:10.1021/acs.jcim.5c02271
+\bibitem{meeko} Santos-Martins D, He Y, Eberhardt J, et al. Meeko: Molecule Parametrization and Software Interoperability for Docking and Beyond. \emph{J Chem Inf Model} 65, 13045--13050 (2025). doi:10.1021/acs.jcim.5c02271
 \bibitem{haas2017} Haas A, Rossberg A, Schuff DL, et al. Bringing the web up to speed with WebAssembly. In: \emph{Proc 38th ACM SIGPLAN Conf Programming Language Design and Implementation}, 185--200 (2017). doi:10.1145/3062341.3062363
 \bibitem{olsson2011} Olsson MHM, S\o ndergaard CR, Rostkowski M, Jensen JH. PROPKA3: consistent treatment of internal and surface residues in empirical $\text{p}K_a$ predictions. \emph{J Chem Theory Comput} 7, 525--537 (2011). doi:10.1021/ct100578z
 \bibitem{sondergaard2011} S\o ndergaard CR, Olsson MHM, Rostkowski M, Jensen JH. Improved treatment of ligands and coupling effects in empirical calculation and rationalization of $\text{p}K_a$ values. \emph{J Chem Theory Comput} 7, 2284--2295 (2011). doi:10.1021/ct200133y
@@ -329,9 +329,9 @@ In upstream \texttt{scip-qvina}, two commented lines in PDBQT parsing omitted ro
 Five implementation changes remove memory and arithmetic overhead without altering Monte Carlo trajectories relative to upstream \texttt{scip-qvina}:
 \begin{enumerate}\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
   \item \emph{Contiguous pose ring buffer:} replaces per step heap vectors with flat arrays and 64-bit derivative sign bitmasks.
-  \item \emph{Preallocated BFGS:} hoists scratch buffers once per chain, stores the inverse Hessian contiguously, inlines quaternion steps, and skips gradient lookups during rejected line search trials.
+  \item \emph{Preallocated BFGS:} hoists scratch buffers and a flat pair potential arena once per chain, stores the inverse Hessian contiguously, inlines quaternion steps, and skips gradient lookups during rejected line search trials.
   \item \emph{SIMD grid interpolation:} dispatches AVX2 trilinear interpolation at runtime with a bit-compatible scalar fallback.
-  \item \emph{Row-parallel grid setup:} combines an $O(N_{\text{atoms}})$ neighbour list with a dynamic atomic row counter across worker threads (\texttt{boost::thread\_group}) and a flat pair potential arena.
+  \item \emph{Row-parallel grid setup:} combines an $O(N_{\text{atoms}})$ neighbour list with a dynamic atomic row counter across worker threads (\texttt{boost::thread\_group}).
   \item \emph{Lock-striped octree (Wide mode):} replaces unsynchronised octree writes with a flat arena and 64 cache-line-padded reader slots, eliminating multithread crashes; batch Wide mode pairs one parallel grid with one thread per ligand when multiple ligands are queued.
 \end{enumerate}
 
@@ -518,7 +518,7 @@ Vina (lit.)$^{\S}$~\cite{su2019} & --- & --- & --- & 29.8\% / 40.4\% & --- & ---
 \end{tabularx}
 
 \vspace{5pt}
-\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont VT: VinaTogether. Panel~A: exact two-sided McNemar $p_{\text{Holm}}$ is four-arm Holm--Bonferroni adjusted across VT arms (unadjusted $p = 0.035$, 95\% CI [$-7.7, -0.4$] for Wide-Quick; $p = 4.9\times 10^{-5}$ [$-10.9, -4.2$] for Quick; $^{\dagger}$unadjusted $p$ for QuickVina-W). Three-seed pocket runs used seeds \texttt{20260101}--\texttt{20260103}; Top-1 is the mean $\pm$ SD of the per-seed recovery rate, and Unanimous counts complexes solved on all three seeds or on none (Wide matches QuickVina-W bit-for-bit). A standard deviation of 0.0 for VT Standard means it solved the same number of complexes on each seed (36 of 57); individual complexes still switched between solved and unsolved across seeds (9 of 57), matching QuickVina~2.1. Panel~B: BED$_{\text{SC}}$, size-controlled BEDROC$_{80.5}$; Hit 1\%/5\%, tie-averaged cognate recovery at $k=3/14$; brackets give 5{,}000-resample 57-cluster bootstrap 95\% CIs. $^{\S}$Official Vina~\cite{su2019}; $^{\ddagger}$homomeric oligomer blind docking ($<4$~\AA{})~\cite{che2025}.}
+\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont VT: VinaTogether. Panel~A: exact two-sided McNemar $p_{\text{Holm}}$ is four-arm Holm--Bonferroni adjusted across VT arms (unadjusted $p = 0.035$, 95\% CI [$-7.7, -0.4$] for Wide-Quick; $p = 4.9\times 10^{-5}$ [$-10.9, -4.2$] for Quick; $^{\dagger}$unadjusted $p$ for QuickVina-W). Three-seed pocket runs used seeds \texttt{20260101}--\texttt{20260103}; Top-1 is the mean $\pm$ SD of the per-seed recovery rate, and Unanimous counts complexes solved on all three seeds or on none (Wide matches QuickVina-W bit-for-bit). A standard deviation of 0.0 for VT Standard means it solved the same number of complexes on each seed (36 of 57); individual complexes still switched between solved and unsolved across seeds (9 of 57), matching QuickVina~2.1. Panel~B: BED$_{\text{SC}}$, size-controlled BEDROC$_{80.5}$; Hit 1\%/5\%, tie-averaged cognate recovery at $k=3/14$; brackets give 5{,}000-resample 57-cluster bootstrap 95\% CIs. $^{\S}$Official Vina~\cite{su2019}; $^{\ddagger}$single-chain homomeric oligomer blind docking ($<4$~\AA{})~\cite{che2025}.}
 \end{table*}
 \fi
 

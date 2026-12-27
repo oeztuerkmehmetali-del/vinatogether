@@ -218,8 +218,10 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
   const settings = (): RunSettings => {
     const v = VERSIONS[$<HTMLInputElement>('preset').value === 'quick' ? 'quick' : 'normal'];
     const box = boxCtl.get(), spacing = gridSpacingForBox(box);
+    const rawPh = num('ph');
+    const ph = Number.isFinite(rawPh) ? Math.round(Math.max(0, Math.min(14, rawPh)) * 100) / 100 : 7.4;
     return { engine, gpuShare: effShare(), version: wideMode ? `${v.label}-w` : v.label, quickShare: v.early, ...(wideMode && { wideMode: true }), ...(spacing !== 0.375 && { spacing }),
-      exhaustiveness: clampInt(num('exh'), 1, 128, 8), seed: clampInt(num('seed'), 0, 2147483647, 42), numModes: clampInt(num('modes'), 1, 20, 9),
+      exhaustiveness: clampInt(num('exh'), 1, 128, 8), seed: clampInt(num('seed'), 0, 2147483647, 42), numModes: clampInt(num('modes'), 1, 20, 9), ph,
       box, prepared, environment: $('env').textContent ?? '', startedAt: new Date().toISOString() };
   };
 

@@ -51,7 +51,7 @@ export function parseReceptorPdbqt(text: string): Receptor {
   for (const l of atomLines(text)) {
     if (l.startsWith('ATOM') || l.startsWith('HETATM')) {
       if (atoms.length >= 200_000) throw new Error('receptor PDBQT exceeds 200,000 atoms');
-      if (l.slice(68, 76).trim() !== '') hasCharge = true;
+      if (Number.isFinite(parseFloat(l.slice(68, 76)))) hasCharge = true;
       atoms.push(parseAtom(l));
     }
   }

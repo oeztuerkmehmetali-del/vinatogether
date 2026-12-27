@@ -119,7 +119,7 @@ export default function draw(F, L) {
 
   L.text(a, 276.5, 92.5, '**300 / 300**', { size: 9.0, color: '#006B4E', anchor: 'middle' });
   L.text(a, 276.5, 105.5, 'poses verified', { size: 6.8, color: MUTED, anchor: 'middle' });
-  L.text(a, 276.5, 117, '(< 0.3 ms Vina)', { size: 6.6, color: MUTED, anchor: 'middle' });
+  L.text(a, 276.5, 117, '(< 0.1 ms/pose)', { size: 6.6, color: MUTED, anchor: 'middle' });
   L.line(a, [248, 126.5], [305, 126.5], { stroke: '#C2E2D6', width: 0.65 });
   L.text(a, 276.5, 139.5, '**Top-1 hit:**', { size: 7.0, color: INK, anchor: 'middle' });
   L.text(a, 276.5, 151.5, 'CHEMBL354419', { size: 6.6, color: BLUE, anchor: 'middle' });

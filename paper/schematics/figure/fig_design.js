@@ -185,7 +185,7 @@ export default function draw(F, L) {
   L.rect(a, 1, 230, 129, 58, { r: 4.2, fill: '#EDF7F3', stroke: GREEN, width: 0.85 });
   drawShieldCheck(L, a, 16, 259, GREEN);
   L.text(a, 29, 244, '**3. Zero-trust check**', { size: 7.5, color: '#006B4E' });
-  L.text(a, 29, 257.5, '< 0.3 ms Vina rescore', { size: 6.9, color: INK });
+  L.text(a, 29, 257.5, '< 0.1 ms/pose rescore', { size: 6.9, color: INK });
   L.text(a, 29, 270.5, 'Bonds & box check', { size: 6.8, color: MUTED });
 
   L.arrow(a, [130, 259], [140, 259], { stroke: INK, width: 0.9, head: 3.3 });
