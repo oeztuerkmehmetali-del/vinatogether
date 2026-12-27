@@ -20,11 +20,14 @@ Institute for Biology & Center for Integrative Biological Signalling Studies (CI
 Structure-based virtual screening helps researchers prioritise candidate ligands before wet-lab synthesis, yet widely used docking engines remain slow on a single computer and require command-line installation, external structure-preparation tools, or institutional clusters. Existing browser tools run slowly on a single CPU thread in one tab, leaving the collective GPU and CPU capacity of a laboratory's everyday laptops, desktops, and smartphones unused.
 
 **VinaTogether** solves both bottlenecks in one open platform:
-- **Accelerated unified engine:** A refactored C++ and WebAssembly docking core uniting QuickVina 2 pocket search, QuickVina-W whole-protein blind search, row-parallel multicore grid setup, and flexibility-scaled early stopping, complemented by WebGPU pocket shaders in the browser.
-- **Zero-install collaborative browser app:** Prepares receptors (PROPKA 3-inspired pKa + `reduce.wasm`) and ligands (`obabel.wasm` + lazy-loaded RDKit ETKDGv3/MMFF94s multi-pucker `rdkit_etkdg.wasm` on SMILES/2D inputs) at a user-selectable pH (default `7.4`), detects pockets (`fpocket.wasm`), and pools laptops, desktops, and smartphones over one encrypted WebRTC link with zero compute server.
-- **Reproducible sharing & peer review:** Verifies shared-room inputs with **SHA-256**, physically rescores every returned pose locally (`< 0.3 ms`), autosaves progress, and exports portable `.json` session files (plus `.csv` and PyMOL `.p1m`) so interrupted screens resume anywhere and completed runs can be reopened for sharing or peer review.
 
-![Figure 1. VinaTogether architecture: zero-install browser pooling and unified accelerated docking core.](paper/fig_design.png)
+- **Accelerated unified engine:** Refactored C++/Wasm core uniting QuickVina 2 pocket search, QuickVina-W blind search, row-parallel multicore grids, and flexibility-scaled early stopping, plus WebGPU pocket shaders.
+
+- **Zero-install browser pooling:** Prepares receptors (PROPKA 3-inspired pKa + `reduce.wasm`) and ligands (`obabel.wasm` + lazy RDKit ETKDGv3/MMFF94s multi-pucker) at user-selectable pH (default `7.4`), detects pockets (`fpocket.wasm`), and pools laptops, desktops, and phones over one encrypted WebRTC URL with no compute server.
+
+- **Reproducible sharing & peer review:** Verifies shared-room inputs with **SHA-256**, physically rescores returned poses locally (`< 0.3 ms`), autosaves progress, and exports portable `.json` sessions (plus `.csv` and PyMOL `.p1m`) for resuming, sharing, and peer review.
+
+<p align="center"><img src="paper/fig_design.png" width="96%" alt="Figure 1. VinaTogether architecture"></p>
 
 ---
 
@@ -34,23 +37,23 @@ Structure-based virtual screening helps researchers prioritise candidate ligands
 
 Each engine was evaluated head-to-head via the native C++ CLI on identical prepared CASF-2016 inputs, boxes, and random seeds (16,245 cross-target screening pairs per engine).
 
-| Engine | Pocket Top-1 (≤ 2 Å) | Pocket Speed | Blind Top-1 (≤ 2 Å) | Screening EF₁% (tie-avg.) | Flexible (10+ bonds, *n*=45) | Take-home |
+| Engine | Pocket Top-1 | Speed | Blind Top-1 | EF₁% | Flex (10+) | Role |
 |---|---:|---:|---:|---:|---:|---|
-| **QuickVina 2.1** (baseline) | **62.8%** | 1.00× | 23.2% | **8.05** | **35.6%** | Reference pocket baseline |
-| **QuickVina-W** (baseline) | 61.1% | 0.57× | **29.1%** | 7.69 | 31.1% | Reference blind baseline |
-| **VinaTogether Standard** (ours) | 61.1% | 1.67× | 25.6% | 7.82 | 33.3% | Full-budget pocket search at 1.67–1.73× speed |
-| **VinaTogether Wide** (ours) | 61.1% | 1.28× | **29.1%** | 7.69 | 31.1% | Single-thread bit-for-bit QuickVina-W parity at **1.60×** on blind boxes (1.62× median; QVW's intended use) and **2.26×** on known pockets (1.79× median) on the same GCC 15 toolchain |
-| **VinaTogether Wide-Quick** (ours) | 58.9% | 3.60× | 18.6% | 7.10 | 33.3% | Rapid pocket triage (3.60–3.89× faster) with modest accuracy trade-off (−3.9 pp Top-1, −1.39 pp AUC) |
-| **VinaTogether Quick** (ours) | 55.4% | **4.40×** | 20.0% | 5.83 | 22.2% | Maximum throughput (4.40–4.52×) trading higher accuracy loss for peak speed |
+| **QuickVina 2.1** | **62.8%** | 1.00× | 23.2% | **8.05** | **35.6%** | Pocket baseline |
+| **QuickVina-W** | 61.1% | 0.57× | **29.1%** | 7.69 | 31.1% | Blind baseline |
+| **VT Standard** | 61.1% | 1.67× | 25.6% | 7.82 | 33.3% | Fast full-budget pocket |
+| **VT Wide** | 61.1% | 1.28× | **29.1%** | 7.69 | 31.1% | Bit-exact QVW (1.6× blind) |
+| **VT Wide-Quick** | 58.9% | 3.60× | 18.6% | 7.10 | 33.3% | Balanced pocket triage |
+| **VT Quick** | 55.4% | **4.40×** | 20.0% | 5.83 | 22.2% | Fastest pocket triage |
 
-*External published CASF-2016 baselines:* Official AutoDock Vina ensemble-rescoring `EF₁% = 7.70` (Su et al., 2019), `52.3%` pocket Top-1 (Cai et al., 2024, RDKit 3D), `34–47%` blind Top-1 (Che & Zhang, 2025, homomer-stripped chains, `+2 Å` box, exh 8 & 64); SMINA `47.3%`, QuickVina 2 `35.8%`, QuickVina-W `35.5%` (Lacour et al., 2026, single SMILES-rebuilt conformers).
+*External CASF-2016 baselines: Vina `EF₁% = 7.70` (Su et al., 2019), `52.3%` pocket Top-1 (Cai et al., 2024), `34–47%` monomer blind (Che & Zhang, 2025); SMINA `47.3%`, QV2 `35.8%`, QVW `35.5%` (Lacour et al., 2026).*
 
-### 2. VinaTogether Live 5-Device Browser Pooling (`N = 300` ChEMBL + ZINC compounds on PDB 3PTB)
+### 2. Live 5-Device Browser Pooling (`N = 300` ChEMBL + ZINC, PDB 3PTB)
 
-| VinaTogether Mode | 1 Device (Laptop, post-prep / total) | 5 Devices (4 PCs + Phone, post-prep / total) | Multi-Device Speed-up | Quick vs Standard Parity | Top-Hit Consistency |
+| Mode | 1 Device (post-prep / total) | 5 Devices (post-prep / total) | Speedup | Quick vs Std | Top-5 |
 |---|---:|---:|---:|---:|---|
-| **VinaTogether Standard** (ours) | 336 s / 345 s | **78 s / 86 s** | **4.3×** (4.0× end-to-end) | ref. (Standard) | Top-5 led by `CHEMBL354419` |
-| **VinaTogether Quick** (ours) | 100 s / 107 s | **34 s / 41 s** | **2.9×** (2.6× end-to-end; 9.9× / 8.4× vs 1-device Standard) | **ρ = 0.951** vs Standard | Identical top-5 set (`5/5`, `CHEMBL354419` #1) |
+| **VT Standard** | 336 / 345 s | **78 / 86 s** | **4.3×** (4.0× total) | ref. | `CHEMBL354419` #1 |
+| **VT Quick** | 100 / 107 s | **34 / 41 s** | **2.9×** (9.9× vs 1-dev Std) | **ρ = 0.951** | Identical (5/5) |
 
 All **300/300** compounds prepared cleanly at pH 7.4 across x86 CPU, WebGPU, and mobile ARM peers with **0 pose verification rejections**. Separately, compiling the engine to browser WebAssembly on single-precision (`f32`) grids matched native double-precision C++ across all 57 official CASF-2016 cluster representatives (`benchmarks/casf2016/results/browser_wasm_rep57_pocket_e8.tsv`: Standard Top-1 `64.9%` vs `63.2%`, identical `73.7%` Top-3 and `1.05 Å` median RMSD, affinity Pearson `R = 0.971`).
 
@@ -64,33 +67,31 @@ All **300/300** compounds prepared cleanly at pH 7.4 across x86 CPU, WebGPU, and
 
 Scaling stagnation patience to 20% of each ligand's degree-of-freedom budget accelerates known-pocket docking **3.6–4.4×** with a measurable speed–accuracy trade-off (−3.9 pp pocket Top-1 in **Wide-Quick**, −7.4 pp in **Quick**; on 10+ rotatable bonds, *n*=45, Wide-Quick recovered 15/45 vs 10/45 for Quick). Combining single-thread spatial neighbour-list refactoring (2.3×, 3.32 s → 1.42 s) with row-parallel Boost.Thread grid construction (4.0× across 6 cores to 0.35 s) cuts six-core blind grid setup **8.5×** relative to six-thread QuickVina 2.1 (3.02 s → 0.35 s), lifting end-to-end six-core parallel efficiency to **89.5%**.
 
-![Figure 2. Runtime vs pose accuracy, flexible-ligand recovery, and six-core blind grid scaling.](paper/fig_costpose.png)
+<p align="center"><img src="paper/fig_costpose.png" width="96%" alt="Figure 2. Runtime vs accuracy, flexibility strata, and six-core blind grid scaling"></p>
 
 ### Cross-docking virtual screening across 57 protein families (16,245 pairs per engine)
 
-**VinaTogether Standard** runs 1.73× faster than QuickVina 2.1 (tie-averaged `EF₁%` 7.82 vs 8.05, `−0.23 [−1.41, +0.91]`; `ΔROC-AUC −0.95 [−1.96, −0.08]`), **VinaTogether Wide** reproduces QuickVina-W identically in single-threaded runs at 2.24× its speed (`EF₁%` 7.69), and **Wide-Quick** accelerates screening **3.89×** while trading modest full-list discrimination (`ΔROC-AUC −1.39 [−2.77, −0.25]`, tie-averaged `ΔEF₁% −0.96 [−2.83, +0.42]`).
+**VinaTogether Standard** runs 1.73× faster than QuickVina 2.1 (tie-averaged `EF₁%` 7.82 vs 8.05, `−0.23 [−1.41, +0.91]`; `ΔROC-AUC −0.95 [−1.96, −0.08]`), **VinaTogether Wide** reproduces QuickVina-W identically in single-threaded runs at 2.24× its speed (`EF₁%` 7.69), and **Wide-Quick** accelerates screening **3.89×** (`ΔROC-AUC −1.39 [−2.77, −0.25]`, tie-averaged `ΔEF₁% −0.96 [−2.83, +0.42]`).
 
-![Figure 3. CASF-2016 scoring, cluster ranking, and 57-target forward screening enrichment.](paper/fig_screening.png)
+<p align="center"><img src="paper/fig_screening.png" width="96%" alt="Figure 3. CASF-2016 scoring, ranking, and cross-docking enrichment"></p>
 
 ### Live heterogeneous 5-device browser pooling
 
 Adding a desktop PC, Linux workstation, cloud VM, and smartphone to the host laptop over one WebRTC room link compresses a 300-compound screen **4.3×** in Standard mode and **2.9×** in Quick mode without stragglers.
 
-![Figure 4. Live 1-to-5 device browser pooling across laptop, desktop, workstation, cloud VM, and smartphone.](paper/fig_sessionmerged.png)
+<p align="center"><img src="paper/fig_sessionmerged.png" width="92%" alt="Figure 4. Live 1-to-5 device browser pooling"></p>
 
 ---
 
 ## Extended Figures (Supplementary Information)
 
-Complex benchmark tables are presented as data-verified vector figures in the manuscript (original Extended Tables E2–E3 remain revertible via `\useSIFiguresfalse` in `paper/main.tex` or git tag [`si-tables-v1`](https://github.com/oeztuerkmehmetali-del/vinatogether/tree/si-tables-v1)). **Extended Table E1** (technical parameters & protocol) and **Extended Table E2** (5-device pooling breakdown) remain compact tables in the PDF.
+Complex benchmark tables are shown as data-verified vector figures (original Extended Tables E2–E3 remain revertible via `\useSIFiguresfalse` in `paper/main.tex` or git tag [`si-tables-v1`](https://github.com/oeztuerkmehmetali-del/vinatogether/tree/si-tables-v1)). **Extended Table E1** (technical parameters) and **Extended Table E2** (5-device pooling) stay compact tables in the PDF.
 
-### Extended Figure E1 — Browser backend & in-browser preparation validation (`N = 57`)
+<p align="center"><img src="paper/fig_ext_browser.png" width="96%" alt="Extended Figure E1. Browser backend and prep validation (N = 57)"></p>
+<p align="center"><sub><b>Extended Figure E1.</b> Browser docking backends and end-to-end preparation redocking across 57 CASF-2016 families.</sub></p>
 
-![Extended Figure E1. Browser docking backends and end-to-end preparation redocking across 57 CASF-2016 families.](paper/fig_ext_browser.png)
-
-### Extended Figure E2 — Extended CASF-2016 statistics & three-seed stability
-
-![Extended Figure E2. Three-seed stability, blind recovery ≤ 4 Å, McNemar tests, size-controlled screening, and paired 95% CIs.](paper/fig_ext_stats.png)
+<p align="center"><img src="paper/fig_ext_stats.png" width="96%" alt="Extended Figure E2. Extended CASF-2016 statistics and three-seed stability"></p>
+<p align="center"><sub><b>Extended Figure E2.</b> Three-seed stability, blind recovery ≤ 4 Å, McNemar tests, size-controlled screening, and paired 95% CIs.</sub></p>
 
 ---
 
