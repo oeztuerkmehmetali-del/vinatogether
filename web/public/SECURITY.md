@@ -155,7 +155,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 ```bash
 cd web
 npm ci
-npx vitest run   # Runs 262 unit, cryptographic, parser & Wasm security tests
+npx vitest run   # Runs 263 unit, cryptographic, parser & Wasm security tests
 VITE_NOSTR_RELAYS="wss://vinatogether.uni-example.edu/relay" \
 VITE_STUN_URLS="stun:stun.uni-example.edu:3478" \
 VITE_CSP_CONNECT_SRC="wss://vinatogether.uni-example.edu" \

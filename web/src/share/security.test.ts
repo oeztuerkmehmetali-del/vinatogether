@@ -458,8 +458,8 @@ describe('security: 3Dmol SDF sanitizer, parser bounds, CSV formula injection & 
     expect(v4).not.toContain('__proto__');
   });
 
-  it('verifies all 5 compiled Wasm JS wrappers embed stack-cookie overflow guards and 1 GB prep heap caps', () => {
-    for (const rel of ['../../tools/build/fpocket.js', '../../tools/build/reduce.js', '../../tools/build/obabel.js']) {
+  it('verifies all 6 compiled Wasm JS wrappers embed stack-cookie overflow guards and 1 GB prep heap caps', () => {
+    for (const rel of ['../../tools/build/fpocket.js', '../../tools/build/reduce.js', '../../tools/build/obabel.js', '../../tools/build/rdkit_etkdg.js']) {
       const js = readFileSync(new URL(rel, import.meta.url), 'utf8');
       expect(js).toContain('checkStackCookie');
       expect(js).toContain('1073741824'); // -sMAXIMUM_MEMORY=1GB
@@ -642,7 +642,7 @@ describe('security: 3Dmol SDF sanitizer, parser bounds, CSV formula injection & 
       poses: [{ coords: clashCoords, affinity: clashPose.qvina.affinity, rmsdLower: 0, rmsdUpper: 0 }],
     })).toBe(false);
 
-    // Zero false rejections on all 300 real docked poses in example-session.json under tightened pose-0 strain & box bounds
+    // Zero false rejections on all 300 real docked poses in example-session.json under RAW verify() (no canonicalization workaround)
     const exState = decodeState(JSON.parse(readFileSync(new URL('../../public/example-session.json', import.meta.url), 'utf8')));
     const exV = createResultVerifier(
       exState.receptor,
@@ -655,10 +655,7 @@ describe('security: 3Dmol SDF sanitizer, parser bounds, CSV formula injection & 
       const row = exState.rows[idx];
       if (!row.poses.length || !row.ligand) continue;
       exChecked++;
-      const canonLig = exV.canonicalLigand(idx, row.ligand);
-      const sameTypes = canonLig.atoms.every((a, k) => a.type === row.ligand!.atoms[k]?.type);
-      const poses = sameTypes ? row.poses : exV.canonicalPoses(idx, row.poses);
-      if (!exV.verify(idx, { engine: 'wasm-mt', secs: row.secs ?? 1, ligand: canonLig, poses })) exRejected++;
+      if (!exV.verify(idx, { engine: 'wasm-mt', secs: row.secs ?? 1, ligand: row.ligand, poses: row.poses })) exRejected++;
     }
     expect(exChecked).toBe(300);
     expect(exRejected).toBe(0);

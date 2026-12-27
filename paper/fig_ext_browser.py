@@ -58,7 +58,7 @@ ROWS = [
     ("Browser Wasm Quick (f32)",        59.6, 68.4, 1.16, 0.936, 0.40, "wasm"),
     ("WebGPU Standard + fallback*",     70.2, 75.4, 1.02, 0.973, 0.24, "gpu"),
     ("WebGPU Quick + fallback*",        64.9, 73.7, 1.22, 0.888, 0.56, "gpu"),
-    ("Browser prep: 3D .mol2",          68.4, 71.9, 0.84, 0.920, 0.51, "prep"),
+    ("Browser prep: 3D .mol2",          68.4, 71.9, 0.93, 0.921, 0.51, "prep"),
     ("Browser prep: 1D SMILES (1 conf)",50.9, 59.6, 1.91, 0.861, 0.72, "prep"),
     ("Browser prep: 1D SMILES (multi)", 57.9, 66.7, 1.74, 0.918, 0.55, "prep"),
 ]
@@ -130,7 +130,8 @@ for yi, (lbl, t1, t3, rmsd, r, mae, grp) in zip(y, rows):
     col = INK if "Native" in lbl else GROUP_COL[grp]
     axB.plot([0, rmsd], [yi, yi], color=col, linewidth=1.2, alpha=0.45, zorder=2)
     axB.scatter([rmsd], [yi], s=30, color=col, edgecolor="white", linewidth=0.45, zorder=4)
-    axB.text(rmsd + 0.055, yi, f"{rmsd:.2f}", ha="left", va="center", fontsize=6.4, color=INK)
+    axB.text(rmsd + 0.055, yi, f"{rmsd:.2f}", ha="left", va="center", fontsize=6.4, color=INK,
+             bbox=dict(boxstyle="square,pad=0.06", facecolor="white", edgecolor="none", alpha=0.88), zorder=5)
 
 axB.set_yticks(y)
 axB.set_yticklabels([])

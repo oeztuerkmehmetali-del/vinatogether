@@ -101,4 +101,39 @@ describe('PROPKA 3 empirical receptor pKa predictor', () => {
     const rec = receptorFromPdb(patched);
     expect(rec.ad.includes('NA')).toBe(false); // HIP has BOTH ND1-H and NE2-H -> no NA acceptor!
   });
+
+  it('distinguishes Asn/Gln amide donor (ND2) from carbonyl acceptor (OD1) and detects heme cofactor FE', () => {
+    // 1. ASN OD1 facing ASP should NOT produce a donor stabilization shift; ND2 facing ASP SHOULD
+    const asnOToAsp = [
+      atomLine(1, 'CG', 'ASP', 'A', 10, 0, 0, 0, 'C'),
+      atomLine(2, 'OD1', 'ASP', 'A', 10, 1.2, 0, 0, 'O'),
+      atomLine(3, 'OD2', 'ASP', 'A', 10, -0.6, 1.0, 0, 'O'),
+      atomLine(4, 'OD1', 'ASN', 'A', 11, 3.9, 0, 0, 'O'), // 2.7 A carbonyl acceptor to ASP OD1
+      atomLine(5, 'ND2', 'ASN', 'A', 11, 8.0, 0, 0, 'N'), // far away
+      'END',
+    ].join('\n');
+    const asnNToAsp = [
+      atomLine(1, 'CG', 'ASP', 'A', 10, 0, 0, 0, 'C'),
+      atomLine(2, 'OD1', 'ASP', 'A', 10, 1.2, 0, 0, 'O'),
+      atomLine(3, 'OD2', 'ASP', 'A', 10, -0.6, 1.0, 0, 'O'),
+      atomLine(4, 'ND2', 'ASN', 'A', 11, 3.9, 0, 0, 'N'), // 2.7 A amide donor to ASP OD1
+      atomLine(5, 'OD1', 'ASN', 'A', 11, 8.0, 0, 0, 'O'), // far away
+      'END',
+    ].join('\n');
+    const rO = predictReceptorPka(asnOToAsp, 7.4).residues.find((r) => r.resName === 'ASP')!;
+    const rN = predictReceptorPka(asnNToAsp, 7.4).residues.find((r) => r.resName === 'ASP')!;
+    expect(rO.dpkaHb).toBeCloseTo(0, 5);
+    expect(rN.dpkaHb).toBeLessThan(-0.7);
+
+    // 2. Heme cofactor FE (HETATM in HEM) detected by element and shifts proximal axial CYS to CYM
+    const hemePdb = [
+      atomLine(1, 'CA', 'CYS', 'A', 30, 0, 0, 0, 'C'),
+      atomLine(2, 'SG', 'CYS', 'A', 30, 1.8, 0, 0, 'S'),
+      atomLine(3, 'FE', 'HEM', 'A', 400, 4.1, 0, 0, 'Fe', 'HETATM'), // 2.3 A heme-Fe axial ligation
+      'END',
+    ].join('\n');
+    const cysHeme = predictReceptorPka(hemePdb, 7.4).residues.find((r) => r.resName === 'CYS')!;
+    expect(cysHeme.pka).toBeLessThan(7.4);
+    expect(cysHeme.state).toBe('CYM');
+  });
 });

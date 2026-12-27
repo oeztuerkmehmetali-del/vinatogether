@@ -99,7 +99,7 @@ interface TitratableGroup {
 
 interface PolarPartner {
   resKey: string;
-  kind: 'ROH' | 'AMD' | 'TRP' | 'BB_NH' | 'BB_CO';
+  kind: 'ROH' | 'AMD_NH' | 'AMD_CO' | 'TRP' | 'BB_NH' | 'BB_CO';
   x: number; y: number; z: number;
   // Optional donor heavy-atom reference for angular check (e.g. C for BB_CO, CA/C for BB_NH)
   ax?: number; ay?: number; az?: number;
@@ -176,8 +176,11 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
     const x = Number(l.slice(30, 38)), y = Number(l.slice(38, 46)), z = Number(l.slice(46, 54));
     if (![x, y, z].every(Number.isFinite)) continue;
 
-    if (METAL_CHARGE[rawRes] !== undefined) {
-      metals.push({ resKey, resName: rawRes, charge: METAL_CHARGE[rawRes], x, y, z });
+    const metalKey = METAL_CHARGE[rawRes] !== undefined
+      ? rawRes
+      : (l.startsWith('HETATM') && METAL_CHARGE[el.toUpperCase()] !== undefined ? el.toUpperCase() : null);
+    if (metalKey !== null) {
+      metals.push({ resKey, resName: rawRes, charge: METAL_CHARGE[metalKey], x, y, z });
     }
     const vol = el === 'C' ? (isSp2Carbon(rawRes, name) ? VDW_VOL.C : VDW_VOL.C4) : (VDW_VOL[el] ?? 1.0);
     const ha: HeavyAtom = { chain, resSeq, iCode, resKey, resName: rawRes, name, el, x, y, z, vol };
@@ -220,12 +223,12 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
     else if (nr === 'THR') { const o = r.atoms.get('OG1'); if (o) partners.push({ resKey: r.resKey, kind: 'ROH', x: o.x, y: o.y, z: o.z }); }
     else if (nr === 'ASN') {
       const n = r.atoms.get('ND2'), o = r.atoms.get('OD1');
-      if (n) partners.push({ resKey: r.resKey, kind: 'AMD', x: n.x, y: n.y, z: n.z });
-      if (o) partners.push({ resKey: r.resKey, kind: 'AMD', x: o.x, y: o.y, z: o.z });
+      if (n) partners.push({ resKey: r.resKey, kind: 'AMD_NH', x: n.x, y: n.y, z: n.z });
+      if (o) partners.push({ resKey: r.resKey, kind: 'AMD_CO', x: o.x, y: o.y, z: o.z });
     } else if (nr === 'GLN') {
       const n = r.atoms.get('NE2'), o = r.atoms.get('OE1');
-      if (n) partners.push({ resKey: r.resKey, kind: 'AMD', x: n.x, y: n.y, z: n.z });
-      if (o) partners.push({ resKey: r.resKey, kind: 'AMD', x: o.x, y: o.y, z: o.z });
+      if (n) partners.push({ resKey: r.resKey, kind: 'AMD_NH', x: n.x, y: n.y, z: n.z });
+      if (o) partners.push({ resKey: r.resKey, kind: 'AMD_CO', x: o.x, y: o.y, z: o.z });
     } else if (nr === 'TRP') {
       const n = r.atoms.get('NE1'); if (n) partners.push({ resKey: r.resKey, kind: 'TRP', x: n.x, y: n.y, z: n.z });
     }
@@ -355,8 +358,8 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
           }
           hb += 0.85 * ang * ramp(d, 2.55, 3.45);
         }
-      } else if (p.kind === 'ROH' || p.kind === 'AMD' || p.kind === 'TRP') {
-        // Neutral polar sidechains stabilize anionic acids (negative shift) and cationic HIS (positive shift for AMD/ROH)
+      } else if (p.kind === 'ROH' || p.kind === 'AMD_NH' || p.kind === 'TRP') {
+        // Sidechain H-bond donors (ROH, amide NH2, Trp NE1) stabilize anionic acids (negative shift)
         if (g.kind === 'COO') {
           const c1 = p.kind === 'ROH' ? 2.55 : 2.70;
           hb += -0.85 * ramp(d, c1, c1 + 0.9);
@@ -364,7 +367,10 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
           hb += -0.85 * ramp(d, 3.2, 4.1);
         } else if (g.kind === 'TYR') {
           hb += -0.85 * ramp(d, 2.65, 3.55);
-        } else if (g.kind === 'HIS' && p.kind === 'AMD') {
+        }
+      } else if (p.kind === 'AMD_CO') {
+        // Sidechain amide carbonyl oxygen (OD1/OE1) acts as an H-bond acceptor stabilizing cationic HIS
+        if (g.kind === 'HIS') {
           hb += 0.85 * ramp(d, 2.65, 3.55);
         }
       }
