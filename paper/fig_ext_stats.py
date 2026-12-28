@@ -170,14 +170,14 @@ VAL_FS = 6.8  # Uniform inline numeric label size across all panels (matching Fi
 fig = plt.figure(figsize=(6.9, 5.18))
 
 # Row 1: Panels A, B, C (flush left margin, generous gutter below Row 1 for legends)
-axA = fig.add_axes([0.118, 0.680, 0.282, 0.258])
-axB = fig.add_axes([0.432, 0.680, 0.205, 0.258])
-axC = fig.add_axes([0.668, 0.680, 0.318, 0.258])
+axA = fig.add_axes([0.118, 0.680, 0.270, 0.258])
+axB = fig.add_axes([0.415, 0.680, 0.232, 0.258])
+axC = fig.add_axes([0.676, 0.680, 0.310, 0.258])
 
-# Row 2: Panels D, E, F1, F2 (extra width on E so all values render cleanly at 6.8 pt)
-axD  = fig.add_axes([0.118, 0.232, 0.215, 0.258])
-axE  = fig.add_axes([0.358, 0.232, 0.315, 0.258])
-axF1 = fig.add_axes([0.698, 0.232, 0.134, 0.258])
+# Row 2: Panels D, E, F1, F2 (extra width on D & E so all values render cleanly at 6.8 pt)
+axD  = fig.add_axes([0.118, 0.232, 0.222, 0.258])
+axE  = fig.add_axes([0.366, 0.232, 0.308, 0.258])
+axF1 = fig.add_axes([0.700, 0.232, 0.132, 0.258])
 axF2 = fig.add_axes([0.850, 0.232, 0.136, 0.258])
 
 for ax in (axA, axB, axC, axD, axE, axF1, axF2):
@@ -208,40 +208,41 @@ panel_title(axA, "A", "3-seed stability (N = 57)")
 axA.legend(loc="upper left", bbox_to_anchor=(-0.03, -0.320), ncol=3, frameon=False,
            handlelength=0.95, columnspacing=0.65, handletextpad=0.35, fontsize=7.0)
 
-# ---- Panel B: 3-seed Top-1 spread (individual dots + mean ± SD) ----
+# ---- Panel B: 3-seed Top-1 spread (individual dots + mean ± SD, aligned right column) ----
 for yi, e in zip(y, order):
     vals = seed_stats[e][0]
     m = vals.mean()
     sd = vals.std(ddof=1)
-    jitter = np.array([-0.11, 0.0, 0.11])
+    jitter = np.array([-0.14, 0.0, 0.14])
     axB.scatter(vals, yi + jitter, s=16, color=SKY, edgecolor=BLUE, linewidth=0.6, zorder=4,
                 label="Individual seed" if yi == 0 else None)
     if sd > 0.05:
-        axB.plot([m - sd, m + sd], [yi, yi], color=INK, linewidth=1.3, zorder=3)
-    axB.scatter([m], [yi], s=26, color=INK, marker="|", linewidth=1.8, zorder=5)
-    axB.text(m, yi + 0.28, f"{m:.1f}±{sd:.1f}", ha="center", va="bottom", fontsize=VAL_FS, color=SLATE)
+        axB.plot([m - sd, m + sd], [yi, yi], color=INK, linewidth=1.35, zorder=3)
+    axB.scatter([m], [yi], s=28, color=INK, marker="|", linewidth=1.8, zorder=5)
+    axB.text(71.2, yi, f"{m:.1f}±{sd:.1f}", ha="left", va="center", fontsize=VAL_FS, color=SLATE)
 
 axB.set_yticks(y)
 axB.set_yticklabels([])
-axB.set_xlim(47, 72)
-axB.set_xticks([50, 55, 60, 65, 70])
+axB.set_xlim(48, 86.5)
+axB.set_xticks([50, 60, 70])
 axB.set_xlabel("Top-1 recovery (%)")
 panel_title(axB, "B", "3-seed Top-1")
 
 # ---- Panel C: Blind ≤ 4 Å (site vs pose) + single-chain homomer ref band ----
-axC.axvspan(55, 69, color="#FDEBD0", alpha=0.65, zorder=0, lw=0)
-axC.text(62.0, 5.42, "Single-chain\nlit. 55–69%", ha="center", va="bottom", fontsize=VAL_FS, color="#9C5700", linespacing=1.05)
-h = 0.36
+axC.axvspan(55, 69, color="#FDEBD0", alpha=0.70, zorder=0, lw=0)
+axC.text(62.0, 2.50, "Single-\nchain lit.\n55–69%", ha="center", va="center",
+         fontsize=VAL_FS, color="#9C5700", fontweight="bold", linespacing=1.18)
+h = 0.38
 for yi, e in zip(y, order):
     site, pose = BLIND_4A[e]
     axC.barh(yi + h / 2, site, height=h, color=SKY, edgecolor="none", label="Site ≤ 4 Å" if yi == 0 else None, zorder=3)
     axC.barh(yi - h / 2, pose, height=h, color=BLUE, edgecolor="none", label="Pose ≤ 4 Å" if yi == 0 else None, zorder=3)
-    axC.text(site + 0.8, yi + h / 2, f"{site:.1f}", ha="left", va="center", fontsize=VAL_FS, color=SLATE)
-    axC.text(pose + 0.8, yi - h / 2, f"{pose:.1f}", ha="left", va="center", fontsize=VAL_FS, color=INK)
+    axC.text(site - 0.9, yi + h / 2, f"{site:.1f}", ha="right", va="center", fontsize=VAL_FS, color=INK, fontweight="bold", zorder=4)
+    axC.text(pose - 0.9, yi - h / 2, f"{pose:.1f}", ha="right", va="center", fontsize=VAL_FS, color="white", fontweight="bold", zorder=4)
 
 axC.set_yticks(y)
 axC.set_yticklabels([])
-axC.set_xlim(15, 72)
+axC.set_xlim(15, 71)
 axC.set_xticks([20, 35, 50, 65])
 axC.set_xlabel("Intact-assembly recovery (%)")
 panel_title(axC, "C", "Blind ≤ 4 Å (N = 285)")
@@ -257,11 +258,11 @@ for yi, e in zip(y, order):
         axD.barh(yi, d, height=0.56, color=col, alpha=0.86, zorder=3)
     else:
         axD.scatter([0], [yi], s=24, color=INK, zorder=4)
-    axD.text(0.80 if e == "qv21" else 0.55, yi, f"{d:+.1f} ({ptxt})" if e != "qv21" else "ref.", ha="left", va="center", fontsize=VAL_FS, color=INK)
+    axD.text(1.15 if e == "qv21" else 0.65, yi, f"{d:+.1f} ({ptxt})" if e != "qv21" else "ref.", ha="left", va="center", fontsize=VAL_FS, color=INK)
 
 axD.set_yticks(y)
 axD.set_yticklabels([ENG_LABELS[e] for e in order])
-axD.set_xlim(-9.5, 13.5)
+axD.set_xlim(-9.5, 15.2)
 axD.set_xticks([-8, -4, 0])
 axD.set_xlabel("ΔTop-1 vs QV 2.1 (pp)")
 panel_title(axD, "D", r"Pocket McNemar")

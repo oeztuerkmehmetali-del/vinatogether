@@ -104,19 +104,19 @@ for ek, lbl, col in zip(eng_keys, labels, colors):
         fmt="o", markersize=5.4, color=col, markeredgecolor="white", markeredgewidth=0.65,
         ecolor=col, elinewidth=0.8, capsize=1.8, alpha=0.92, zorder=3,
     )
-    halo = {"boxstyle": "round,pad=0.12", "facecolor": "white", "edgecolor": "none", "alpha": 0.86}
+    halo = {"boxstyle": "round,pad=0.12", "facecolor": "white", "edgecolor": "none", "alpha": 0.90}
     if ek == "qv21":
-        axA.annotate(lbl, (rt, t1), xytext=(5, 8), textcoords="offset points", fontsize=7.0, ha="left", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate(lbl, (rt, t1), xytext=(6, 7), textcoords="offset points", fontsize=7.0, ha="left", color=col, fontweight="bold", bbox=halo, zorder=5)
     elif ek == "qvw":
-        axA.annotate(lbl, (rt, t1), xytext=(0, -17), textcoords="offset points", fontsize=7.0, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate(lbl, (rt, t1), xytext=(-6, -16), textcoords="offset points", fontsize=7.0, ha="right", color=col, fontweight="bold", bbox=halo, zorder=5)
     elif ek == "vt_std":
-        axA.annotate("VT Standard\n(1.7×)", (rt, t1), xytext=(-6, 13), textcoords="offset points", fontsize=6.9, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate("VT Std\n(1.7×)", (rt, t1), xytext=(-5, 16), textcoords="offset points", fontsize=6.9, ha="right", color=col, fontweight="bold", bbox=halo, zorder=5)
     elif ek == "vt_w":
-        axA.annotate("VT Wide\n(1.3×)", (rt, t1), xytext=(0, -23), textcoords="offset points", fontsize=6.9, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate("VT Wide\n(1.3×)", (rt, t1), xytext=(0, -56), textcoords="offset points", fontsize=6.9, ha="center", color=col, fontweight="bold", bbox=halo, zorder=5)
     elif ek == "vt_std_quick":
-        axA.annotate(lbl, (rt, t1), xytext=(4, -16), textcoords="offset points", fontsize=6.9, ha="left", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate("VT Quick\n(4.4×)", (rt, t1), xytext=(5, -24), textcoords="offset points", fontsize=6.9, ha="left", color=col, fontweight="bold", bbox=halo, zorder=5)
     else:
-        axA.annotate("VT W-Quick\n(3.6×)", (rt, t1), xytext=(2, 11), textcoords="offset points", fontsize=6.9, ha="center", color=col, fontweight="bold", bbox=halo, zorder=4)
+        axA.annotate("VT W-Quick\n(3.6×)", (rt, t1), xytext=(-2, 11), textcoords="offset points", fontsize=6.9, ha="center", color=col, fontweight="bold", bbox=halo, zorder=5)
 
 axA.set_xscale("log")
 axA.set_xlim(2.3, 39)

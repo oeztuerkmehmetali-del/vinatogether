@@ -211,13 +211,13 @@ axB.barh(x + width_b / 2, auc_sc, width_b, xerr=[sc_err_lo, sc_err_hi], error_kw
 axB.set_yticks(x)
 axB.set_yticklabels([])
 axB.invert_yaxis()
-axB.set_xlim(50, 92.5)
+axB.set_xlim(50, 94.0)
 axB.set_xticks([50, 55, 60, 65, 70])
 axB.set_xlabel("ROC-AUC (%, 50 = random)")
 panel_title(axB, "B", "Forward screening (57 × 285)")
 
 for idx, (ef1, bed) in enumerate(zip(ef1s, bedrocs)):
-    axB.text(70.6, idx, f"EF1%: {ef1 + 1e-9:.1f} | BED: {bed + 1e-9:.1f}", va="center", ha="left", fontsize=6.8, color="#2B313B", fontweight="bold")
+    axB.text(71.5, idx, f"EF1%: {ef1 + 1e-9:.1f} | BED: {bed + 1e-9:.1f}", va="center", ha="left", fontsize=6.8, color="#2B313B", fontweight="bold")
 
 axB.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.48, -0.18), ncol=2, columnspacing=0.65, handlelength=0.9, handletextpad=0.3)
 for sp in ("top", "right"):

@@ -175,8 +175,15 @@ for yi, (lbl, t1, t3, rmsd, r, mae, grp) in zip(y, rows):
     col = INK if "Native" in lbl else GROUP_COL[grp]
     axB.plot([0, rmsd], [yi, yi], color=col, linewidth=1.2, alpha=0.45, zorder=2)
     axB.scatter([rmsd], [yi], s=30, color=col, edgecolor="white", linewidth=0.45, zorder=4)
-    axB.text(rmsd + 0.055, yi, f"{rmsd:.2f}", ha="left", va="center", fontsize=VAL_FS, color=INK,
-             bbox=dict(boxstyle="square,pad=0.06", facecolor="white", edgecolor="none", alpha=0.88), zorder=5)
+    if rmsd < 1.00:
+        axB.text(rmsd - 0.08, yi, f"{rmsd:.2f}", ha="right", va="center", fontsize=VAL_FS, color=INK,
+                 bbox=dict(boxstyle="square,pad=0.06", facecolor="white", edgecolor="none", alpha=0.88), zorder=5)
+    elif rmsd < 1.05:
+        axB.text(1.12, yi, f"{rmsd:.2f}", ha="left", va="center", fontsize=VAL_FS, color=INK,
+                 bbox=dict(boxstyle="square,pad=0.06", facecolor="white", edgecolor="none", alpha=0.88), zorder=5)
+    else:
+        axB.text(rmsd + 0.07, yi, f"{rmsd:.2f}", ha="left", va="center", fontsize=VAL_FS, color=INK,
+                 bbox=dict(boxstyle="square,pad=0.06", facecolor="white", edgecolor="none", alpha=0.88), zorder=5)
 
 axB.set_yticks(y)
 axB.set_yticklabels([])
@@ -212,7 +219,7 @@ for yi, (lbl, t1, t3, rmsd, r, mae, grp) in zip(y, rows):
 
 axD.set_yticks(y)
 axD.set_yticklabels([])
-axD.set_xlim(0.0, 0.96)
+axD.set_xlim(0.0, 1.02)
 axD.set_xticks([0.0, 0.25, 0.50, 0.75])
 axD.set_xticklabels(["0", "0.25", "0.5", "0.75"])
 axD.set_xlabel("MAE (kcal/mol)")
