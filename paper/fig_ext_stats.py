@@ -1,7 +1,7 @@
-"""Generate Extended Figure E2 (fig_ext_stats.pdf / .png) for the VinaTogether paper.
-Visual replacement for Extended Table E3 (CASF-2016 extended stats & 3-seed stability).
+"""Generate Supplementary Figure S1 (fig_ext_stats.pdf / .png) for the VinaTogether paper.
+Visual replacement for Supplementary Table S2 (CASF-2016 extended stats & 3-seed stability).
 Reads raw benchmarks/casf2016/results/multiseed_rep57_pocket_e8.tsv directly and asserts
-exact parity with every published number in Extended Table E3.
+exact parity with every published number in Supplementary Table S2.
 """
 from pathlib import Path
 import numpy as np
@@ -12,7 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.transforms import offset_copy
 
-def panel_title(ax, letter, title, size=8.4, y=1.05):
+def panel_title(ax, letter, title, size=9.2, y=1.045):
     ax.text(0.0, y, letter, transform=ax.transAxes, fontsize=size, fontweight="bold",
             color=INK, ha="left", va="bottom")
     t_off = offset_copy(ax.transAxes, fig=ax.figure, x=11.0, y=0.0, units="points")
@@ -24,16 +24,16 @@ plt.rcParams.update({
     "font.sans-serif": ["Liberation Sans", "Arial", "Helvetica"],
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
-    "font.size": 7.6,
-    "axes.labelsize": 7.6,
-    "xtick.labelsize": 7.0,
-    "ytick.labelsize": 7.1,
-    "legend.fontsize": 6.5,
-    "axes.linewidth": 0.65,
-    "xtick.major.width": 0.6,
-    "ytick.major.width": 0.6,
-    "xtick.major.size": 2.6,
-    "ytick.major.size": 2.6,
+    "font.size": 8.4,
+    "axes.labelsize": 8.4,
+    "xtick.labelsize": 7.6,
+    "ytick.labelsize": 7.6,
+    "legend.fontsize": 7.0,
+    "axes.linewidth": 0.7,
+    "xtick.major.width": 0.65,
+    "ytick.major.width": 0.65,
+    "xtick.major.size": 2.8,
+    "ytick.major.size": 2.8,
     "axes.edgecolor": "#1F242B",
     "text.color": "#1F242B",
     "axes.labelcolor": "#1F242B",
@@ -165,23 +165,24 @@ for e in ENG_KEYS:
 # Order top -> bottom = QV 2.1 down to VT Wide-Quick
 order = ENG_KEYS[::-1]
 y = np.arange(len(order), dtype=float)
+VAL_FS = 6.8  # Uniform inline numeric label size across all panels (matching Figs. 2 & 3)
 
 fig = plt.figure(figsize=(6.9, 5.10))
 
-# Row 1: Panels A, B, C (generous vertical gutter below Row 1 for legends)
-axA = fig.add_axes([0.130, 0.635, 0.275, 0.295])
-axB = fig.add_axes([0.440, 0.635, 0.200, 0.295])
-axC = fig.add_axes([0.675, 0.635, 0.305, 0.295])
+# Row 1: Panels A, B, C (flush left margin, generous gutter below Row 1 for legends)
+axA = fig.add_axes([0.118, 0.640, 0.282, 0.292])
+axB = fig.add_axes([0.432, 0.640, 0.205, 0.292])
+axC = fig.add_axes([0.668, 0.640, 0.318, 0.292])
 
-# Row 2: Panels D, E, F1, F2
-axD = fig.add_axes([0.130, 0.145, 0.205, 0.285])
-axE = fig.add_axes([0.365, 0.145, 0.270, 0.285])
-axF1 = fig.add_axes([0.675, 0.145, 0.145, 0.285])
-axF2 = fig.add_axes([0.838, 0.145, 0.145, 0.285])
+# Row 2: Panels D, E, F1, F2 (extra width on E so all values render cleanly at 6.8 pt)
+axD  = fig.add_axes([0.118, 0.148, 0.215, 0.285])
+axE  = fig.add_axes([0.358, 0.148, 0.315, 0.285])
+axF1 = fig.add_axes([0.698, 0.148, 0.134, 0.285])
+axF2 = fig.add_axes([0.850, 0.148, 0.136, 0.285])
 
 for ax in (axA, axB, axC, axD, axE, axF1, axF2):
     ax.grid(axis="x", color=GRID, linewidth=0.55, zorder=0)
-    ax.set_ylim(-0.6, len(order) - 0.4)
+    ax.set_ylim(-0.6, len(order) - 0.35)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.tick_params(axis="y", length=0)
@@ -189,55 +190,54 @@ for ax in (axA, axB, axC, axD, axE, axF1, axF2):
 # ---- Panel A: 3-seed outcome stability (stacked counts, N = 57) ----
 for yi, e in zip(y, order):
     _, a3, fl, no = seed_stats[e]
-    axA.barh(yi, a3, height=0.60, color=GREEN, label="All 3 seeds ≤ 2 Å" if yi == 0 else None, zorder=3)
-    axA.barh(yi, fl, left=a3, height=0.60, color=AMBER, label="Flipped (1–2/3)" if yi == 0 else None, zorder=3)
-    axA.barh(yi, no, left=a3 + fl, height=0.60, color=MUTED, alpha=0.80, label="0/3 seeds ≤ 2 Å" if yi == 0 else None, zorder=3)
-    axA.text(a3 / 2, yi, str(a3), ha="center", va="center", fontsize=6.4, color="white", fontweight="bold", zorder=4)
-    axA.text(a3 + fl / 2, yi, str(fl), ha="center", va="center", fontsize=6.2, color=INK, fontweight="bold", zorder=4)
-    axA.text(a3 + fl + no / 2, yi, str(no), ha="center", va="center", fontsize=6.4, color="white", fontweight="bold", zorder=4)
+    axA.barh(yi, a3, height=0.62, color=GREEN, label="All 3 ≤ 2 Å" if yi == 0 else None, zorder=3)
+    axA.barh(yi, fl, left=a3, height=0.62, color=AMBER, label="Flipped (1–2/3)" if yi == 0 else None, zorder=3)
+    axA.barh(yi, no, left=a3 + fl, height=0.62, color=MUTED, alpha=0.80, label="0/3 ≤ 2 Å" if yi == 0 else None, zorder=3)
+    axA.text(a3 / 2, yi, str(a3), ha="center", va="center", fontsize=VAL_FS, color="white", fontweight="bold", zorder=4)
+    axA.text(a3 + fl / 2, yi, str(fl), ha="center", va="center", fontsize=VAL_FS, color=INK, fontweight="bold", zorder=4)
+    axA.text(a3 + fl + no / 2, yi, str(no), ha="center", va="center", fontsize=VAL_FS, color="white", fontweight="bold", zorder=4)
     unan_pct = (a3 + no) / 57.0 * 100.0
-    axA.text(58.0, yi, f"{unan_pct:.1f}%", ha="left", va="center", fontsize=6.0, color=SLATE)
+    axA.text(58.2, yi, f"{unan_pct:.1f}%", ha="left", va="center", fontsize=VAL_FS, color=SLATE)
 
 axA.set_yticks(y)
 axA.set_yticklabels([ENG_LABELS[e] for e in order])
-axA.set_xlim(0, 69)
+axA.set_xlim(0, 72)
 axA.set_xticks([0, 19, 38, 57])
-axA.set_xlabel("Complexes (out of 57; % unanimous)")
+axA.set_xlabel("Complexes (N = 57; % unan.)")
 panel_title(axA, "A", "3-seed stability (N = 57)")
-axA.legend(loc="upper left", bbox_to_anchor=(-0.03, -0.275), ncol=3, frameon=False,
-           handlelength=0.95, columnspacing=0.65, handletextpad=0.35, fontsize=6.2)
+axA.legend(loc="upper left", bbox_to_anchor=(-0.03, -0.285), ncol=3, frameon=False,
+           handlelength=0.95, columnspacing=0.65, handletextpad=0.35, fontsize=7.0)
 
 # ---- Panel B: 3-seed Top-1 spread (individual dots + mean ± SD) ----
 for yi, e in zip(y, order):
     vals = seed_stats[e][0]
     m = vals.mean()
     sd = vals.std(ddof=1)
-    # Jitter tiny vertically so identical dots remain readable
-    jitter = np.array([-0.13, 0.0, 0.13])
+    jitter = np.array([-0.11, 0.0, 0.11])
     axB.scatter(vals, yi + jitter, s=16, color=SKY, edgecolor=BLUE, linewidth=0.6, zorder=4,
                 label="Individual seed" if yi == 0 else None)
     if sd > 0.05:
         axB.plot([m - sd, m + sd], [yi, yi], color=INK, linewidth=1.3, zorder=3)
     axB.scatter([m], [yi], s=26, color=INK, marker="|", linewidth=1.8, zorder=5)
-    axB.text(m, yi + 0.30, f"{m:.1f}±{sd:.1f}", ha="center", va="bottom", fontsize=5.8, color=SLATE)
+    axB.text(m, yi + 0.28, f"{m:.1f}±{sd:.1f}", ha="center", va="bottom", fontsize=VAL_FS, color=SLATE)
 
 axB.set_yticks(y)
 axB.set_yticklabels([])
 axB.set_xlim(47, 72)
 axB.set_xticks([50, 55, 60, 65, 70])
 axB.set_xlabel("Top-1 recovery (%)")
-panel_title(axB, "B", "3-seed Top-1 (mean ± SD)")
+panel_title(axB, "B", "3-seed Top-1")
 
 # ---- Panel C: Blind ≤ 4 Å (site vs pose) + single-chain homomer ref band ----
 axC.axvspan(55, 69, color="#FDEBD0", alpha=0.65, zorder=0, lw=0)
-axC.text(62.0, 5.58, "Single-chain\nlit. 55–69%", ha="center", va="bottom", fontsize=5.4, color="#9C5700")
-h = 0.34
+axC.text(62.0, 5.42, "Single-chain\nlit. 55–69%", ha="center", va="bottom", fontsize=VAL_FS, color="#9C5700", linespacing=1.05)
+h = 0.36
 for yi, e in zip(y, order):
     site, pose = BLIND_4A[e]
     axC.barh(yi + h / 2, site, height=h, color=SKY, edgecolor="none", label="Site ≤ 4 Å" if yi == 0 else None, zorder=3)
     axC.barh(yi - h / 2, pose, height=h, color=BLUE, edgecolor="none", label="Pose ≤ 4 Å" if yi == 0 else None, zorder=3)
-    axC.text(site + 0.8, yi + h / 2, f"{site:.1f}", ha="left", va="center", fontsize=5.6, color=SLATE)
-    axC.text(pose + 0.8, yi - h / 2, f"{pose:.1f}", ha="left", va="center", fontsize=5.6, color=INK)
+    axC.text(site + 0.8, yi + h / 2, f"{site:.1f}", ha="left", va="center", fontsize=VAL_FS, color=SLATE)
+    axC.text(pose + 0.8, yi - h / 2, f"{pose:.1f}", ha="left", va="center", fontsize=VAL_FS, color=INK)
 
 axC.set_yticks(y)
 axC.set_yticklabels([])
@@ -245,8 +245,8 @@ axC.set_xlim(15, 72)
 axC.set_xticks([20, 35, 50, 65])
 axC.set_xlabel("Intact-assembly recovery (%)")
 panel_title(axC, "C", "Blind ≤ 4 Å (N = 285)")
-axC.legend(loc="upper left", bbox_to_anchor=(0.0, -0.275), ncol=2, frameon=False,
-           handlelength=0.95, columnspacing=0.8, handletextpad=0.35, fontsize=6.2)
+axC.legend(loc="upper left", bbox_to_anchor=(0.0, -0.285), ncol=2, frameon=False,
+           handlelength=0.95, columnspacing=0.85, handletextpad=0.35, fontsize=7.0)
 
 # ---- Panel D: Paired pocket ΔTop-1 (pp) + Holm p ----
 axD.axvline(0.0, color=INK, linestyle="--", linewidth=0.75, zorder=1)
@@ -254,44 +254,43 @@ for yi, e in zip(y, order):
     d, ptxt = MCNEMAR[e]
     col = INK if e == "qv21" else (ORANGE if d <= -5 else BLUE)
     if e != "qv21":
-        axD.barh(yi, d, height=0.52, color=col, alpha=0.86, zorder=3)
+        axD.barh(yi, d, height=0.56, color=col, alpha=0.86, zorder=3)
     else:
         axD.scatter([0], [yi], s=24, color=INK, zorder=4)
-    label_x = d - 0.35 if d < 0 else 0.35
-    ha = "right" if d < 0 else "left"
-    axD.text(0.45, yi, f"{d:+.1f} ({ptxt})" if e != "qv21" else "ref.", ha="left", va="center", fontsize=5.8, color=INK)
+    axD.text(0.80 if e == "qv21" else 0.55, yi, f"{d:+.1f} ({ptxt})" if e != "qv21" else "ref.", ha="left", va="center", fontsize=VAL_FS, color=INK)
 
 axD.set_yticks(y)
 axD.set_yticklabels([ENG_LABELS[e] for e in order])
-axD.set_xlim(-9.5, 9.2)
+axD.set_xlim(-9.5, 13.5)
 axD.set_xticks([-8, -4, 0])
 axD.set_xlabel("ΔTop-1 vs QV 2.1 (pp)")
-panel_title(axD, "D", r"Pocket McNemar ($p_{\mathrm{Holm}}$)")
+panel_title(axD, "D", r"Pocket McNemar")
 
-# ---- Panel E: Size-controlled AUC_SC (%) + BED_SC / EF1_SC / Hit 1%/5% ----
+# ---- Panel E: Size-controlled AUC_SC (%) inside bar + BED_SC / EF1_SC outside at 6.8 pt ----
 for yi, e in zip(y, order):
     auc, bed, ef1, hit = SCR_SC[e]
     col = SLATE if e == "qv21" else (ORANGE if "quick" in e else GREEN)
-    axE.barh(yi, auc - 58.0, left=58.0, height=0.52, color=col, alpha=0.86, zorder=3)
-    axE.text(auc + 0.22, yi, f"{auc:.2f} | B {bed:.2f} · E {ef1:.2f}", ha="left", va="center", fontsize=5.2, color=INK)
+    axE.barh(yi, auc - 57.5, left=57.5, height=0.58, color=col, alpha=0.88, zorder=3)
+    axE.text(auc - 0.25, yi, f"{auc:.2f}", ha="right", va="center", fontsize=VAL_FS, color="white", fontweight="bold", zorder=4)
+    axE.text(auc + 0.30, yi, f"B {bed:.2f} · E {ef1:.2f}", ha="left", va="center", fontsize=VAL_FS, color=INK, zorder=4)
 
 axE.set_yticks(y)
 axE.set_yticklabels([])
-axE.set_xlim(58.0, 76.2)
-axE.set_xticks([60, 62, 64, 66])
+axE.set_xlim(57.5, 75.5)
+axE.set_xticks([58, 61, 64, 67])
 axE.set_xlabel(r"$\mathrm{AUC}_{\mathrm{SC}}$ (%; B=$\mathrm{BED}_{\mathrm{SC}}$, E=$\mathrm{EF}_{1\%,\mathrm{SC}}$)")
 panel_title(axE, "E", "Size-controlled screening")
 
-# ---- Panel F1: Paired ΔBEDROC80.5 [95% CI] (non-redundant with Fig. 3C) ----
+# ---- Panel F1: Paired ΔBEDROC80.5 [95% CI] ----
 axF1.axvline(0.0, color=INK, linestyle="--", linewidth=0.75, zorder=1)
 for yi, e in zip(y, order):
     d, lo, hi = D_BED[e]
     if e == "qv21":
-        axF1.text(-0.20, yi, "ref.", ha="right", va="center", fontsize=5.9, color=MUTED, style="italic")
+        axF1.text(-0.22, yi, "ref.", ha="right", va="center", fontsize=VAL_FS, color=MUTED, style="italic")
         continue
     col = ORANGE if hi < 0 and d < -1.5 else BLUE
-    axF1.errorbar(d, yi, xerr=[[d - lo], [hi - d]], fmt="o", markersize=4.0,
-                  color=col, ecolor=col, elinewidth=1.0, capsize=2.0, capthick=0.9, zorder=4)
+    axF1.errorbar(d, yi, xerr=[[d - lo], [hi - d]], fmt="o", markersize=4.2,
+                  color=col, ecolor=col, elinewidth=1.05, capsize=2.1, capthick=0.95, zorder=4)
 
 axF1.set_yticks(y)
 axF1.set_yticklabels([])
@@ -305,11 +304,11 @@ axF2.axvline(0.0, color=INK, linestyle="--", linewidth=0.75, zorder=1)
 for yi, e in zip(y, order):
     d, lo, hi = D_AUCSC[e]
     if e == "qv21":
-        axF2.text(-0.18, yi, "ref.", ha="right", va="center", fontsize=5.9, color=MUTED, style="italic")
+        axF2.text(-0.18, yi, "ref.", ha="right", va="center", fontsize=VAL_FS, color=MUTED, style="italic")
         continue
     col = ORANGE if hi < 0 and d < -1.5 else BLUE
-    axF2.errorbar(d, yi, xerr=[[d - lo], [hi - d]], fmt="^", markersize=4.0,
-                  color=col, ecolor=col, elinewidth=1.0, capsize=2.0, capthick=0.9, zorder=4)
+    axF2.errorbar(d, yi, xerr=[[d - lo], [hi - d]], fmt="^", markersize=4.2,
+                  color=col, ecolor=col, elinewidth=1.05, capsize=2.1, capthick=0.95, zorder=4)
 
 axF2.set_yticks(y)
 axF2.set_yticklabels([])
@@ -317,16 +316,16 @@ axF2.set_xlim(-5.9, 1.0)
 axF2.set_xticks([-4, -2, 0])
 axF2.set_xlabel(r"$\Delta\mathrm{AUC}_{\mathrm{SC}}$ (pp)")
 
-# Subtle note at bottom generated directly from dynamic data
-sr_str = " · ".join(f"{ENG_LABELS[e].replace('VT Standard','VT Std')} {SCOR_RANK[e][0]:.3f}/{SCOR_RANK[e][1]:.3f}" for e in ENG_KEYS)
+# Clean bottom note at consistent readable size (6.4 pt)
+sr_str = " · ".join(f"{ENG_LABELS[e].replace('VT Standard','VT Std').replace('VT Wide-Quick','VT W-Q')} {SCOR_RANK[e][0]:.2f}/{SCOR_RANK[e][1]:.2f}" for e in ENG_KEYS)
 ht_str = (
-    f"QV 2.1 {SCR_SC['qv21'][3]} · QV-W & VT Wide {SCR_SC['qvw'][3]} · VT Std {SCR_SC['vt_std'][3]} · "
-    f"VT Quick {SCR_SC['vt_std_quick'][3]} · VT Wide-Quick {SCR_SC['vt_w_quick'][3]}"
+    f"QV 2.1 {SCR_SC['qv21'][3]} · QV-W/VT Wide {SCR_SC['qvw'][3]} · VT Std {SCR_SC['vt_std'][3]} · "
+    f"VT Quick {SCR_SC['vt_std_quick'][3]} · VT W-Q {SCR_SC['vt_w_quick'][3]}"
 )
-fig.text(0.505, 0.015,
-         f"Cognate scoring R / ranking ρ (N=285):  {sr_str} · Vina (lit.) 0.604/0.528\n"
-         f"Hit 1%/5% (57×285):  {ht_str} · Vina (lit.) 29.8/40.4",
-         fontsize=5.35, color=SLATE, ha="center", va="bottom", linespacing=1.45)
+fig.text(0.505, 0.012,
+         f"Cognate R/ρ (N=285): {sr_str} · Vina (lit.) 0.60/0.53\n"
+         f"Hit 1%/5% (57×285): {ht_str} · Vina (lit.) 29.8/40.4",
+         fontsize=6.4, color=SLATE, ha="center", va="bottom", linespacing=1.40)
 
 out_dir = Path(__file__).resolve().parent
 fig.savefig(out_dir / "fig_ext_stats.pdf")

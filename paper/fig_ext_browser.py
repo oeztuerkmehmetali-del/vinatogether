@@ -1,7 +1,7 @@
-"""Generate Extended Figure E1 (fig_ext_browser.pdf / .png) for the VinaTogether paper.
-Visual replacement for Extended Table E2 (57 non-redundant CASF-2016 families, exh 8, seed 20260101)
+"""Generate Supplementary Figure S2 (fig_ext_browser.pdf / .png) for the VinaTogether paper.
+Visual replacement for Supplementary Table S3 (57 non-redundant CASF-2016 families, exh 8, seed 20260101)
 preserving every exact metric (Top-1, Top-3, Median RMSD, Pearson R, MAE vs native C++ f64).
-Unified Liberation Sans (TrueType embedded) + Wong colorblind-safe palette matching Figs. 2 & 3.
+Unified Liberation Sans (TrueType embedded) + Wong colorblind-safe palette matching Figs. 2, 3 & S1.
 """
 from pathlib import Path
 import numpy as np
@@ -11,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.transforms import offset_copy
 
-def panel_title(ax, letter, title, size=8.8, y=1.045):
+def panel_title(ax, letter, title, size=9.2, y=1.045):
     ax.text(0.0, y, letter, transform=ax.transAxes, fontsize=size, fontweight="bold",
             color=INK, ha="left", va="bottom")
     t_off = offset_copy(ax.transAxes, fig=ax.figure, x=11.0, y=0.0, units="points")
@@ -23,14 +23,14 @@ plt.rcParams.update({
     "font.sans-serif": ["Liberation Sans", "Arial", "Helvetica"],
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
-    "font.size": 8.0,
-    "axes.labelsize": 8.0,
-    "xtick.labelsize": 7.2,
-    "ytick.labelsize": 7.3,
-    "legend.fontsize": 6.9,
-    "axes.linewidth": 0.65,
-    "xtick.major.width": 0.6,
-    "ytick.major.width": 0.6,
+    "font.size": 8.4,
+    "axes.labelsize": 8.4,
+    "xtick.labelsize": 7.6,
+    "ytick.labelsize": 7.6,
+    "legend.fontsize": 7.0,
+    "axes.linewidth": 0.7,
+    "xtick.major.width": 0.65,
+    "ytick.major.width": 0.65,
     "xtick.major.size": 2.8,
     "ytick.major.size": 2.8,
     "axes.edgecolor": "#1F242B",
@@ -113,10 +113,12 @@ y = np.arange(n, dtype=float)
 # Add tiny visual gaps between groups (prep: 0,1,2; gpu: 3,4; wasm: 5,6,7,8)
 y = np.array([0.0, 1.0, 2.0,  3.35, 4.35,  5.70, 6.70, 7.70, 8.70])
 
+VAL_FS = 6.8  # Uniform inline numeric label size matching Figs. 2, 3 & S1
+
 fig = plt.figure(figsize=(6.9, 3.60))
-axA = fig.add_axes([0.228, 0.215, 0.272, 0.665])
-axB = fig.add_axes([0.526, 0.215, 0.162, 0.665])
-axC = fig.add_axes([0.712, 0.215, 0.130, 0.665])
+axA = fig.add_axes([0.242, 0.215, 0.258, 0.665])
+axB = fig.add_axes([0.526, 0.215, 0.160, 0.665])
+axC = fig.add_axes([0.710, 0.215, 0.130, 0.665])
 axD = fig.add_axes([0.864, 0.215, 0.124, 0.665])
 
 # Subtle horizontal dividers between groups
@@ -141,19 +143,19 @@ for yi, (lbl, t1, t3, rmsd, r, mae, grp) in zip(y, rows):
                 label="Top-1" if yi == y[-1] else None)
     axA.scatter([t3], [yi], s=26, facecolor="white", edgecolor=col, linewidth=1.15, marker="s", zorder=3,
                 label="Top-3" if yi == y[-1] else None)
-    axA.text(t1 - 0.9, yi, f"{t1:.1f}", ha="right", va="center", fontsize=6.4, color=INK,
+    axA.text(t1 - 0.9, yi, f"{t1:.1f}", ha="right", va="center", fontsize=VAL_FS, color=INK,
              bbox=dict(boxstyle="square,pad=0.08", facecolor="white", edgecolor="none", alpha=0.88), zorder=5)
-    axA.text(t3 + 0.9, yi, f"{t3:.1f}", ha="left", va="center", fontsize=6.4, color=MUTED,
+    axA.text(t3 + 0.9, yi, f"{t3:.1f}", ha="left", va="center", fontsize=VAL_FS, color=MUTED,
              bbox=dict(boxstyle="square,pad=0.08", facecolor="white", edgecolor="none", alpha=0.88), zorder=5)
 
 axA.set_yticks(y)
-axA.set_yticklabels([r[0] for r in rows], fontsize=7.0)
+axA.set_yticklabels([r[0] for r in rows], fontsize=7.4)
 # Bold native reference label
 axA.get_yticklabels()[-1].set_fontweight("bold")
-axA.set_xlim(42, 83)
+axA.set_xlim(42, 84)
 axA.set_xticks([45, 55, 65, 75])
 axA.set_xlabel("Pose recovery ≤ 2 Å (%)")
-panel_title(axA, "A", "Top-1 & Top-3 recovery (57/57)")
+panel_title(axA, "A", "Top-1 & Top-3 (57/57)")
 
 # Legend for Panel A (compact, centered above)
 from matplotlib.lines import Line2D
@@ -164,8 +166,8 @@ leg_handles = [
            markeredgewidth=1.1, markersize=4.9, label="Top-3 (%)"),
     Line2D([0], [0], color=MUTED, linestyle="--", linewidth=0.9, label="Native ref."),
 ]
-axA.legend(handles=leg_handles, loc="lower left", bbox_to_anchor=(-0.02, -0.305),
-           ncol=3, frameon=False, handletextpad=0.3, columnspacing=0.75, fontsize=6.6)
+axA.legend(handles=leg_handles, loc="lower left", bbox_to_anchor=(-0.04, -0.315),
+           ncol=3, frameon=False, handletextpad=0.3, columnspacing=0.70, fontsize=7.0)
 
 # ---- Panel B: Median RMSD (Å) ----
 axB.axvline(1.05, color=MUTED, linestyle="--", linewidth=0.85, zorder=1)
@@ -173,12 +175,12 @@ for yi, (lbl, t1, t3, rmsd, r, mae, grp) in zip(y, rows):
     col = INK if "Native" in lbl else GROUP_COL[grp]
     axB.plot([0, rmsd], [yi, yi], color=col, linewidth=1.2, alpha=0.45, zorder=2)
     axB.scatter([rmsd], [yi], s=30, color=col, edgecolor="white", linewidth=0.45, zorder=4)
-    axB.text(rmsd + 0.055, yi, f"{rmsd:.2f}", ha="left", va="center", fontsize=6.4, color=INK,
+    axB.text(rmsd + 0.055, yi, f"{rmsd:.2f}", ha="left", va="center", fontsize=VAL_FS, color=INK,
              bbox=dict(boxstyle="square,pad=0.06", facecolor="white", edgecolor="none", alpha=0.88), zorder=5)
 
 axB.set_yticks(y)
 axB.set_yticklabels([])
-axB.set_xlim(0.45, 2.35)
+axB.set_xlim(0.45, 2.42)
 axB.set_xticks([0.5, 1.0, 1.5, 2.0])
 axB.set_xlabel("Median RMSD (Å)")
 panel_title(axB, "B", "Median RMSD")
@@ -186,15 +188,15 @@ panel_title(axB, "B", "Median RMSD")
 # ---- Panel C: Pearson R vs native C++ ----
 for yi, (lbl, t1, t3, rmsd, r, mae, grp) in zip(y, rows):
     if r is None:
-        axC.text(0.84, yi, "ref.", ha="left", va="center", fontsize=6.4, color=MUTED, style="italic")
+        axC.text(0.84, yi, "ref.", ha="left", va="center", fontsize=VAL_FS, color=MUTED, style="italic")
         continue
     col = GROUP_COL[grp]
     axC.barh(yi, r, height=0.56, color=col, alpha=0.86, zorder=3)
-    axC.text(r + 0.008, yi, f"{r:.3f}", ha="left", va="center", fontsize=6.2, color=INK)
+    axC.text(r + 0.008, yi, f"{r:.3f}", ha="left", va="center", fontsize=VAL_FS, color=INK)
 
 axC.set_yticks(y)
 axC.set_yticklabels([])
-axC.set_xlim(0.80, 1.045)
+axC.set_xlim(0.80, 1.055)
 axC.set_xticks([0.80, 0.90, 1.00])
 axC.set_xlabel("Pearson R")
 panel_title(axC, "C", "Affinity R")
@@ -202,16 +204,17 @@ panel_title(axC, "C", "Affinity R")
 # ---- Panel D: MAE vs native C++ (kcal/mol) ----
 for yi, (lbl, t1, t3, rmsd, r, mae, grp) in zip(y, rows):
     if mae is None:
-        axD.text(0.06, yi, "ref.", ha="left", va="center", fontsize=6.4, color=MUTED, style="italic")
+        axD.text(0.06, yi, "ref.", ha="left", va="center", fontsize=VAL_FS, color=MUTED, style="italic")
         continue
     col = GROUP_COL[grp]
     axD.barh(yi, mae, height=0.56, color=col, alpha=0.86, zorder=3)
-    axD.text(mae + 0.018, yi, f"{mae:.2f}", ha="left", va="center", fontsize=6.2, color=INK)
+    axD.text(mae + 0.018, yi, f"{mae:.2f}", ha="left", va="center", fontsize=VAL_FS, color=INK)
 
 axD.set_yticks(y)
 axD.set_yticklabels([])
-axD.set_xlim(0.0, 0.92)
+axD.set_xlim(0.0, 0.96)
 axD.set_xticks([0.0, 0.25, 0.50, 0.75])
+axD.set_xticklabels(["0", "0.25", "0.5", "0.75"])
 axD.set_xlabel("MAE (kcal/mol)")
 panel_title(axD, "D", "Affinity MAE")
 
@@ -221,8 +224,8 @@ grp_handles = [
     Line2D([0], [0], color=GREEN, lw=4.5, label="WebGPU + fallback"),
     Line2D([0], [0], color=ORANGE, lw=4.5, label="Browser prep"),
 ]
-fig.legend(handles=grp_handles, loc="lower right", bbox_to_anchor=(0.985, 0.018),
-           ncol=3, frameon=False, handlelength=1.1, columnspacing=1.0, fontsize=6.7)
+fig.legend(handles=grp_handles, loc="lower right", bbox_to_anchor=(0.985, 0.016),
+           ncol=3, frameon=False, handlelength=1.1, columnspacing=1.0, fontsize=7.0)
 
 out_dir = Path(__file__).resolve().parent
 fig.savefig(out_dir / "fig_ext_browser.pdf")
