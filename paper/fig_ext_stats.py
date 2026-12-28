@@ -167,18 +167,18 @@ order = ENG_KEYS[::-1]
 y = np.arange(len(order), dtype=float)
 VAL_FS = 6.8  # Uniform inline numeric label size across all panels (matching Figs. 2 & 3)
 
-fig = plt.figure(figsize=(6.9, 5.10))
+fig = plt.figure(figsize=(6.9, 5.18))
 
 # Row 1: Panels A, B, C (flush left margin, generous gutter below Row 1 for legends)
-axA = fig.add_axes([0.118, 0.640, 0.282, 0.292])
-axB = fig.add_axes([0.432, 0.640, 0.205, 0.292])
-axC = fig.add_axes([0.668, 0.640, 0.318, 0.292])
+axA = fig.add_axes([0.118, 0.680, 0.282, 0.258])
+axB = fig.add_axes([0.432, 0.680, 0.205, 0.258])
+axC = fig.add_axes([0.668, 0.680, 0.318, 0.258])
 
 # Row 2: Panels D, E, F1, F2 (extra width on E so all values render cleanly at 6.8 pt)
-axD  = fig.add_axes([0.118, 0.148, 0.215, 0.285])
-axE  = fig.add_axes([0.358, 0.148, 0.315, 0.285])
-axF1 = fig.add_axes([0.698, 0.148, 0.134, 0.285])
-axF2 = fig.add_axes([0.850, 0.148, 0.136, 0.285])
+axD  = fig.add_axes([0.118, 0.232, 0.215, 0.258])
+axE  = fig.add_axes([0.358, 0.232, 0.315, 0.258])
+axF1 = fig.add_axes([0.698, 0.232, 0.134, 0.258])
+axF2 = fig.add_axes([0.850, 0.232, 0.136, 0.258])
 
 for ax in (axA, axB, axC, axD, axE, axF1, axF2):
     ax.grid(axis="x", color=GRID, linewidth=0.55, zorder=0)
@@ -205,7 +205,7 @@ axA.set_xlim(0, 72)
 axA.set_xticks([0, 19, 38, 57])
 axA.set_xlabel("Complexes (N = 57; % unan.)")
 panel_title(axA, "A", "3-seed stability (N = 57)")
-axA.legend(loc="upper left", bbox_to_anchor=(-0.03, -0.285), ncol=3, frameon=False,
+axA.legend(loc="upper left", bbox_to_anchor=(-0.03, -0.320), ncol=3, frameon=False,
            handlelength=0.95, columnspacing=0.65, handletextpad=0.35, fontsize=7.0)
 
 # ---- Panel B: 3-seed Top-1 spread (individual dots + mean ± SD) ----
@@ -245,7 +245,7 @@ axC.set_xlim(15, 72)
 axC.set_xticks([20, 35, 50, 65])
 axC.set_xlabel("Intact-assembly recovery (%)")
 panel_title(axC, "C", "Blind ≤ 4 Å (N = 285)")
-axC.legend(loc="upper left", bbox_to_anchor=(0.0, -0.285), ncol=2, frameon=False,
+axC.legend(loc="upper left", bbox_to_anchor=(0.0, -0.320), ncol=2, frameon=False,
            handlelength=0.95, columnspacing=0.85, handletextpad=0.35, fontsize=7.0)
 
 # ---- Panel D: Paired pocket ΔTop-1 (pp) + Holm p ----
@@ -316,16 +316,39 @@ axF2.set_xlim(-5.9, 1.0)
 axF2.set_xticks([-4, -2, 0])
 axF2.set_xlabel(r"$\Delta\mathrm{AUC}_{\mathrm{SC}}$ (pp)")
 
-# Clean bottom note at consistent readable size (6.4 pt)
-sr_str = " · ".join(f"{ENG_LABELS[e].replace('VT Standard','VT Std').replace('VT Wide-Quick','VT W-Q')} {SCOR_RANK[e][0]:.2f}/{SCOR_RANK[e][1]:.2f}" for e in ENG_KEYS)
-ht_str = (
-    f"QV 2.1 {SCR_SC['qv21'][3]} · QV-W/VT Wide {SCR_SC['qvw'][3]} · VT Std {SCR_SC['vt_std'][3]} · "
-    f"VT Quick {SCR_SC['vt_std_quick'][3]} · VT W-Q {SCR_SC['vt_w_quick'][3]}"
-)
-fig.text(0.505, 0.012,
-         f"Cognate R/ρ (N=285): {sr_str} · Vina (lit.) 0.60/0.53\n"
-         f"Hit 1%/5% (57×285): {ht_str} · Vina (lit.) 29.8/40.4",
-         fontsize=6.4, color=SLATE, ha="center", va="bottom", linespacing=1.40)
+# Clean booktabs-styled summary table at uniform 6.8 pt (zero run-on text wall)
+axT = fig.add_axes([0.010, 0.012, 0.976, 0.118])
+axT.set_xlim(0.0, 1.0)
+axT.set_ylim(0.0, 3.0)
+axT.axis("off")
+
+# Header tint & alternating row tint matching LaTeX tables
+axT.axhspan(2.0, 3.0, color="#EDF2F7", zorder=0, lw=0)
+axT.axhspan(0.0, 1.0, color="#F8FAFC", zorder=0, lw=0)
+axT.axhline(3.0, color="#64748B", linewidth=0.8, zorder=2)
+axT.axhline(2.0, color="#CBD5E1", linewidth=0.55, zorder=2)
+axT.axhline(0.0, color="#64748B", linewidth=0.8, zorder=2)
+
+col_headers = ["Metric", "QV 2.1", "QV-W", "VT Std", "VT Wide", "VT Quick", "VT W-Q", "Vina (lit.)"]
+col_x = [0.012, 0.255, 0.370, 0.485, 0.600, 0.715, 0.830, 0.940]
+for i, (hdr, cx) in enumerate(zip(col_headers, col_x)):
+    axT.text(cx, 2.50, hdr, ha="left" if i == 0 else "center", va="center",
+             fontsize=VAL_FS, fontweight="bold", color="#334155")
+
+row_sr = ["Cognate R / ρ (N=285)"] + [f"{SCOR_RANK[e][0]:.3f} / {SCOR_RANK[e][1]:.3f}" for e in ENG_KEYS] + ["0.604 / 0.528"]
+row_ht = ["Hit 1% / 5% (57×285)"] + [SCR_SC[e][3].replace("/", " / ") for e in ENG_KEYS] + ["29.8 / 40.4"]
+
+for i, (val, cx) in enumerate(zip(row_sr, col_x)):
+    fw = "bold" if i == 1 else "normal"
+    col = "#334155" if i == 0 else (SLATE if i == 7 else INK)
+    axT.text(cx, 1.50, val, ha="left" if i == 0 else "center", va="center",
+             fontsize=VAL_FS, fontweight=fw, color=col)
+
+for i, (val, cx) in enumerate(zip(row_ht, col_x)):
+    fw = "bold" if i == 3 else "normal"
+    col = "#334155" if i == 0 else (SLATE if i == 7 else INK)
+    axT.text(cx, 0.50, val, ha="left" if i == 0 else "center", va="center",
+             fontsize=VAL_FS, fontweight=fw, color=col)
 
 out_dir = Path(__file__).resolve().parent
 fig.savefig(out_dir / "fig_ext_stats.pdf")
