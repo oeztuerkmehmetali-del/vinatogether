@@ -176,7 +176,7 @@
 \newcommand{\dataAvail}{Complete source code (Apache-2.0 C++/WebAssembly docking engine; MIT-licensed WebGPU/WebGL2 browser platform, zero-retention signaling relay, CASF-2016 preparation and evaluation harnesses, figure scripts, raw runs, score reports, live sweep logs, and a figure- and table-level reproduction index, alongside standalone third-party preparation modules under their respective open-source licenses) is available at \url{https://github.com/oeztuerkmehmetali-del/vinatogether}, with a live public browser instance currently served at \url{https://vinatogether.192-52-42-129.sslip.io/} (permanent University of Freiburg subdomain \url{https://vinatogether.cibss.uni-freiburg.de} pending campus DNS provisioning). All structural benchmark inputs derive from the official CASF-2016 Core Set~\cite{su2019}.}
 % Revertible SI display toggle: \useSIFigurestrue
 \newif\ifuseSIFigures
-\useSIFiguresfalse
+\useSIFigurestrue
 \newcommand{\siDisp}{\ifuseSIFigures Supplementary Figure\else Supplementary Table\fi}
 \newcommand{\siDisps}{\ifuseSIFigures Supplementary Figures\else Supplementary Tables\fi}
 
@@ -353,7 +353,7 @@ These findings translate into a straightforward workflow for prospective screens
 
 Two broad scientific boundaries define VinaTogether's current scope and point to clear next steps. First, preserving AutoDock Vina's empirical scoring function and rigid-receptor approximation omits protein side-chain flexibility, induced fit, explicit water bridges, and metal coordination, while strained macrocycles still challenge rigid-ring search despite multi-pucker sampling. Pairing fast local docking with client-side neural or interaction fingerprint rescoring~\cite{mcnutt2021} offers a direct path to higher accuracy on flexible or polar targets. Second, flexibility-scaled early stopping suits routine pocket triage, whereas highly flexible ligands ($\ge 10$ rotatable bonds) and whole-protein blind boxes still call for full Standard or Wide runs. Similarly, peer-to-peer rooms are designed for trusted laboratory and classroom collaborations, pairing bounded signaling with local physical pose verification across heterogeneous devices.
 
-By pairing a faster docking engine with zero-install compute sharing, VinaTogether brings cluster-level screening speed to the everyday devices experimental groups already own.
+By pairing a faster docking engine with zero-install compute sharing, VinaTogether brings cluster-level screening speed to the everyday devices laboratories already own.
 
 
 \section{Data and code availability}
