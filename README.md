@@ -1,6 +1,6 @@
 # VinaTogether
 
-**Zero-install collaborative molecular docking — pool laptops, desktops, and smartphones directly in the browser over one encrypted link.**
+**Zero-install peer-to-peer distributed molecular docking — pool laptops, desktops, workstations, cloud machines, and smartphones directly across browsers over one encrypted link.**
 
 Mehmet Ali Öztürk ([E-mail](mailto:mehmet.oeztuerk@biologie.uni-freiburg.de) · [ORCID](https://orcid.org/0000-0002-0840-1402)) and Simon J. Elsässer ([E-mail](mailto:simon.elsasser@bio.uni-freiburg.de) · [ORCID](https://orcid.org/0000-0001-8724-4849))  
 Institute for Biology II & Center for Integrative Biological Signalling Studies (CIBSS), University of Freiburg
@@ -17,15 +17,15 @@ Institute for Biology II & Center for Integrative Biological Signalling Studies 
 
 ## The Problem
 
-Structure-based virtual screening helps researchers prioritise candidate ligands before wet-lab synthesis, yet widely used docking engines remain slow on a single computer and require command-line installation, external structure-preparation tools, or institutional clusters. Existing browser tools run on a single computer's CPU in one tab, leaving the collective GPU and CPU capacity of a laboratory's everyday laptops, desktops, and smartphones unused.
+Structure-based virtual screening prioritises candidate ligands before wet-lab synthesis, yet parallel screening remains caught between command-line CPU/GPU clusters and hosted docking portals constrained by remote queues, upload caps, and privacy limits. Existing browser tools run one ligand at a time on a single computer's CPU, leaving the collective GPU and multicore CPU capacity of everyday laptops, desktops, workstations, and smartphones unused.
 
-**VinaTogether** removes both walls in one open browser platform:
+**VinaTogether** turns everyday browser tabs into a peer-to-peer distributed screening pool:
 
-- **Pool everyday devices with zero install:** Share one encrypted link so colleagues or students contribute their laptops, desktops, and smartphones directly in the browser — no installation, no accounts, and no compute server.
+- **Browser-to-browser distributed computing with no compute server:** Share one encrypted link so colleagues or students pool laptops, desktops, workstations, cloud machines, and smartphones directly across browsers — no installation, no accounts, and no structure uploads.
 
-- **Faster docking on standard hardware:** An accelerated core handles both targeted pocket and whole-protein searches, with an optional early-stopping preset for rapid library triage.
+- **Faster per-node docking on standard hardware:** A refactored C++/WebAssembly and WebGPU core handles both targeted pocket and whole-protein searches, with optional early stopping for rapid pocket triage.
 
-- **Complete, shareable, reviewable screens:** Detect binding sites, prepare proteins and ligands, inspect 3D hits, resume interrupted runs, and share portable session files for reproducibility or peer review — all inside one tab.
+- **Verified, reproducible, all-in-one sessions:** Detect pockets, prepare proteins and ligands, locally verify every peer-returned 3D pose, resume interrupted runs, and export portable session files or PyMOL scenes — all inside one tab.
 
 <p align="center"><img src="paper/fig_design.png" width="96%" alt="Figure 1. VinaTogether architecture"></p>
 

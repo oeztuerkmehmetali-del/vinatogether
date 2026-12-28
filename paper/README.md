@@ -1,6 +1,6 @@
 # VinaTogether Manuscript (`paper/`)
 
-LaTeX source, measured benchmark macros, figure-generation scripts, and compiled 12-page publication PDF (`VinaTogether_paper.pdf`, 7 pp main + refs and 5 pp Supplementary Information with Equations S1–S11, Supplementary Tables S1–S2, and Supplementary Figures S1–S2, mirrored to `web/public/VinaTogether_paper.pdf`). The original Supplementary Tables S2–S3 remain revertible via `\useSIFiguresfalse` in `main.tex` or git tag `si-tables-v1`. For the complete figure- and table-level benchmark traceability map, see [`../benchmarks/README.md`](../benchmarks/README.md).
+LaTeX source, measured benchmark macros, figure-generation scripts, and compiled 12-page publication PDF (`VinaTogether_paper.pdf`, 7 pp main + refs and 5 pp Supplementary Information with Equations S1–S11, Supplementary Tables S1–S2, and Supplementary Figures S1–S2, mirrored to `web/public/VinaTogether_paper.pdf`). For the complete figure- and table-level benchmark traceability map, see [`../benchmarks/README.md`](../benchmarks/README.md).
 
 ## Labeled Directory Layout & Benchmark Linkage
 
@@ -12,8 +12,8 @@ LaTeX source, measured benchmark macros, figure-generation scripts, and compiled
 | **[SCRIPTS]** | `fig_design.py`, `fig_sessionmerged.py` | **Figures 1 & 4** | Compiles/converts `schematics/figure/` and `fig_{design,sessionmerged}.svg` to PDF/PNG |
 | **[SCRIPTS]** | `fig_costpose.py` | **Figure 2A–C** (`fig:costpose`) | [`../benchmarks/casf2016/runs/cognate_pocket_e8_t1/`](../benchmarks/casf2016/runs/cognate_pocket_e8_t1/), [`runs/rep57_blind_e16_t6/`](../benchmarks/casf2016/runs/rep57_blind_e16_t6/), [`results/scaling_blind_e16.json`](../benchmarks/casf2016/results/scaling_blind_e16.json) |
 | **[SCRIPTS]** | `fig_screening.py` | **Figure 3A–C** (`fig:screening`) | [`../benchmarks/casf2016/runs/cognate_pocket_e8_t1/`](../benchmarks/casf2016/runs/cognate_pocket_e8_t1/), [`runs/screening_pocket_e8_t1/`](../benchmarks/casf2016/runs/screening_pocket_e8_t1/), [`results/screening_pocket_e8_t1*`](../benchmarks/casf2016/results/) |
-| **[SCRIPTS]** | `fig_ext_stats.py` | **Supplementary Figure S1** (`tab:ext_stats`) | [`../benchmarks/casf2016/results/multiseed_rep57_pocket_e8.tsv`](../benchmarks/casf2016/results/multiseed_rep57_pocket_e8.tsv) & screening results (revertible via `\useSIFiguresfalse`) |
-| **[SCRIPTS]** | `fig_ext_browser.py` | **Supplementary Figure S2** (`tab:browser_val`) | [`../benchmarks/casf2016/results/browser_*_rep57_pocket_e8.tsv`](../benchmarks/casf2016/results/) (revertible via `\useSIFiguresfalse`) |
+| **[SCRIPTS]** | `fig_ext_stats.py` | **Supplementary Figure S1** (`tab:ext_stats`) | [`../benchmarks/casf2016/results/multiseed_rep57_pocket_e8.tsv`](../benchmarks/casf2016/results/multiseed_rep57_pocket_e8.tsv) & screening results |
+| **[SCRIPTS]** | `fig_ext_browser.py` | **Supplementary Figure S2** (`tab:browser_val`) | [`../benchmarks/casf2016/results/browser_*_rep57_pocket_e8.tsv`](../benchmarks/casf2016/results/) |
 | **[OUTPUT]** | `fig_*.{svg,pdf,png}` | **Figures 1–4 & S1–S2** | Rendered publication-ready vector/raster figures embedded by `main.tex` |
 | **[OUTPUT]** | `VinaTogether_paper.pdf` | Final manuscript PDF | Compiled 12-page PDF (0 Type 3 fonts, 0 overfull boxes; mirrored to `../web/public/VinaTogether_paper.pdf`) |
 
