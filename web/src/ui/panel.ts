@@ -107,7 +107,7 @@ const html = `
 <div class="hint vinanote">AutoDock Vina scores (kcal/mol) are empirical ranking estimates for non-covalent binding, not calibrated thermodynamic ΔG.</div>
 <div class="tw"><table id="results"><thead><tr><th>#</th><th data-k="ligand" title="Sort">ligand</th><th id="besth" data-k="best" title="Sort">best kcal/mol</th><th data-k="device" title="Sort">device</th><th data-k="time" title="Sort">time s</th><th data-k="source" title="Sort">source</th><th data-k="status" title="Sort">status</th><th data-k="smiles" title="Sort">SMILES</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="8" id="runtime" role="status"></td></tr></tfoot></table></div>
 <footer class="foot">
-<div class="foot-authors"><b>Mehmet Ali Öztürk</b> (<a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de">E-mail</a> · <a href="https://orcid.org/0000-0002-0840-1402" target="_blank" rel="noopener noreferrer">ORCID</a>) &amp; <b>Simon J. Elsässer</b> (<a href="https://orcid.org/0000-0001-8724-4849" target="_blank" rel="noopener noreferrer">ORCID</a>)<div class="foot-affil">Institute for Biology II &amp; CIBSS · University of Freiburg</div></div>
+<div class="foot-authors"><b>Mehmet Ali Öztürk</b> (<a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de">E-mail</a> · <a href="https://orcid.org/0000-0002-0840-1402" target="_blank" rel="noopener noreferrer">ORCID</a>) &amp; <b>Simon J. Elsässer</b> (<a href="mailto:simon.elsasser@bio.uni-freiburg.de">E-mail</a> · <a href="https://orcid.org/0000-0001-8724-4849" target="_blank" rel="noopener noreferrer">ORCID</a>)<div class="foot-affil">Institute for Biology II &amp; CIBSS · University of Freiburg</div></div>
 <details class="legal"><summary>Software &amp; Open-Source Licenses</summary>
 <div class="legal-card">
 <ul class="legal-list">
@@ -124,7 +124,7 @@ const html = `
 <dl class="legal-dl">
   <dt>Institution</dt><dd><i>Albert-Ludwigs-Universität Freiburg</i> (Körperschaft des öffentlichen Rechts, Friedrichstr. 39, 79098 Freiburg, Germany, legally represented by the Rector; <a href="https://uni-freiburg.de/impressum/" target="_blank" rel="noopener noreferrer">central University Imprint</a>)</dd>
   <dt>Responsible</dt><dd>Prof. Dr. Simon J. Elsässer &amp; Dr. Mehmet Ali Öztürk, Institute for Biology II &amp; CIBSS, Schänzlestr. 1, 79104 Freiburg, Germany</dd>
-  <dt>Contact</dt><dd><a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de">mehmet.oeztuerk@biologie.uni-freiburg.de</a> · Tel. +49 761 203-2693</dd>
+  <dt>Contact</dt><dd><a href="mailto:mehmet.oeztuerk@biologie.uni-freiburg.de">mehmet.oeztuerk@biologie.uni-freiburg.de</a> · <a href="mailto:simon.elsasser@bio.uni-freiburg.de">simon.elsasser@bio.uni-freiburg.de</a> · Tel. +49 761 203-2693</dd>
   <dt>Data Protection</dt><dd>Datenschutzbeauftragter der Universität Freiburg (<a href="mailto:datenschutzbeauftragter@uni-freiburg.de">datenschutzbeauftragter@uni-freiburg.de</a>)</dd>
 </dl>
 <div class="legal-h">Privacy &amp; Browser Storage (GDPR Art. 13 · LDSG BW · TDDDG § 25)</div>
