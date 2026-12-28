@@ -87,11 +87,11 @@ Adding a desktop PC, Linux workstation, cloud VM, and smartphone to the host lap
 
 Complex benchmark tables are shown as data-verified vector figures (original Supplementary Tables S2–S3 remain revertible via `\useSIFiguresfalse` in `paper/main.tex` or git tag [`si-tables-v1`](https://github.com/oeztuerkmehmetali-del/vinatogether/tree/si-tables-v1)). **Supplementary Table S1** (technical parameters) and **Supplementary Table S2** (5-device pooling) stay compact tables in the PDF.
 
-<p align="center"><img src="paper/fig_ext_stats.png" width="96%" alt="Supplementary Figure S1. Extended CASF-2016 statistics and three-seed stability"></p>
-<p align="center"><sub><b>Supplementary Figure S1.</b> Three-seed stability, blind recovery ≤ 4 Å, McNemar tests, size-controlled screening, and paired 95% CIs.</sub></p>
+<p align="center"><img src="paper/fig_ext_stats.png" width="96%" alt="Supplementary Figure S1. Extended CASF-2016 stability, blind recovery, and size-controlled screening"></p>
+<p align="center"><sub><b>Supplementary Figure S1.</b> Extended CASF-2016 stability, blind recovery ≤ 4 Å, paired McNemar tests, size-controlled screening, and 95% bootstrap CIs.</sub></p>
 
-<p align="center"><img src="paper/fig_ext_browser.png" width="96%" alt="Supplementary Figure S2. Browser backend and prep validation (N = 57)"></p>
-<p align="center"><sub><b>Supplementary Figure S2.</b> Browser docking backends and end-to-end preparation redocking across 57 CASF-2016 families.</sub></p>
+<p align="center"><img src="paper/fig_ext_browser.png" width="96%" alt="Supplementary Figure S2. Browser docking backends and client-side preparation validation (N = 57)"></p>
+<p align="center"><sub><b>Supplementary Figure S2.</b> Browser docking backends and client-side preparation match native desktop accuracy across all 57 CASF-2016 families.</sub></p>
 
 ---
 

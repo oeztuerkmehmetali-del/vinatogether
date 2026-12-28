@@ -87,7 +87,7 @@ for e in ENG_KEYS:
     assert n_all3 + n_flip + n_none == 57
     seed_stats[e] = (per_seed, n_all3, n_flip, n_none)
 
-# Assert exact parity with Extended Table E3
+# Assert exact parity with Supplementary Table S2
 expected_unan = {"qv21": 48, "qvw": 45, "vt_std": 48, "vt_w": 45, "vt_std_quick": 45, "vt_w_quick": 45}
 for e, exp_u in expected_unan.items():
     _, a3, fl, no = seed_stats[e]
