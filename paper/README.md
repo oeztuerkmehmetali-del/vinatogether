@@ -12,15 +12,15 @@ LaTeX source, measured benchmark macros, figure-generation scripts, and compiled
 | **[SCRIPTS]** | `fig_design.py`, `fig_sessionmerged.py` | **Figures 1 & 4** | Compiles/converts `schematics/figure/` and `fig_{design,sessionmerged}.svg` to PDF/PNG |
 | **[SCRIPTS]** | `fig_costpose.py` | **Figure 2A–C** (`fig:costpose`) | [`../benchmarks/casf2016/runs/cognate_pocket_e8_t1/`](../benchmarks/casf2016/runs/cognate_pocket_e8_t1/), [`runs/rep57_blind_e16_t6/`](../benchmarks/casf2016/runs/rep57_blind_e16_t6/), [`results/scaling_blind_e16.json`](../benchmarks/casf2016/results/scaling_blind_e16.json) |
 | **[SCRIPTS]** | `fig_screening.py` | **Figure 3A–C** (`fig:screening`) | [`../benchmarks/casf2016/runs/cognate_pocket_e8_t1/`](../benchmarks/casf2016/runs/cognate_pocket_e8_t1/), [`runs/screening_pocket_e8_t1/`](../benchmarks/casf2016/runs/screening_pocket_e8_t1/), [`results/screening_pocket_e8_t1*`](../benchmarks/casf2016/results/) |
-| **[SCRIPTS]** | `fig_ext_browser.py` | **Supplementary Figure S1** (`tab:browser_val`) | [`../benchmarks/casf2016/results/browser_*_rep57_pocket_e8.tsv`](../benchmarks/casf2016/results/) (revertible via `\useSIFiguresfalse`) |
-| **[SCRIPTS]** | `fig_ext_stats.py` | **Supplementary Figure S2** (`tab:ext_stats`) | [`../benchmarks/casf2016/results/multiseed_rep57_pocket_e8.tsv`](../benchmarks/casf2016/results/multiseed_rep57_pocket_e8.tsv) & screening results (revertible via `\useSIFiguresfalse`) |
+| **[SCRIPTS]** | `fig_ext_stats.py` | **Supplementary Figure S1** (`tab:ext_stats`) | [`../benchmarks/casf2016/results/multiseed_rep57_pocket_e8.tsv`](../benchmarks/casf2016/results/multiseed_rep57_pocket_e8.tsv) & screening results (revertible via `\useSIFiguresfalse`) |
+| **[SCRIPTS]** | `fig_ext_browser.py` | **Supplementary Figure S2** (`tab:browser_val`) | [`../benchmarks/casf2016/results/browser_*_rep57_pocket_e8.tsv`](../benchmarks/casf2016/results/) (revertible via `\useSIFiguresfalse`) |
 | **[OUTPUT]** | `fig_*.{svg,pdf,png}` | **Figures 1–4 & S1–S2** | Rendered publication-ready vector/raster figures embedded by `main.tex` |
 | **[OUTPUT]** | `VinaTogether_paper.pdf` | Final manuscript PDF | Compiled 12-page PDF (0 Type 3 fonts, 0 overfull boxes; mirrored to `../web/public/VinaTogether_paper.pdf`) |
 
 ## Rebuilding Figures & PDF
 
 ```bash
-# Recompute exact tie-averaged Table 2 & Supplementary Figure S2 stats from raw runs (< 3 s):
+# Recompute exact tie-averaged Table 2 & Supplementary Figure S1 stats from raw runs (< 3 s):
 python3 benchmarks/casf2016/scripts/eval_tieavg.py
 
 # Regenerate Figures 1–4 and Supplementary Figures S1–S2 directly from archived benchmark data:

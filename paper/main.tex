@@ -79,7 +79,7 @@ The first bottleneck sits inside the docking engine itself. Most researchers rel
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{fig_design.pdf}
-\caption{VinaTogether combines zero-install multi-device browser sessions with an accelerated docking core. \textbf{A}~In-browser receptor and ligand preparation, cryptographic WebRTC room sharing, heterogeneous peer-to-peer execution, and submillisecond physical pose verification merge into a single live ranking without a compute server. \textbf{B}~Accelerated C++ and WebAssembly engine pairing independent trajectory (QuickVina~2.1) and shared octree (QuickVina-W) search models with full (100\%) or flexibility-scaled Quick (20\%) step budgets, complemented by highly parallel WebGPU pocket shaders in the browser.}
+\caption{VinaTogether combines zero-install multi-device browser sessions with an accelerated docking core. \textbf{A}~In-browser receptor and ligand preparation, cryptographic WebRTC room sharing, heterogeneous peer-to-peer execution, and submillisecond physical pose verification merge into a single live ranking without a compute server. \textbf{B}~Accelerated C++ and WebAssembly engine pairing independent trajectory (QuickVina~2.1) and shared octree (QuickVina-W) search models with full (100\%) or flexibility-scaled Quick (20\%) step budgets, complemented by highly parallel WebGPU pocket shaders (bounds in Supplementary Table~\ref{tab:sys_params}).}
 \label{fig:design}
 \end{figure*}
 
@@ -94,7 +94,7 @@ Here we present VinaTogether to remove both bottlenecks within one system (Figur
 
 Virtual screening in most experimental laboratories stalls at two separate walls: standard single-core docking engines run slowly on personal computers, while library-scale screens still demand command line pipelines or dedicated compute clusters. VinaTogether removes both walls within one architecture (Figure~\ref{fig:design}). Inside the docking core, we stripped memory allocation and redundant gradient lookup overhead from each step of the QuickVina search loop, parallelised receptor grid setup across threads, and restored exact AutoDock Vina torsional entropy scoring across native and browser builds (Supplementary Note~\ref{sec:engine_opt}). One binary combines two search topologies with two step budgets to match distinct biological tasks: \emph{Standard} runs independent trajectories inside a known pocket, \emph{Wide} coordinates trajectories through QuickVina-W's spatial octree across whole protein surfaces, and \emph{Quick} and \emph{Wide-Quick} stop stagnant trajectories early in proportion to ligand flexibility.
 
-Above the engine, the entire preparation, docking, and analysis workflow runs locally inside standard web browsers without installation (Figure~\ref{fig:design}A). A user uploads an unprotonated protein structure and compound list, detects cavities and sets protonation states at a chosen pH (default 7.4) locally, and can share an encrypted room link for live peer-to-peer compute sharing. Colleagues opening that link on laptops, desktops, or smartphones verify input identity via SHA-256, pull unfinished molecules one at a time at their device's own speed, and return 3D poses that every peer physically rescores before updating one shared ranking table (Supplementary Note~\ref{sec:browser_arch}). Automatic checkpointing and portable session files (with SHA-256 input verification) let interrupted screens resume across devices and let colleagues reopen complete runs for sharing or peer review, alongside interactive 3D inspection and one-click PyMOL export. To separate single-device engine gains from multi-device pooling, we first measured how much speed refactoring alone delivers at full search budget.
+Above the engine, the entire preparation, docking, and analysis workflow runs locally inside standard web browsers without installation (Figure~\ref{fig:design}A). A user uploads an unprotonated protein structure and compound list, detects cavities and sets protonation states at a chosen pH (default 7.4) locally, and can share an encrypted room link for live peer-to-peer compute sharing. Colleagues opening that link on laptops, desktops, or smartphones verify input identity via SHA-256, pull unfinished molecules one at a time at their device's own speed, and return 3D poses that every peer physically rescores before updating one shared ranking table (Supplementary Table~\ref{tab:sys_params}). Automatic checkpointing and portable session files (with SHA-256 input verification) let interrupted screens resume across devices and let colleagues reopen complete runs for sharing or peer review, alongside interactive 3D inspection and one-click PyMOL export. To separate single-device engine gains from multi-device pooling, we first measured how much speed refactoring alone delivers at full search budget.
 
 \subsection{Engine refactoring accelerates full-budget docking without pose loss}
 
@@ -132,7 +132,7 @@ QuickVina-W~\cite{hassan2017,che2025,lacour2026} & 35.5\%$^{*}$ & --- & 3.21~\AA
 \end{tabularx}
 
 \vspace{5pt}
-\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont VT: VinaTogether; protocol in Supplementary Note~\ref{sec:casf_proto}; speedups relative to QuickVina~2.1 (1.00$\times$). $^{\dagger}$10-conformer RDKit ETKDG, 20~\AA{} box~\cite{cai2024}; $^{*}$single Gypsum-DL conformers ($N=279\text{--}283$)~\cite{lacour2026}; $^{\ddagger}$single chain retained for homomeric oligomers (except dimer-interface ligands), $+2$~\AA{} blind box, exh 8--64~\cite{che2025}.}
+\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont VT: VinaTogether; protocol and bounds in Supplementary Note~\ref{sec:casf_proto} and Supplementary Table~\ref{tab:sys_params}; speedups relative to QuickVina~2.1 (1.00$\times$). $^{\dagger}$10-conformer RDKit ETKDG, 20~\AA{} box~\cite{cai2024}; $^{*}$single Gypsum-DL conformers ($N=279\text{--}283$)~\cite{lacour2026}; $^{\ddagger}$single chain retained for homomeric oligomers (except dimer-interface ligands), $+2$~\AA{} blind box, exh 8--64~\cite{che2025}.}
 \end{table*}
 
 Stripping memory and grid lookup overhead sped up full-budget pocket docking 1.7$\times$ over prebuilt QuickVina~2.1 while matching its pose accuracy within Monte Carlo seed noise (Table~\ref{tab:phase1}; \siDisp~\ref{tab:ext_stats}). Same toolchain controls across all 57 non-redundant CASF-2016 protein families confirmed that our C++ refactoring drives this gain (1.57$\times$), whereas compiler flags add only a small increment and the upstream \texttt{scip-qvina} base provides no shortcut (Supplementary Note~\ref{sec:engine_opt}). On whole-protein blind docking, single-threaded Wide reproduced QuickVina-W bit-for-bit across every seed, preserving its 5.9-point blind Top-1 advantage over QuickVina~2.1 while running 1.6$\times$ faster on blind boxes and 2.3$\times$ faster on known pockets.
@@ -146,7 +146,7 @@ Inside a defined binding pocket, most Monte Carlo chains settle into their lowes
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{fig_costpose.pdf}
-\caption{VinaTogether accelerates pocket docking 3.6--4.4$\times$ over QuickVina~2.1 with explicit speed--accuracy tradeoffs and six-core blind grid scaling. \textbf{A}~Single-core run time (log scale) versus Top-1 pose accuracy ($\le 2$~\AA, 95\% cluster bootstrap intervals on both axes) across all 285 CASF-2016 pocket complexes. \textbf{B}~Pocket Top-1 pose accuracy ($\pm 95\%$ Wilson intervals) grouped by rotatable bond count ($n=115$, $125$, and $45$). \textbf{C}~Six-core whole-protein blind run time (mean $\pm$ SEM) decomposed into grid setup and search + I/O across the 57 CASF-2016 cluster representatives.}
+\caption{VinaTogether accelerates pocket docking 3.6--4.4$\times$ over QuickVina~2.1 with explicit speed--accuracy tradeoffs and six-core blind grid scaling. \textbf{A}~Single-core run time (log scale) versus Top-1 pose accuracy ($\le 2$~\AA, 95\% cluster bootstrap intervals on both axes) across all 285 CASF-2016 pocket complexes. \textbf{B}~Pocket Top-1 pose accuracy ($\pm 95\%$ Wilson intervals) grouped by rotatable bond count ($n=115$, $125$, and $45$). \textbf{C}~Six-core whole-protein blind run time (mean $\pm$ SEM) decomposed into grid setup and search + I/O across the 57 CASF-2016 cluster representatives (paired tests in \siDisp~\ref{tab:ext_stats}).}
 \label{fig:costpose}
 \end{figure*}
 
@@ -193,7 +193,7 @@ Vina (lit.)$^{\S}$~\cite{su2019} & --- & --- & 7.70 & --- \\
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{fig_screening.pdf}
-\caption{Scoring, cluster ranking, and 57-target cross-docking screening across CASF-2016 (5{,}000-resample 57-cluster bootstrap 95\% confidence intervals; exact tie-averaged screening metrics). \textbf{A}~Cognate pocket affinity scoring (Pearson~$R$, $N=285$) and within cluster ranking (Spearman~$\rho$, 57 clusters). \textbf{B}~Cross-docking screening across 57 targets $\times$ 285 ligands (16{,}245 pairs per engine, anchored at 50\% random), showing tie-averaged raw and size-controlled ROC-AUC alongside EF$_{1\%}$ and BEDROC$_{80.5}$. \textbf{C}~Paired 57-target differences against QuickVina~2.1 on percentage point ($\Delta$ROC-AUC) and fold enrichment ($\Delta$EF$_{1\%}$) scales.}
+\caption{Scoring, cluster ranking, and 57-target cross-docking screening across CASF-2016 (5{,}000-resample 57-cluster bootstrap 95\% confidence intervals; exact tie-averaged screening metrics). \textbf{A}~Cognate pocket affinity scoring (Pearson~$R$, $N=285$) and within cluster ranking (Spearman~$\rho$, 57 clusters). \textbf{B}~Cross-docking screening across 57 targets $\times$ 285 ligands (16{,}245 pairs per engine, anchored at 50\% random), showing tie-averaged raw and size-controlled ROC-AUC alongside EF$_{1\%}$ and BEDROC$_{80.5}$. \textbf{C}~Paired 57-target differences against QuickVina~2.1 on percentage point ($\Delta$ROC-AUC) and fold enrichment ($\Delta$EF$_{1\%}$) scales (extended stats in \siDisp~\ref{tab:ext_stats}).}
 \label{fig:screening}
 \end{figure*}
 
@@ -206,11 +206,11 @@ Early stopping traced the same speed--accuracy curve observed in pose recovery (
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.91\textwidth]{fig_sessionmerged.pdf}
-\caption{Pooling five everyday devices in a VinaTogether browser session accelerates a 300-molecule ChEMBL/ZINC screen up to 4.3$\times$ on PDB~3PTB. \textbf{A}~Share of molecules and mean per-lane search time (\texttt{s/lig} across concurrent CPU/WebGPU lanes inside the 78~s session) in the five-device Standard run. \textbf{B}~Post-preparation wall-clock run time ($n=1$ live session per point) from one laptop to five devices in Quick (2.9$\times$, 100~s to 34~s) and Standard (4.3$\times$, 336~s to 78~s); dashed lines show host-anchored thread-count scaling.}
+\caption{Pooling five everyday devices in a VinaTogether browser session accelerates a 300-molecule ChEMBL/ZINC screen up to 4.3$\times$ on PDB~3PTB. \textbf{A}~Share of molecules and mean per-lane search time (\texttt{s/lig} across concurrent CPU/WebGPU lanes inside the 78~s session) in the five-device Standard run. \textbf{B}~Post-preparation wall-clock run time ($n=1$ live session per point) from one laptop to five devices in Quick (2.9$\times$, 100~s to 34~s) and Standard (4.3$\times$, 336~s to 78~s); dashed lines show host-anchored thread-count scaling (details in \siDisp~\ref{tab:browser_val} and Supplementary Table~\ref{tab:p2p_devices}).}
 \label{fig:sessionresults}
 \end{figure*}
 
-Running an entire docking pipeline inside a web browser raises an obvious question: do single-precision receptor grids, lockstep GPU shaders, and client-side structure preparation sacrifice accuracy compared with native desktop tools? To test every browser layer directly, we benchmarked each component against native desktop C++ across all 57 non-redundant CASF-2016 protein families (\siDisps~\ref{tab:browser_val} and~\ref{tab:ext_stats}; Supplementary Note~\ref{sec:browser_arch}). Both single-precision WebAssembly and lockstep WebGPU (with WebAssembly fallback on 1 torsion-capped ligand and 6 full-budget Linux Vulkan device-lost timeouts) matched or exceeded native double-precision recovery across all 57 families within three-seed variance. Likewise, browser receptor protonation (98.6\% overall vs PROPKA~3.5.1, 33.1\% on shifted ASP/GLU/HIS/CYS) and 3D preparation matched desktop redocking, while lazy RDKit multi-pucker SMILES embedded every family, lifted Top-1 recovery 7.0~pp over single-conformer embedding (57.9\% vs 50.9\%, without a compute-matched multi-seed control), and exceeded desktop SMILES baselines~\cite{cai2024,lacour2026}.
+Running an entire docking pipeline inside a web browser raises an obvious question: do single-precision receptor grids, lockstep GPU shaders, and client-side structure preparation sacrifice accuracy compared with native desktop tools? To test every browser layer directly, we benchmarked each component against native desktop C++ across all 57 non-redundant CASF-2016 protein families (\siDisps~\ref{tab:ext_stats} and~\ref{tab:browser_val}; Supplementary Note~\ref{sec:browser_arch}). Both single-precision WebAssembly and lockstep WebGPU (with WebAssembly fallback on 1 torsion-capped ligand and 6 full-budget Linux Vulkan device-lost timeouts) matched or exceeded native double-precision recovery across all 57 families within three-seed variance. Likewise, browser receptor protonation (98.6\% overall vs PROPKA~3.5.1, 33.1\% on shifted ASP/GLU/HIS/CYS) and 3D preparation matched desktop redocking, while lazy RDKit multi-pucker SMILES embedded every family, lifted Top-1 recovery 7.0~pp over single-conformer embedding (57.9\% vs 50.9\%, without a compute-matched multi-seed control), and exceeded desktop SMILES baselines~\cite{cai2024,lacour2026}.
 
 With browser accuracy confirmed, we asked whether peer-to-peer compute sharing genuinely scales across mismatched everyday hardware. Using the live web app, we prepared 300 ChEMBL and ZINC compounds inside the browser and docked them into trypsin (PDB~3PTB) while adding four remote peers sequentially to the host laptop: a home desktop, workstation, cloud VM, and smartphone (Figure~\ref{fig:sessionresults}).
 
@@ -254,7 +254,7 @@ Claude (Anthropic) and Google Antigravity (Google) assisted with software engine
 
 {\fontsize{6.60}{7.15}\selectfont
 \begin{thebibliography}{99}
-\setlength{\itemsep}{-0.35pt}
+\setlength{\itemsep}{-0.80pt}
 \setlength{\parskip}{0pt}
 \bibitem{kitchen2004} Kitchen DB, Decornez H, Furr JR, Bajorath J. Docking and scoring in virtual screening for drug discovery: methods and applications. \emph{Nat Rev Drug Discov} 3, 935--949 (2004). doi:10.1038/nrd1549
 \bibitem{lyu2019} Lyu J, Wang S, Balius TE, et al. Ultra-large library docking for discovering new chemotypes. \emph{Nature} 566, 224--229 (2019). doi:10.1038/s41586-019-0917-9
@@ -395,51 +395,11 @@ Boxes \& run tracks & Pocket: ligand $+8.0$~\AA{}/side (min $22.5$~\AA{}, exh 8,
 Across all 57 non-redundant CASF-2016 protein families on six dedicated physical performance cores, neighbour-list restructuring and parallel grid generation cut blind grid setup 8.5$\times$ (3.02 to 0.35~s: 2.1$\times$ single-thread, 4.0$\times$ across six cores) and raise six-core blind parallel efficiency to nearly 90\% without QuickVina-W's multithread crashes (upstream QuickVina-W suffered two segfaults in 6-thread pocket docking, $n=55/57$ completed, whereas lock-striped VT Wide completed $57/57$), while pairing parallel grids with one thread per ligand in batch and browser Wide modes preserves single-thread blind Top-1 accuracy (Figure~\ref{fig:costpose}C). In separate interleaved single-thread controls compiled with identical GCC~15 optimisation flags across all 57 families, compiler and link-time optimisation account for 1.08$\times$ over prebuilt QuickVina~2.1, the upstream \texttt{scip-qvina} base contributes no speedup (0.98$\times$), and C++ refactoring alone delivers 1.57$\times$ (1.56$\times$ median).
 
 
-\section{Browser architecture, preparation validation, and room security}
-\label{sec:browser_arch}
+\section{CASF-2016 benchmark protocol and extended statistics}
+\label{sec:casf_proto}
 
-\paragraph{Local compute backends and browser validation.}
-Inside any modern web browser, VinaTogether automatically selects the fastest local backend: WebGPU compute shaders, WebGL2 shaders (sharing the lockstep GPU formulation; verified by unit and smoke tests), multi-threaded SIMD128 WebAssembly~\cite{haas2017} (under cross-origin isolation), or single-threaded WebAssembly fallback. To remain within browser memory budgets, receptor affinity grids use single precision (\texttt{f32}) during search followed by exact direct-sum rescoring (grid spacing and memory bounds in Supplementary Table~\ref{tab:sys_params}). Pocket screens combine GPU and WebAssembly workers, whereas Wide mode assigns one WebAssembly thread per ligand. Unlike Webina~1.0.2~\cite{kochnev2020}, which docks one prepared ligand on a single computer's CPU, VinaTogether integrates structure preparation, GPU shaders, resumable sessions, and peer pooling inside one tab. \siDisp~\ref{tab:browser_val} reports backend and end-to-end preparation redocking across all 57 non-redundant CASF-2016 protein families (single-seed differences stay within three-seed Monte Carlo variance; \siDisp~\ref{tab:ext_stats}).
-
-\ifuseSIFigures
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=\textwidth]{fig_ext_browser.pdf}
-\caption{Browser docking backends and client-side structure preparation match native desktop accuracy across all 57 non-redundant CASF-2016 families (pocket exhaustiveness~8, seed \texttt{20260101}). \textbf{A}~Top-1 (circles) and Top-3 (squares) pose recovery ($\le 2$~\AA{}); dashed line marks native C++ Standard (63.2\%). \textbf{B}~Median Top-1 RMSD (dashed line: native 1.05~\AA{}). \textbf{C, D}~Affinity correlation (Pearson $R$) and MAE (kcal/mol) against the mode-matched native C++ engine. $^{*}$WebGPU runs automatically fall back to WebAssembly on ligands exceeding the shader torsion cap (1/57) or on driver timeouts during full-budget Standard runs (6/57 on Linux Vulkan). Multi-pucker SMILES samples up to four ring conformers per ligand and keeps the lowest-energy pose (cf.\ published desktop SMILES recovery 35.8--52.3\%~\cite{cai2024,lacour2026}).}
-\label{tab:browser_val}
-\end{figure*}
-\else
-\begin{table*}[!t]
-\centering
-\caption{Browser docking backends and end-to-end in-browser preparation redocking across all 57 non-redundant CASF-2016 protein families (one representative per cluster; pocket exh 8, seed \texttt{20260101}; $R$ and MAE in kcal/mol relative to mode-matched native C++ engine).}
-\label{tab:browser_val}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}LccccccL@{}}
-\toprule
-\rowcolor{subhdr}\thdr{Pipeline / Backend} & \thdr{Done} & \thdr{Top-1 ($\le 2$~\AA)} & \thdr{Top-3 ($\le 2$~\AA)} & \thdr{Med.\ RMSD} & \thdr{$R$} & \thdr{MAE} & \thdr{Notes} \\
-\softmid
-Native C++ Standard (\texttt{f64}) & 57/57 & 63.2\% & 73.7\% & 1.05~\AA & ref. & ref. & Desktop OB + Meeko \\
-\rowcolor{rowtint}Browser Wasm Standard (\texttt{f32}) & 57/57 & 64.9\% & 73.7\% & 1.05~\AA & 0.971 & 0.27 & Desktop PDBQTs (1-thread Wasm) \\
-Browser Wasm Wide-Quick (\texttt{f32}) & 57/57 & 63.2\% & 75.4\% & 1.15~\AA & 0.952 & 0.30 & Native Wide-Quick 61.4\% \\
-\rowcolor{rowtint}Browser Wasm Quick (\texttt{f32}) & 57/57 & 59.6\% & 68.4\% & 1.16~\AA & 0.936 & 0.40 & Native Quick 50.9\% \\
-\addlinespace[3pt]
-WebGPU Standard + Wasm fallback$^{*}$ & 57/57 & \textbf{70.2\%} & 75.4\% & 1.02~\AA & 0.973 & 0.24 & Radeon~890M, 512 ch/exh \\
-\rowcolor{rowtint}WebGPU Quick + Wasm fallback$^{*}$ & 57/57 & 64.9\% & 73.7\% & 1.22~\AA & 0.888 & 0.56 & Mean 6.78~s/complex \\
-\addlinespace[3pt]
-Browser prep: 3D \texttt{.mol2} & 57/57 & 68.4\% & 71.9\% & \textbf{0.93~\AA} & 0.921 & 0.51 & PROPKA + Reduce + Open Babel \\
-\rowcolor{rowtint}Browser prep: 1D SMILES, 1 conf. & 57/57 & 50.9\% & 59.6\% & 1.91~\AA & 0.861 & 0.72 & Single RDKit ETKDGv3 \\
-Browser prep: 1D SMILES, multi-pucker & 57/57 & 57.9\% & 66.7\% & 1.74~\AA & 0.918 & 0.55 & Mean 1.75 confs/ligand \\
-\bottomrule
-\end{tabularx}
-
-\vspace{5pt}
-\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont $^{*}$End-to-end 57/57 runs include WebAssembly fallback on 1 torsion-capped ligand (\texttt{3ag9}, 36 torsions $>32$) and, in Standard, 6 Linux Vulkan \texttt{VK\_ERROR\_DEVICE\_LOST} timeouts; GPU-only subsets reached 74.0\% Top-1 / 0.87~\AA{} on 50/57 in Standard and 66.1\% / 1.14~\AA{} on 56/57 in Quick. Multi-pucker SMILES samples up to 4 ring/tertiary-amide conformers (100 total across 57 ligands; median 4.7~s total prep, mean 6.1~s; no multi-seed single-conformer control; cf.\ desktop SMILES 51.2--52.3\%~\cite{cai2024}, 35.8\%~\cite{lacour2026}) and retains the lowest-energy pose.}
-\end{table*}
-\fi
-
-\paragraph{In-browser structure preparation.}
-Client-side preparation runs inside Web Workers at a user-selectable pH (default 7.4; full bounds in Supplementary Table~\ref{tab:sys_params}). For receptors, a PROPKA~3-inspired empirical $\text{p}K_a$ model~\cite{olsson2011,sondergaard2011} estimates desolvation, hydrogen-bonding, electrostatic, and metal shifts. Against official PROPKA~3.5.1 across 7{,}306 ionizable residues in the 57 CASF-2016 families at $\text{pH}~7.4$ (MAE 0.47, $R=0.977$), it reproduces 98.6\% of overall protonation states (7{,}202/7{,}306) and 33.1\% (47/142) of shifted Asp/Glu/His/Cys calls. Reduce~\cite{word1999} then adds hydrogens and optimises Asn/Gln/His orientations, while fpocket~\cite{leguilloux2009} ranks candidate pockets alongside whole-protein blind boxes. For ligands, Open Babel~\cite{oboyle2011} applies pH-dependent protonation rules aligned with Dimorphite-DL~\cite{ropp2019}. For 1D SMILES and 2D inputs, RDKit~\cite{rdkit} (loaded on demand) generates 3D conformers via ETKDGv3 and MMFF94s minimisation, docking up to four distinct ring pucker or tertiary amide conformers per ligand and keeping the lowest-energy pose.
+\paragraph{Benchmark protocol.}
+All native CASF-2016 benchmarks ran interleaved per complex on one dedicated Intel Core i7-14700K workstation using identical receptor and ligand PDBQT files and randomised initial poses across all six engines (complete preparation versions, box definitions, thread tracks, random seeds, and statistical estimators in Supplementary Table~\ref{tab:sys_params}; external \emph{de novo} baselines cite~\cite{su2019,cai2024,che2025,lacour2026,koes2013}, excluding static crystal rescoring). For $57 \times 285$ cross-docking ($16{,}245$ pairs/engine), 12 workers shared six physical P-cores, yielding SMT-contended absolute runtimes in Table~\ref{tab:screening} whose head-to-head speedup ratios remain directly comparable to Table~\ref{tab:phase1}.
 
 \ifuseSIFigures
 \begin{figure*}[!t]
@@ -494,6 +454,56 @@ Vina (lit.)$^{\S}$~\cite{su2019} & --- & --- & --- & 29.8\% / 40.4\% & --- & ---
 \end{table*}
 \fi
 
+\paragraph{Extended statistics and three-seed variance.}
+\siDisp~\ref{tab:ext_stats} compiles cognate scoring, intact-assembly $\le 4$~\AA{} blind recovery, Holm--Bonferroni-adjusted pocket McNemar tests, three-seed Monte Carlo variance across all 57 families, and size-controlled cross-docking metrics across all six engines. Only Quick incurs a significant Holm-adjusted pocket pose loss (Wide-Quick stays close to QuickVina~2.1 on 10+ rotatable bonds: 15/45 vs 16/45, exact McNemar $p=1.00$; Quick 10/45, $p=0.070$), three-seed runs show consistent stochastic variance, and single-thread cognate affinities match identically across tracks.
+
+
+\section{Browser architecture, preparation validation, and room security}
+\label{sec:browser_arch}
+
+\paragraph{Local compute backends and browser validation.}
+Inside any modern web browser, VinaTogether automatically selects the fastest local backend: WebGPU compute shaders, WebGL2 shaders (sharing the lockstep GPU formulation; verified by unit and smoke tests), multi-threaded SIMD128 WebAssembly~\cite{haas2017} (under cross-origin isolation), or single-threaded WebAssembly fallback. To remain within browser memory budgets, receptor affinity grids use single precision (\texttt{f32}) during search followed by exact direct-sum rescoring (grid spacing and memory bounds in Supplementary Table~\ref{tab:sys_params}). Pocket screens combine GPU and WebAssembly workers, whereas Wide mode assigns one WebAssembly thread per ligand. Unlike Webina~1.0.2~\cite{kochnev2020}, which docks one prepared ligand on a single computer's CPU, VinaTogether integrates structure preparation, GPU shaders, resumable sessions, and peer pooling inside one tab. \siDisp~\ref{tab:browser_val} reports backend and end-to-end preparation redocking across all 57 non-redundant CASF-2016 protein families (single-seed differences stay within three-seed Monte Carlo variance; \siDisp~\ref{tab:ext_stats}).
+
+\paragraph{In-browser structure preparation.}
+Client-side preparation runs inside Web Workers at a user-selectable pH (default 7.4; full bounds in Supplementary Table~\ref{tab:sys_params}). For receptors, a PROPKA~3-inspired empirical $\text{p}K_a$ model~\cite{olsson2011,sondergaard2011} estimates desolvation, hydrogen-bonding, electrostatic, and metal shifts. Against official PROPKA~3.5.1 across 7{,}306 ionizable residues in the 57 CASF-2016 families at $\text{pH}~7.4$ (MAE 0.47, $R=0.977$), it reproduces 98.6\% of overall protonation states (7{,}202/7{,}306) and 33.1\% (47/142) of shifted Asp/Glu/His/Cys calls. Reduce~\cite{word1999} then adds hydrogens and optimises Asn/Gln/His orientations, while fpocket~\cite{leguilloux2009} ranks candidate pockets alongside whole-protein blind boxes. For ligands, Open Babel~\cite{oboyle2011} applies pH-dependent protonation rules aligned with Dimorphite-DL~\cite{ropp2019}. For 1D SMILES and 2D inputs, RDKit~\cite{rdkit} (loaded on demand) generates 3D conformers via ETKDGv3 and MMFF94s minimisation, docking up to four distinct ring pucker or tertiary amide conformers per ligand and keeping the lowest-energy pose.
+
+\ifuseSIFigures
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_ext_browser.pdf}
+\caption{Browser docking backends and client-side structure preparation match native desktop accuracy across all 57 non-redundant CASF-2016 families (pocket exhaustiveness~8, seed \texttt{20260101}). \textbf{A}~Top-1 (circles) and Top-3 (squares) pose recovery ($\le 2$~\AA{}); dashed line marks native C++ Standard (63.2\%). \textbf{B}~Median Top-1 RMSD (dashed line: native 1.05~\AA{}). \textbf{C, D}~Affinity correlation (Pearson $R$) and MAE (kcal/mol) against the mode-matched native C++ engine. $^{*}$WebGPU runs automatically fall back to WebAssembly on ligands exceeding the shader torsion cap (1/57) or on driver timeouts during full-budget Standard runs (6/57 on Linux Vulkan). Multi-pucker SMILES samples up to four ring conformers per ligand and keeps the lowest-energy pose (cf.\ published desktop SMILES recovery 35.8--52.3\%~\cite{cai2024,lacour2026}).}
+\label{tab:browser_val}
+\end{figure*}
+\else
+\begin{table*}[!t]
+\centering
+\caption{Browser docking backends and end-to-end in-browser preparation redocking across all 57 non-redundant CASF-2016 protein families (one representative per cluster; pocket exh 8, seed \texttt{20260101}; $R$ and MAE in kcal/mol relative to mode-matched native C++ engine).}
+\label{tab:browser_val}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}LccccccL@{}}
+\toprule
+\rowcolor{subhdr}\thdr{Pipeline / Backend} & \thdr{Done} & \thdr{Top-1 ($\le 2$~\AA)} & \thdr{Top-3 ($\le 2$~\AA)} & \thdr{Med.\ RMSD} & \thdr{$R$} & \thdr{MAE} & \thdr{Notes} \\
+\softmid
+Native C++ Standard (\texttt{f64}) & 57/57 & 63.2\% & 73.7\% & 1.05~\AA & ref. & ref. & Desktop OB + Meeko \\
+\rowcolor{rowtint}Browser Wasm Standard (\texttt{f32}) & 57/57 & 64.9\% & 73.7\% & 1.05~\AA & 0.971 & 0.27 & Desktop PDBQTs (1-thread Wasm) \\
+Browser Wasm Wide-Quick (\texttt{f32}) & 57/57 & 63.2\% & 75.4\% & 1.15~\AA & 0.952 & 0.30 & Native Wide-Quick 61.4\% \\
+\rowcolor{rowtint}Browser Wasm Quick (\texttt{f32}) & 57/57 & 59.6\% & 68.4\% & 1.16~\AA & 0.936 & 0.40 & Native Quick 50.9\% \\
+\addlinespace[3pt]
+WebGPU Standard + Wasm fallback$^{*}$ & 57/57 & \textbf{70.2\%} & 75.4\% & 1.02~\AA & 0.973 & 0.24 & Radeon~890M, 512 ch/exh \\
+\rowcolor{rowtint}WebGPU Quick + Wasm fallback$^{*}$ & 57/57 & 64.9\% & 73.7\% & 1.22~\AA & 0.888 & 0.56 & Mean 6.78~s/complex \\
+\addlinespace[3pt]
+Browser prep: 3D \texttt{.mol2} & 57/57 & 68.4\% & 71.9\% & \textbf{0.93~\AA} & 0.921 & 0.51 & PROPKA + Reduce + Open Babel \\
+\rowcolor{rowtint}Browser prep: 1D SMILES, 1 conf. & 57/57 & 50.9\% & 59.6\% & 1.91~\AA & 0.861 & 0.72 & Single RDKit ETKDGv3 \\
+Browser prep: 1D SMILES, multi-pucker & 57/57 & 57.9\% & 66.7\% & 1.74~\AA & 0.918 & 0.55 & Mean 1.75 confs/ligand \\
+\bottomrule
+\end{tabularx}
+
+\vspace{5pt}
+\parbox{\textwidth}{\scriptsize\linespread{1.15}\selectfont $^{*}$End-to-end 57/57 runs include WebAssembly fallback on 1 torsion-capped ligand (\texttt{3ag9}, 36 torsions $>32$) and, in Standard, 6 Linux Vulkan \texttt{VK\_ERROR\_DEVICE\_LOST} timeouts; GPU-only subsets reached 74.0\% Top-1 / 0.87~\AA{} on 50/57 in Standard and 66.1\% / 1.14~\AA{} on 56/57 in Quick. Multi-pucker SMILES samples up to 4 ring/tertiary-amide conformers (100 total across 57 ligands; median 4.7~s total prep, mean 6.1~s; no multi-seed single-conformer control; cf.\ desktop SMILES 51.2--52.3\%~\cite{cai2024}, 35.8\%~\cite{lacour2026}) and retains the lowest-energy pose.}
+\end{table*}
+\fi
+
 \paragraph{Size-corrected post-docking ranking.}
 Because raw Vina affinities ($\Delta G$, view \texttt{N0}) favour larger ligands with more heavy atoms ($N_{\text{HA}}$), finished tables and CSV exports provide seven view-only size normalisations (\texttt{N1}--\texttt{N7}, lower is better) without altering stored poses: ligand efficiency (\texttt{N1}~\cite{pan2003,hopkins2004}), SILE (\texttt{N2}~\cite{nissink2009}), square- and cube-root scaling (\texttt{N3}--\texttt{N4}~\cite{jacobsson2006}), fit quality (\texttt{N5}~\cite{reynolds2007,reynolds2008}), and carbon efficiency (\texttt{N6}~\cite{garciasosa2010}),
 \begin{align}
@@ -516,20 +526,10 @@ Heavy-atom regression residual ranking (\texttt{N7}, a linear-regression size-un
 S_{\text{N7}} = \Delta G - \Bigl[\overline{\Delta G} + \hat{\beta}\bigl(N_{\text{HA}} - \overline{N}_{\text{HA}}\bigr)\Bigr],
 \label{eq:norm_resid}
 \end{equation}
-where $\overline{\Delta G}$ and $\overline{N}_{\text{HA}}$ are the best-pose means. (In the CASF-2016 benchmark evaluations below, size-controlled screening fits this OLS slope per target strictly on non-native ligands to avoid target leakage.)
+where $\overline{\Delta G}$ and $\overline{N}_{\text{HA}}$ are the best-pose means. (In the CASF-2016 benchmark evaluations of Supplementary Note~\ref{sec:casf_proto}, size-controlled screening fits this OLS slope per target strictly on non-native ligands to avoid target leakage.)
 
 \paragraph{Zero-trust pose verification and room security.}
 Shared rooms open peer-to-peer WebRTC channels only after explicit join consent, with zero prior network traffic or browser storage writes. A zero-retention RAM signaling relay authenticates room traffic with BIP-340 Schnorr signatures while keeping room secrets and SHA-256 input digests strictly inside the client-side URL fragment. Each peer channel uses ephemeral WebCrypto ECDSA P-256 keys, and every incoming 3D pose undergoes fail-closed local physical Vina rescoring (verifying atom identity, box and bond-geometry tolerances, chirality, mode separation, and reported affinity in $<0.1$~ms/pose, or $\sim$0.7--1.1~ms per 9-mode ligand including signature verification) before updating the shared ranking table; transport caps, worker watchdogs, zero-log TLS TURN fallback, and browser isolation headers enforce sandboxing (all limits and tolerances in Supplementary Table~\ref{tab:sys_params}). Because fast local rescoring checks physical validity rather than remote search effort and relay fan-out is bounded per room, shared links target collaborating groups and classrooms rather than untrusted public crowds.
-
-
-\section{CASF-2016 benchmark protocol and extended statistics}
-\label{sec:casf_proto}
-
-\paragraph{Benchmark protocol.}
-All native CASF-2016 benchmarks ran interleaved per complex on one dedicated Intel Core i7-14700K workstation using identical receptor and ligand PDBQT files and randomised initial poses across all six engines (complete preparation versions, box definitions, thread tracks, random seeds, and statistical estimators in Supplementary Table~\ref{tab:sys_params}; external \emph{de novo} baselines cite~\cite{su2019,cai2024,che2025,lacour2026,koes2013}, excluding static crystal rescoring). For $57 \times 285$ cross-docking ($16{,}245$ pairs/engine), 12 workers shared six physical P-cores, yielding SMT-contended absolute runtimes in Table~\ref{tab:screening} whose head-to-head speedup ratios remain directly comparable to Table~\ref{tab:phase1}.
-
-\paragraph{Extended statistics and three-seed variance.}
-\siDisp~\ref{tab:ext_stats} compiles cognate scoring, intact-assembly $\le 4$~\AA{} blind recovery, Holm--Bonferroni-adjusted pocket McNemar tests, three-seed Monte Carlo variance across all 57 families, and size-controlled cross-docking metrics across all six engines. Only Quick incurs a significant Holm-adjusted pocket pose loss (Wide-Quick stays close to QuickVina~2.1 on 10+ rotatable bonds: 15/45 vs 16/45, exact McNemar $p=1.00$; Quick 10/45, $p=0.070$), three-seed runs show consistent stochastic variance, and single-thread cognate affinities match identically across tracks.
 
 \begin{table*}[!t]
 \centering
