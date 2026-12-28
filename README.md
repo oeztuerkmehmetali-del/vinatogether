@@ -200,9 +200,16 @@ All structure preparation and molecular docking run inside the browser's hardwar
 
 ## License
 
-- **Native C++ & Wasm docking engine (`engine/`, `wd-*.wasm`):** Apache-2.0 ([`engine/LICENSE`](engine/LICENSE)), derived from AutoDock Vina, QuickVina 2, QuickVina-W, and `scip-qvina` (contains zero AutoDock 4 or Scripps MGLTools / AutoDockTools code).
-- **First-party browser app (`web/src/`), WebGPU/WebGL2 engines, clean-room TypeScript receptor pKa module, benchmarks, and paper scripts:** MIT ([`LICENSE`](LICENSE)).
-- **Bundled third-party standalone Wasm modules & datasets carry distinct upstream terms:** `Open Babel` (`obabel.wasm`) is **GPL-2.0-only** (with `Eigen 3.4.0` headers under **MPL-2.0**; strong copyleft applies if redistributing or embedding a bundle containing `obabel.wasm`), `RDKit` (`rdkit_etkdg.wasm`, lazy-loaded on SMILES/2D inputs, including `RingDecomposerLib`) is **BSD-3-Clause**, `reduce` is **Apache-2.0 + UC Regents notice**, `fpocket` is **MIT + Qhull + UIUC VMD plugin headers**, `3Dmol.js` is **BSD-3-Clause** (bundling MIT/Zlib sub-packages), and the built-in 300-compound ChEMBL demo set (`example-session.json`, `zinc300`) is **CC BY-SA 3.0** (ShareAlike). See [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) for complete notices, commercial/redistribution boundaries, and corresponding GPL-2.0 source downloads.
+| Component | License | Scope |
+| :--- | :---: | :--- |
+| **Docking engine** | [Apache-2.0](engine/LICENSE) | `engine/` & Wasm core (no AD4) |
+| **Web app & scripts** | [MIT](LICENSE) | `web/src/`, WebGPU, benchmarks |
+| **Open Babel** | GPL-2.0-only | `obabel.wasm` (copyleft bundle) |
+| **RDKit & 3Dmol.js** | BSD-3-Clause | On-demand SMILES 3D & viewer |
+| **Reduce & fpocket** | Apache-2.0 / MIT | UC Regents, Qhull & VMD notices |
+| **Demo library** | CC BY-SA 3.0 | 300-compound ChEMBL/ZINC set |
+
+See [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) for complete notices (including Eigen MPL-2.0), redistribution terms, and GPL-2.0 source links.
 
 ## Funding & Acknowledgements
 
