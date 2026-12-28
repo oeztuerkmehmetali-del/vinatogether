@@ -114,10 +114,10 @@ y = np.arange(n, dtype=float)
 y = np.array([0.0, 1.0, 2.0,  3.35, 4.35,  5.70, 6.70, 7.70, 8.70])
 
 fig = plt.figure(figsize=(6.9, 3.60))
-axA = fig.add_axes([0.275, 0.215, 0.255, 0.665])
-axB = fig.add_axes([0.555, 0.215, 0.145, 0.665])
-axC = fig.add_axes([0.725, 0.215, 0.125, 0.665])
-axD = fig.add_axes([0.868, 0.215, 0.118, 0.665])
+axA = fig.add_axes([0.228, 0.215, 0.272, 0.665])
+axB = fig.add_axes([0.526, 0.215, 0.162, 0.665])
+axC = fig.add_axes([0.712, 0.215, 0.130, 0.665])
+axD = fig.add_axes([0.864, 0.215, 0.124, 0.665])
 
 # Subtle horizontal dividers between groups
 for ax in (axA, axB, axC, axD):
