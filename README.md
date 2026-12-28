@@ -2,8 +2,8 @@
 
 **Zero-install collaborative molecular docking — pool laptops, desktops, and smartphones directly in the browser over one encrypted link.**
 
-Mehmet Ali Öztürk ([ORCID 0000-0002-0840-1402](https://orcid.org/0000-0002-0840-1402)) and Simon J. Elsässer ([ORCID 0000-0001-8724-4849](https://orcid.org/0000-0001-8724-4849))
-Institute for Biology & Center for Integrative Biological Signalling Studies (CIBSS), University of Freiburg
+Mehmet Ali Öztürk ([E-mail](mailto:mehmet.oeztuerk@biologie.uni-freiburg.de) · [ORCID](https://orcid.org/0000-0002-0840-1402)) and Simon J. Elsässer ([E-mail](mailto:simon.elsasser@bio.uni-freiburg.de) · [ORCID](https://orcid.org/0000-0001-8724-4849))  
+Institute for Biology II & Center for Integrative Biological Signalling Studies (CIBSS), University of Freiburg
 
 [![Live Web App](https://img.shields.io/badge/Live%20Web%20App-Open%20VinaTogether-004a99?style=for-the-badge)](https://vinatogether.192-52-42-129.sslip.io/)
 [![Paper PDF](https://img.shields.io/badge/Manuscript-PDF%20(12%20pp)-1a7f4b?style=for-the-badge)](paper/VinaTogether_paper.pdf)
@@ -33,27 +33,27 @@ Structure-based virtual screening helps researchers prioritise candidate ligands
 
 ## Performance & Take-Home Summary
 
-### 1. Native C++ Engine Benchmarks on CASF-2016 (`N = 285` crystal complexes & `57 × 285` screening)
+### 1. Native C++ Engine Benchmarks on CASF-2016 (`N = 285` complexes & `57 × 285` screening)
 
-Each engine was evaluated head-to-head via the native C++ CLI on identical prepared CASF-2016 inputs, boxes, and random seeds (16,245 cross-target screening pairs per engine).
+Evaluated head-to-head via the native C++ CLI on identical prepared inputs, boxes, and random seeds (16,245 cross-target pairs per engine).
 
-| Engine | Pocket Top-1 | Speed | Blind Top-1 | EF₁% | Flex (10+) | Role |
-|---|---:|---:|---:|---:|---:|---|
-| **QuickVina 2.1** | **62.8%** | 1.00× | 23.2% | **8.05** | **35.6%** | Pocket baseline |
-| **QuickVina-W** | 61.1% | 0.57× | **29.1%** | 7.69 | 31.1% | Blind baseline |
-| **VT Standard** | 61.1% | 1.67× | 25.6% | 7.82 | 33.3% | Fast full-budget pocket |
-| **VT Wide** | 61.1% | 1.28× | **29.1%** | 7.69 | 31.1% | Bit-exact QVW (1.6× blind) |
-| **VT Wide-Quick** | 58.9% | 3.60× | 18.6% | 7.10 | 33.3% | Balanced pocket triage |
-| **VT Quick** | 55.4% | **4.40×** | 20.0% | 5.83 | 22.2% | Fastest pocket triage |
+| Engine | Best Use | Pocket Top-1 | Speed | Blind Top-1 | EF₁% | Flexible (10+) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **QuickVina 2.1** | Pocket baseline | **62.8%** | 1.00× | 23.2% | **8.05** | **35.6%** |
+| **QuickVina-W** | Blind baseline | 61.1% | 0.57× | **29.1%** | 7.69 | 31.1% |
+| **VT Standard** | Fast full pocket | 61.1% | 1.67× | 25.6% | 7.82 | 33.3% |
+| **VT Wide** | Exact QV-W *(1.6× blind)* | 61.1% | 1.28× | **29.1%** | 7.69 | 31.1% |
+| **VT Wide-Quick** | Balanced triage | 58.9% | 3.60× | 18.6% | 7.10 | 33.3% |
+| **VT Quick** | Fastest triage | 55.4% | **4.40×** | 20.0% | 5.83 | 22.2% |
 
-*External CASF-2016 baselines: Vina `EF₁% = 7.70` (Su et al., 2019), `52.3%` pocket Top-1 (Cai et al., 2024), `34–47%` Vina / `35–44%` QVW single-chain homomer blind (Che & Zhang, 2025); SMINA `47.3%`, QV2.1 `35.8%`, QVW `35.5%` (Lacour et al., 2026).*
+<sub>Published CASF-2016 baselines: Vina EF₁% = 7.70 (Su et al., 2019), 52.3% pocket Top-1 (Cai et al., 2024), 34–47% Vina / 35–44% QV-W single-chain homomer blind (Che & Zhang, 2025); SMINA 47.3%, QV2.1 35.8%, QV-W 35.5% (Lacour et al., 2026).</sub>
 
 ### 2. Live 5-Device Browser Pooling (`N = 300` ChEMBL + ZINC, PDB 3PTB)
 
-| Mode | 1 Device (post-prep / total) | 5 Devices (post-prep / total) | Speedup | Quick vs Std | Top-5 |
-|---|---:|---:|---:|---:|---|
-| **VT Standard** | 336 / 345 s | **78 / 86 s** | **4.3×** (4.0× total) | ref. | `CHEMBL354419` #1 |
-| **VT Quick** | 100 / 107 s | **34 / 41 s** | **2.9×** (9.9× vs 1-dev Std) | **ρ = 0.951** | Identical (5/5) |
+| Preset | 1 Laptop | 5 Devices | Pool Speedup | End-to-End | Ranking Agreement |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **VT Standard** | 5.6 min *(336 s)* | **1.3 min** *(78 s)* | **4.3×** | 4.0× *(86 s)* | ρ = 0.939 vs QV 2.1 |
+| **VT Quick** | 1.7 min *(100 s)* | **34 s** | **2.9×** *(9.9× vs 1-dev Std)* | 8.4× *(41 s)* | ρ = 0.951 · 5/5 top-5 |
 
 All **300/300** compounds finished with zero pose rejections across desktop, cloud, and mobile browsers. In separate 57-family CASF-2016 checks, the browser WebAssembly and WebGPU backends matched native desktop docking accuracy (Extended Figure E1).
 
@@ -155,14 +155,14 @@ npm run preview         # Local COOP/COEP preview server
 
 Every figure, table, and Extended Methods check in the manuscript is mapped directly to its exact inputs, scripts, raw runs, and results in **[`benchmarks/README.md`](benchmarks/README.md)**:
 
-| Paper Target | Benchmark / Script | Archived Data |
+| Paper Display | Script | Archived Data |
 | :--- | :--- | :--- |
-| **Figure 1** (architecture) | [`paper/fig_design.py`](paper/fig_design.py) | [`paper/schematics/figure/fig_design.js`](paper/schematics/figure/fig_design.js) |
-| **Table 1 & Figure 2** (285-complex pocket/blind & 6T blind grid) | [`benchmarks/casf2016/README.md`](benchmarks/casf2016/README.md), [`paper/fig_costpose.py`](paper/fig_costpose.py) | `benchmarks/casf2016/runs/cognate_*`, `runs/rep57_blind_e16_t6/`, `results/scaling_blind_e16.json` |
-| **Table 2 & Figure 3** (57 × 285 tie-averaged screening) | [`benchmarks/casf2016/scripts/eval_tieavg.py`](benchmarks/casf2016/scripts/eval_tieavg.py), [`paper/fig_screening.py`](paper/fig_screening.py) | `benchmarks/casf2016/runs/screening_pocket_e8_t1/`, `results/screening_pocket_e8_t1*` |
-| **Figure 4** (live 1→5 device 3PTB browser pooling) | [`benchmarks/browser_p2p/scripts/run_phone5.mjs`](benchmarks/browser_p2p/scripts/run_phone5.mjs), [`paper/fig_sessionmerged.py`](paper/fig_sessionmerged.py) | `benchmarks/browser_p2p/results/sweep300_20261205_*.log`, `scores300_20261205_*_5.json` |
-| **Extended Figure E2 & Methods E1, E3** (extended CASF stats, McNemar tests, 3-seed stability, 6-core scaling & compiler/fork controls) | [`paper/fig_ext_stats.py`](paper/fig_ext_stats.py), [`eval_casf2016.py`](benchmarks/casf2016/scripts/eval_casf2016.py), [`eval_tieavg.py`](benchmarks/casf2016/scripts/eval_tieavg.py), [`eval_qv21_gcc15_rep57.py`](benchmarks/casf2016/scripts/eval_qv21_gcc15_rep57.py) | `benchmarks/casf2016/runs/rep57_*`, `results/scaling_*.json`, `results/SCREENING_POST_ANALYSIS.md`, `qv21_gcc15_rep57_pocket_e8.tsv`, `scip_qvina_gcc15_rep57_pocket_e8.tsv`, `multiseed_rep57_pocket_e8.tsv` |
-| **Extended Figure E1, Tables E1–E2 & Methods E2, E4** (browser Wasm/WebGPU/prep parity, `propka.ts`, security spec, 5-device & 3PTB parity) | [`paper/fig_ext_browser.py`](paper/fig_ext_browser.py), [`run_browser_webgpu_rep57.py`](benchmarks/casf2016/scripts/run_browser_webgpu_rep57.py), [`eval_browser_propka_rep57.py`](benchmarks/casf2016/scripts/eval_browser_propka_rep57.py), [`run_browser_wasm_rep57.mjs`](benchmarks/casf2016/scripts/run_browser_wasm_rep57.mjs), [`run_3ptb_wasm_affinities.mjs`](benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs) | `browser_{wasm,webgpu,prep_e2e}_rep57_pocket_e8.tsv`, `browser_propka_rep57.tsv`, `scores300_20261205_*_5.json`, `scores300_3ptb_std_vs_quick_affinities.tsv` |
+| **Figure 1** · Architecture | [`fig_design.py`](paper/fig_design.py) | [`fig_design.js`](paper/schematics/figure/fig_design.js) |
+| **Table 1 & Fig. 2** · Poses & 6-core | [`fig_costpose.py`](paper/fig_costpose.py) | [`casf2016/`](benchmarks/casf2016/README.md) |
+| **Table 2 & Fig. 3** · 57 × 285 screen | [`eval_tieavg.py`](benchmarks/casf2016/scripts/eval_tieavg.py) · [`fig_screening.py`](paper/fig_screening.py) | [`screening_pocket_e8_t1/`](benchmarks/casf2016/runs/screening_pocket_e8_t1/) |
+| **Fig. 4 & Table E2** · 5-device pool | [`run_phone5.mjs`](benchmarks/browser_p2p/scripts/run_phone5.mjs) · [`fig_sessionmerged.py`](paper/fig_sessionmerged.py) | [`browser_p2p/`](benchmarks/browser_p2p/README.md) |
+| **Extended Fig. E1** · Browser parity | [`fig_ext_browser.py`](paper/fig_ext_browser.py) | [`casf2016/results/`](benchmarks/casf2016/results/) |
+| **Extended Fig. E2** · Stats & 3-seed | [`fig_ext_stats.py`](paper/fig_ext_stats.py) | [`casf2016/results/`](benchmarks/casf2016/results/) |
 
 ### Reproduce the full paper offline (under 1 minute, zero external downloads)
 
