@@ -1,6 +1,6 @@
 # VinaTogether Benchmarks & Paper Reproduction Index (`benchmarks/`)
 
-Complete, self-contained traceability map linking every figure, table, and Extended Methods validation in the VinaTogether manuscript (`paper/VinaTogether_paper.pdf`) to its exact `[INPUTS]`, `[SCRIPTS]`, `[RUNS]`, `[RESULTS]`, and `[OUTPUT]` files.
+Complete, self-contained traceability map linking every figure, table, and Supplementary Information validation in the VinaTogether manuscript (`paper/VinaTogether_paper.pdf`) to its exact `[INPUTS]`, `[SCRIPTS]`, `[RUNS]`, `[RESULTS]`, and `[OUTPUT]` files.
 
 ---
 
@@ -15,13 +15,13 @@ Complete, self-contained traceability map linking every figure, table, and Exten
 | **Table 2** (`tab:screening`) | 57 × 285 CASF-2016 cross-docking screening (exact tie-averaged ROC-AUC, BEDROC$_{80.5}$, EF$_{1\%}$, runtime) | Official CASF-2016 ([`EXTERNAL.md`](casf2016/EXTERNAL.md)), [`casf2016/inputs/prep_timings.tsv`](casf2016/inputs/prep_timings.tsv) | [`run_casf2016.py`](casf2016/scripts/run_casf2016.py), [`eval_tieavg.py`](casf2016/scripts/eval_tieavg.py) | [`runs/screening_pocket_e8_t1/`](casf2016/runs/screening_pocket_e8_t1/), [`results/screening_pocket_e8_t1_paired.tsv`](casf2016/results/screening_pocket_e8_t1_paired.tsv), [`results/SCREENING_POST_ANALYSIS.md`](casf2016/results/SCREENING_POST_ANALYSIS.md) | [`paper/main.tex`](../paper/main.tex), [`paper/numbers.tex`](../paper/numbers.tex) |
 | **Figure 3A–C** (`fig:screening`) | Cognate scoring $R$, cluster ranking $\rho$, raw & size-controlled screening, and paired $\Delta$ vs QuickVina 2.1 | [`casf2016/inputs/prep_timings.tsv`](casf2016/inputs/prep_timings.tsv) | [`eval_tieavg.py`](casf2016/scripts/eval_tieavg.py), [`paper/fig_screening.py`](../paper/fig_screening.py) | [`runs/cognate_pocket_e8_t1/`](casf2016/runs/cognate_pocket_e8_t1/), [`runs/screening_pocket_e8_t1/`](casf2016/runs/screening_pocket_e8_t1/), [`results/screening_pocket_e8_t1*`](casf2016/results/) | [`paper/fig_screening.pdf`](../paper/fig_screening.pdf) |
 | **Figure 4A–B** (`fig:sessionresults`) | Live 1→5 device WebRTC pooling on PDB `3PTB` (`300` ChEMBL + ZINC compounds) | [`browser_p2p/inputs/3PTB.pdb`](browser_p2p/inputs/3PTB.pdb), [`zinc300.{sdf,smi}`](browser_p2p/inputs/) | [`run_phone5.mjs`](browser_p2p/scripts/run_phone5.mjs), [`paper/fig_sessionmerged.py`](../paper/fig_sessionmerged.py) | [`results/sweep300_20261205_*.log`](browser_p2p/results/), [`results/scores300_20261205_*_5.json`](browser_p2p/results/) | [`paper/fig_sessionmerged.pdf`](../paper/fig_sessionmerged.pdf) |
-| **Extended Table E1** (`tab:sys_params`) | Technical parameters for engine builds, browser prep, zero-trust peer rooms, and CASF-2016 benchmarks | Codebase & benchmark specs | [`paper/main.tex`](../paper/main.tex) | [`paper/main.tex`](../paper/main.tex) | [`paper/main.tex`](../paper/main.tex) |
-| **Extended Figure E1** (`tab:browser_val`) | 57-family browser Wasm & WebGPU parity and end-to-end browser preparation (`mol2` & SMILES) | Prepared + raw CASF-2016 57 reps | [`paper/fig_ext_browser.py`](../paper/fig_ext_browser.py), [`run_browser_wasm_rep57.mjs`](casf2016/scripts/run_browser_wasm_rep57.mjs), [`run_browser_webgpu_rep57.py`](casf2016/scripts/run_browser_webgpu_rep57.py) | [`browser_{wasm,webgpu,prep_e2e}_rep57_pocket_e8.tsv`](casf2016/results/) | [`paper/fig_ext_browser.pdf`](../paper/fig_ext_browser.pdf) |
-| **Extended Figure E2** (`tab:ext_stats`) | Scoring $R$, cluster $\rho$, blind $\le 4$ Å, paired pocket McNemar tests, 3-seed stability ($N=57$), size-controlled screening & paired CIs | [`casf2016/inputs/`](casf2016/inputs/) | [`paper/fig_ext_stats.py`](../paper/fig_ext_stats.py), [`eval_casf2016.py`](casf2016/scripts/eval_casf2016.py), [`eval_tieavg.py`](casf2016/scripts/eval_tieavg.py), [`eval_qv21_gcc15_rep57.py`](casf2016/scripts/eval_qv21_gcc15_rep57.py) | [`results/cognate_*`](casf2016/results/), [`results/screening_pocket_e8_t1*`](casf2016/results/), [`results/SCREENING_POST_ANALYSIS.md`](casf2016/results/SCREENING_POST_ANALYSIS.md), [`multiseed_rep57_pocket_e8.tsv`](casf2016/results/multiseed_rep57_pocket_e8.tsv) | [`paper/fig_ext_stats.pdf`](../paper/fig_ext_stats.pdf) |
-| **Extended Table E2** (`tab:p2p_devices`) | 5-device hardware inventory, workload share, and post-prep / end-to-end sequential scaling on PDB `3PTB` | [`browser_p2p/inputs/3PTB.pdb`](browser_p2p/inputs/3PTB.pdb), [`zinc300.sdf`](browser_p2p/inputs/zinc300.sdf) | [`run_phone5.mjs`](browser_p2p/scripts/run_phone5.mjs) | [`sweep300_20261205_*.log`](browser_p2p/results/), [`scores300_20261205_*_5.json`](browser_p2p/results/) | [`paper/main.tex`](../paper/main.tex) |
-| **Extended Methods E1** | 57-family 1T vs 6T scaling (pocket & blind), compiler/fork isolation (`QVina_2.1` GCC 15 & `scip-qvina a75c260`), & bit-exact `--batch --wide` self-test | Official CASF-2016 ([`EXTERNAL.md`](casf2016/EXTERNAL.md)); [`web/src/prep/__fixtures__/`](../web/src/prep/__fixtures__/) | [`run_casf2016.py`](casf2016/scripts/run_casf2016.py), [`eval_casf2016.py`](casf2016/scripts/eval_casf2016.py), [`eval_qv21_gcc15_rep57.py`](casf2016/scripts/eval_qv21_gcc15_rep57.py), [`engine/test_batch_wide.sh`](../engine/test_batch_wide.sh) | [`runs/rep57_*`](casf2016/runs/), [`results/scaling_*.json`](casf2016/results/), [`qv21_gcc15_rep57_pocket_e8.tsv`](casf2016/results/qv21_gcc15_rep57_pocket_e8.tsv), [`scip_qvina_gcc15_rep57_pocket_e8.tsv`](casf2016/results/scip_qvina_gcc15_rep57_pocket_e8.tsv) | [`paper/main.tex`](../paper/main.tex) |
-| **Extended Methods E2** | `propka.ts` vs PROPKA 3.5.1 (7,306 residues across 57 families), size-corrected rankings `N1`–`N7` (Eqs E7–E11), & zero-trust room security | Raw CASF-2016 57 reps; [`web/src/`](../web/src/), [`web/deploy/`](../web/deploy/) | [`eval_browser_propka_rep57.py`](casf2016/scripts/eval_browser_propka_rep57.py), `cd web && npx vitest run` | [`browser_propka_rep57.tsv`](casf2016/results/browser_propka_rep57.tsv), [`SECURITY.md`](../SECURITY.md) | [`paper/main.tex`](../paper/main.tex) |
-| **Extended Methods E4** | 300-compound `3PTB` live Quick/Standard/QV2.1 ranking correlation & deterministic seed-42 Wasm affinity parity | [`web/public/example-session.json`](../web/public/example-session.json) | [`run_3ptb_wasm_affinities.mjs`](browser_p2p/scripts/run_3ptb_wasm_affinities.mjs) | [`scores300_20261205_*_5.json`](browser_p2p/results/), [`scores300_3ptb_std_vs_quick_affinities.tsv`](browser_p2p/results/scores300_3ptb_std_vs_quick_affinities.tsv) | [`paper/main.tex`](../paper/main.tex) |
+| **Supplementary Table S1** (`tab:sys_params`) | Technical parameters for engine builds, browser prep, zero-trust peer rooms, and CASF-2016 benchmarks | Codebase & benchmark specs | [`paper/main.tex`](../paper/main.tex) | [`paper/main.tex`](../paper/main.tex) | [`paper/main.tex`](../paper/main.tex) |
+| **Supplementary Figure S1** (`tab:browser_val`) | 57-family browser Wasm & WebGPU parity and end-to-end browser preparation (`mol2` & SMILES) | Prepared + raw CASF-2016 57 reps | [`paper/fig_ext_browser.py`](../paper/fig_ext_browser.py), [`run_browser_wasm_rep57.mjs`](casf2016/scripts/run_browser_wasm_rep57.mjs), [`run_browser_webgpu_rep57.py`](casf2016/scripts/run_browser_webgpu_rep57.py) | [`browser_{wasm,webgpu,prep_e2e}_rep57_pocket_e8.tsv`](casf2016/results/) | [`paper/fig_ext_browser.pdf`](../paper/fig_ext_browser.pdf) |
+| **Supplementary Figure S2** (`tab:ext_stats`) | Scoring $R$, cluster $\rho$, blind $\le 4$ Å, paired pocket McNemar tests, 3-seed stability ($N=57$), size-controlled screening & paired CIs | [`casf2016/inputs/`](casf2016/inputs/) | [`paper/fig_ext_stats.py`](../paper/fig_ext_stats.py), [`eval_casf2016.py`](casf2016/scripts/eval_casf2016.py), [`eval_tieavg.py`](casf2016/scripts/eval_tieavg.py), [`eval_qv21_gcc15_rep57.py`](casf2016/scripts/eval_qv21_gcc15_rep57.py) | [`results/cognate_*`](casf2016/results/), [`results/screening_pocket_e8_t1*`](casf2016/results/), [`results/SCREENING_POST_ANALYSIS.md`](casf2016/results/SCREENING_POST_ANALYSIS.md), [`multiseed_rep57_pocket_e8.tsv`](casf2016/results/multiseed_rep57_pocket_e8.tsv) | [`paper/fig_ext_stats.pdf`](../paper/fig_ext_stats.pdf) |
+| **Supplementary Table S2** (`tab:p2p_devices`) | 5-device hardware inventory, workload share, and post-prep / end-to-end sequential scaling on PDB `3PTB` | [`browser_p2p/inputs/3PTB.pdb`](browser_p2p/inputs/3PTB.pdb), [`zinc300.sdf`](browser_p2p/inputs/zinc300.sdf) | [`run_phone5.mjs`](browser_p2p/scripts/run_phone5.mjs) | [`sweep300_20261205_*.log`](browser_p2p/results/), [`scores300_20261205_*_5.json`](browser_p2p/results/) | [`paper/main.tex`](../paper/main.tex) |
+| **Supplementary Note S1** | 57-family 1T vs 6T scaling (pocket & blind), compiler/fork isolation (`QVina_2.1` GCC 15 & `scip-qvina a75c260`), & bit-exact `--batch --wide` self-test | Official CASF-2016 ([`EXTERNAL.md`](casf2016/EXTERNAL.md)); [`web/src/prep/__fixtures__/`](../web/src/prep/__fixtures__/) | [`run_casf2016.py`](casf2016/scripts/run_casf2016.py), [`eval_casf2016.py`](casf2016/scripts/eval_casf2016.py), [`eval_qv21_gcc15_rep57.py`](casf2016/scripts/eval_qv21_gcc15_rep57.py), [`engine/test_batch_wide.sh`](../engine/test_batch_wide.sh) | [`runs/rep57_*`](casf2016/runs/), [`results/scaling_*.json`](casf2016/results/), [`qv21_gcc15_rep57_pocket_e8.tsv`](casf2016/results/qv21_gcc15_rep57_pocket_e8.tsv), [`scip_qvina_gcc15_rep57_pocket_e8.tsv`](casf2016/results/scip_qvina_gcc15_rep57_pocket_e8.tsv) | [`paper/main.tex`](../paper/main.tex) |
+| **Supplementary Note S2** | `propka.ts` vs PROPKA 3.5.1 (7,306 residues across 57 families), size-corrected rankings `N1`–`N7` (Eqs S7–S11), & zero-trust room security | Raw CASF-2016 57 reps; [`web/src/`](../web/src/), [`web/deploy/`](../web/deploy/) | [`eval_browser_propka_rep57.py`](casf2016/scripts/eval_browser_propka_rep57.py), `cd web && npx vitest run` | [`browser_propka_rep57.tsv`](casf2016/results/browser_propka_rep57.tsv), [`SECURITY.md`](../SECURITY.md) | [`paper/main.tex`](../paper/main.tex) |
+| **Supplementary Note S4** | 300-compound `3PTB` live Quick/Standard/QV2.1 ranking correlation & deterministic seed-42 Wasm affinity parity | [`web/public/example-session.json`](../web/public/example-session.json) | [`run_3ptb_wasm_affinities.mjs`](browser_p2p/scripts/run_3ptb_wasm_affinities.mjs) | [`scores300_20261205_*_5.json`](browser_p2p/results/), [`scores300_3ptb_std_vs_quick_affinities.tsv`](browser_p2p/results/scores300_3ptb_std_vs_quick_affinities.tsv) | [`paper/main.tex`](../paper/main.tex) |
 
 ---
 
@@ -38,13 +38,13 @@ Complete, self-contained traceability map linking every figure, table, and Exten
 
 ### 1. Offline Full-Paper Verification (Under 1 Minute, Zero External Downloads)
 
-Recomputes exact tie-averaged Table 2 / Extended Figure E2 / paired CIs from archived raw runs, regenerates Figures 1–4 and Extended Figures E1–E2, compiles the 12-page manuscript PDF (original Tables E2–E3 revertible via `\useSIFiguresfalse`), and runs all 265 browser unit, physics, export, and security tests:
+Recomputes exact tie-averaged Table 2 / Supplementary Figure S2 / paired CIs from archived raw runs, regenerates Figures 1–4 and Supplementary Figures S1–S2, compiles the 12-page manuscript PDF (original Tables S2–S3 revertible via `\useSIFiguresfalse`), and runs all 265 browser unit, physics, export, and security tests:
 
 ```bash
-# A. Recompute exact tie-averaged Table 2, Extended Figure E2, paired CIs, and SCREENING_POST_ANALYSIS.md (< 3 s):
+# A. Recompute exact tie-averaged Table 2, Supplementary Figure S2, paired CIs, and SCREENING_POST_ANALYSIS.md (< 3 s):
 python3 benchmarks/casf2016/scripts/eval_tieavg.py
 
-# B. Regenerate publication Figures 1–4 and Extended Figures E1–E2 from archived benchmark data:
+# B. Regenerate publication Figures 1–4 and Supplementary Figures S1–S2 from archived benchmark data:
 python3 paper/fig_design.py
 python3 paper/fig_costpose.py
 python3 paper/fig_screening.py
@@ -62,17 +62,17 @@ python3 paper/fig_ext_stats.py
 ### 2. Browser WebAssembly Validation (Minutes)
 
 ```bash
-# Paired 300-compound 3PTB browser Wasm Standard vs Quick affinity check (Extended Methods E4; use --limit 3 for a ~70 s smoke test):
+# Paired 300-compound 3PTB browser Wasm Standard vs Quick affinity check (Supplementary Note S4; use --limit 3 for a ~70 s smoke test):
 node benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs --limit 3 --out /tmp/smoke_3ptb.tsv
 
-# 57-complex CASF-2016 browser Wasm f32-grid parity check (Extended Methods E2; requires CASF-2016 prep below):
+# 57-complex CASF-2016 browser Wasm f32-grid parity check (Supplementary Note S2; requires CASF-2016 prep below):
 node benchmarks/casf2016/scripts/run_browser_wasm_rep57.mjs
 ```
 
 ### 3. Full Raw Native CASF-2016 & Live Multi-Device Campaigns
 
 ```bash
-# Build native C++ engine and run the Extended Methods E1 bit-exact batch self-test:
+# Build native C++ engine and run the Supplementary Note S1 bit-exact batch self-test:
 (cd engine && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j && ./test_batch_wide.sh ./build/qvina2)
 
 # Prepare and run all 5 native CASF-2016 tracks (101,574 dockings; requires CASF-2016 per benchmarks/casf2016/EXTERNAL.md):

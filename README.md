@@ -55,7 +55,7 @@ Evaluated head-to-head via the native C++ CLI on identical prepared inputs, boxe
 | **VT Standard** | 5.6 min | **1.3 min** | **4.3×** *(4.0× total)* | ρ = 0.939 vs QV 2.1 |
 | **VT Quick** | 1.7 min | **34 s** | **2.9×** *(9.9× vs Std)* | ρ = 0.951 (5/5 top-5) |
 
-All **300/300** compounds finished with zero pose rejections across desktop, cloud, and mobile browsers. In separate 57-family CASF-2016 checks, the browser WebAssembly and WebGPU backends matched native desktop docking accuracy (Extended Figure E1).
+All **300/300** compounds finished with zero pose rejections across desktop, cloud, and mobile browsers. In separate 57-family CASF-2016 checks, the browser WebAssembly and WebGPU backends matched native desktop docking accuracy (Supplementary Figure S1).
 
 ---
 
@@ -71,7 +71,7 @@ Early stopping speeds up known-pocket docking **3.6–4.4×** while preserving f
 
 ### Cross-docking virtual screening across 57 protein families (16,245 pairs per engine)
 
-Full-budget modes preserve QuickVina 2.1 and QuickVina-W hit rankings at **1.7–2.2×** their speed, while **Wide-Quick** accelerates screening nearly **4×** with only a slight dip in overall AUC (exact CIs shown in panel C and Extended Figure E2).
+Full-budget modes preserve QuickVina 2.1 and QuickVina-W hit rankings at **1.7–2.2×** their speed, while **Wide-Quick** accelerates screening nearly **4×** with only a slight dip in overall AUC (exact CIs shown in panel C and Supplementary Figure S2).
 
 <p align="center"><img src="paper/fig_screening.png" width="96%" alt="Figure 3. CASF-2016 scoring, ranking, and cross-docking enrichment"></p>
 
@@ -83,15 +83,15 @@ Adding a desktop PC, Linux workstation, cloud VM, and smartphone to the host lap
 
 ---
 
-## Extended Figures (Supplementary Information)
+## Supplementary Figures (Supplementary Information)
 
-Complex benchmark tables are shown as data-verified vector figures (original Extended Tables E2–E3 remain revertible via `\useSIFiguresfalse` in `paper/main.tex` or git tag [`si-tables-v1`](https://github.com/oeztuerkmehmetali-del/vinatogether/tree/si-tables-v1)). **Extended Table E1** (technical parameters) and **Extended Table E2** (5-device pooling) stay compact tables in the PDF.
+Complex benchmark tables are shown as data-verified vector figures (original Supplementary Tables S2–S3 remain revertible via `\useSIFiguresfalse` in `paper/main.tex` or git tag [`si-tables-v1`](https://github.com/oeztuerkmehmetali-del/vinatogether/tree/si-tables-v1)). **Supplementary Table S1** (technical parameters) and **Supplementary Table S2** (5-device pooling) stay compact tables in the PDF.
 
-<p align="center"><img src="paper/fig_ext_browser.png" width="96%" alt="Extended Figure E1. Browser backend and prep validation (N = 57)"></p>
-<p align="center"><sub><b>Extended Figure E1.</b> Browser docking backends and end-to-end preparation redocking across 57 CASF-2016 families.</sub></p>
+<p align="center"><img src="paper/fig_ext_browser.png" width="96%" alt="Supplementary Figure S1. Browser backend and prep validation (N = 57)"></p>
+<p align="center"><sub><b>Supplementary Figure S1.</b> Browser docking backends and end-to-end preparation redocking across 57 CASF-2016 families.</sub></p>
 
-<p align="center"><img src="paper/fig_ext_stats.png" width="96%" alt="Extended Figure E2. Extended CASF-2016 statistics and three-seed stability"></p>
-<p align="center"><sub><b>Extended Figure E2.</b> Three-seed stability, blind recovery ≤ 4 Å, McNemar tests, size-controlled screening, and paired 95% CIs.</sub></p>
+<p align="center"><img src="paper/fig_ext_stats.png" width="96%" alt="Supplementary Figure S2. Extended CASF-2016 statistics and three-seed stability"></p>
+<p align="center"><sub><b>Supplementary Figure S2.</b> Three-seed stability, blind recovery ≤ 4 Å, McNemar tests, size-controlled screening, and paired 95% CIs.</sub></p>
 
 ---
 
@@ -115,9 +115,9 @@ vinatogether/
   paper/
     README.md                     Manuscript & figure regeneration guide
     main.tex, numbers.tex         [SOURCE] LaTeX manuscript & measured benchmark macros (with \useSIFigures toggle)
-    fig_*.py, schematics/         [SCRIPTS] Figure generators & vector schematic sources (Figs 1–4 & E1–E2)
+    fig_*.py, schematics/         [SCRIPTS] Figure generators & vector schematic sources (Figs 1–4 & S1–S2)
     fig_*.{svg,pdf,png}           [OUTPUT] Publication-ready figures
-    VinaTogether_paper.pdf        [OUTPUT] Compiled 12-page manuscript PDF (7 pp main + refs, 5 pp Extended Methods)
+    VinaTogether_paper.pdf        [OUTPUT] Compiled 12-page manuscript PDF (7 pp main + refs, 5 pp Supplementary Information)
 ```
 
 ---
@@ -153,24 +153,24 @@ npm run preview         # Local COOP/COEP preview server
 
 ## Reproduce Benchmarks, Figures & Paper PDF
 
-Every figure, table, and Extended Methods check in the manuscript is mapped directly to its exact inputs, scripts, raw runs, and results in **[`benchmarks/README.md`](benchmarks/README.md)**:
+Every figure, table, and Supplementary Information check in the manuscript is mapped directly to its exact inputs, scripts, raw runs, and results in **[`benchmarks/README.md`](benchmarks/README.md)**:
 
 | Paper Display | Script | Data |
 | :--- | :--- | :--- |
 | **Fig. 1** · Architecture | [`fig_design.py`](paper/fig_design.py) | [`schematics/`](paper/schematics/figure/) |
 | **Table 1 & Fig. 2** · Poses & 6-core | [`fig_costpose.py`](paper/fig_costpose.py) | [`casf2016/`](benchmarks/casf2016/README.md) |
 | **Table 2 & Fig. 3** · Screening | [`fig_screening.py`](paper/fig_screening.py) | [`casf2016/runs/`](benchmarks/casf2016/runs/) |
-| **Fig. 4 & Table E2** · 5-device pool | [`fig_sessionmerged.py`](paper/fig_sessionmerged.py) | [`browser_p2p/`](benchmarks/browser_p2p/README.md) |
-| **Ext. Fig. E1** · Browser parity | [`fig_ext_browser.py`](paper/fig_ext_browser.py) | [`casf2016/results/`](benchmarks/casf2016/results/) |
-| **Ext. Fig. E2** · Extended stats | [`fig_ext_stats.py`](paper/fig_ext_stats.py) | [`casf2016/results/`](benchmarks/casf2016/results/) |
+| **Fig. 4 & Table S2** · 5-device pool | [`fig_sessionmerged.py`](paper/fig_sessionmerged.py) | [`browser_p2p/`](benchmarks/browser_p2p/README.md) |
+| **Supp. Fig. S1** · Browser parity | [`fig_ext_browser.py`](paper/fig_ext_browser.py) | [`casf2016/results/`](benchmarks/casf2016/results/) |
+| **Supp. Fig. S2** · Extended stats | [`fig_ext_stats.py`](paper/fig_ext_stats.py) | [`casf2016/results/`](benchmarks/casf2016/results/) |
 
 ### Reproduce the full paper offline (under 1 minute, zero external downloads)
 
 ```bash
-# 1. Recompute exact tie-averaged Table 2, Extended Figure E2, paired CIs, and SCREENING_POST_ANALYSIS.md (< 3 s):
+# 1. Recompute exact tie-averaged Table 2, Supplementary Figure S2, paired CIs, and SCREENING_POST_ANALYSIS.md (< 3 s):
 python3 benchmarks/casf2016/scripts/eval_tieavg.py
 
-# 2. Regenerate publication Figures 1–4 and Extended Figures E1–E2 directly from archived benchmark data:
+# 2. Regenerate publication Figures 1–4 and Supplementary Figures S1–S2 directly from archived benchmark data:
 python3 paper/fig_design.py && python3 paper/fig_costpose.py && python3 paper/fig_screening.py && python3 paper/fig_sessionmerged.py && python3 paper/fig_ext_browser.py && python3 paper/fig_ext_stats.py
 
 # 3. Compile the 12-page manuscript PDF (3 passes) and mirror to web/public/:
@@ -182,7 +182,7 @@ python3 paper/fig_design.py && python3 paper/fig_costpose.py && python3 paper/fi
 See [`benchmarks/README.md`](benchmarks/README.md), [`benchmarks/casf2016/README.md`](benchmarks/casf2016/README.md), and [`benchmarks/browser_p2p/README.md`](benchmarks/browser_p2p/README.md) for hardware provenance and complete step-by-step commands. Quick Wasm smoke check and full raw CASF-2016 run (after fetching CASF-2016 per [`benchmarks/casf2016/EXTERNAL.md`](benchmarks/casf2016/EXTERNAL.md) and building `engine/build/qvina2`):
 
 ```bash
-# 3PTB browser Wasm Standard vs Quick affinity check (Extended Methods E4; --limit 3 smoke test):
+# 3PTB browser Wasm Standard vs Quick affinity check (Supplementary Note S4; --limit 3 smoke test):
 node benchmarks/browser_p2p/scripts/run_3ptb_wasm_affinities.mjs --limit 3 --out /tmp/smoke_3ptb.tsv
 
 # Full 5-track native CASF-2016 campaign (101,574 dockings) + 57-complex browser Wasm parity:
