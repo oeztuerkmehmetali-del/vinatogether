@@ -44,8 +44,20 @@ export async function addHydrogensWithPka(text: string, format: ReceptorFormat, 
   try { rc = m.callMain(['-BUILD', '-Quiet', '/in.pdb']); } catch (e) { rc = (e as { status?: number }).status ?? -1; }
   const rawPdb = out.join('\n') + '\n';
   if (rc || countH(rawPdb) === 0) throw new Error(`reduce failed (rc=${rc}): ${err.slice(-3).join(' | ') || 'no hydrogens produced'}`);
-  onProgress(0.85, 'applying shifted pKa states');
-  const pdb = applyPkaStates(rawPdb, pka);
+  onProgress(0.80, 'applying shifted pKa states');
+  let pdb = applyPkaStates(rawPdb, pka);
+  // Re-optimize surrounding Asn/Gln/His/OH H-bond orientations around shifted protonation states while preserving added/removed protons
+  if (pka.shifted.length > 0) {
+    onProgress(0.90, 're-optimising H-bond network');
+    const out2: string[] = [];
+    const m2 = await createReduce({ print: (l) => out2.push(l), printErr: () => {} });
+    m2.FS.writeFile('/reduce_wwPDB_het_dict.txt', reduceHetRaw);
+    m2.FS.writeFile('/in.pdb', pdb);
+    let rc2: number | undefined;
+    try { rc2 = m2.callMain(['-Flip', '-Quiet', '/in.pdb']); } catch (e) { rc2 = (e as { status?: number }).status ?? -1; }
+    const refined = out2.join('\n') + '\n';
+    if (!rc2 && countH(refined) > 0) pdb = refined;
+  }
   onProgress(1, 'done');
   return { pdb, pka };
 }

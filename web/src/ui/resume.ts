@@ -3,7 +3,7 @@
 // the one in flight is docked again.
 import type { Ligand, Pose } from '../core/types';
 import type { Box, MolInput } from './client';
-import { WIDE_MAX_SIZE, type Pocket } from './box';
+import { MAX_SIZE, WIDE_MAX_SIZE, type Pocket } from './box';
 import type { RunSettings } from './session';
 
 export interface SavedRow {
@@ -149,10 +149,10 @@ const isMol = (m: unknown): m is MolInput =>
     || (Array.isArray((m as MolInput).puckers) && (m as MolInput).puckers!.length >= 1 && (m as MolInput).puckers!.length <= 8
       && (m as MolInput).puckers!.every((s) => typeof s === 'string' && s.length <= 2_000_000)));
 const isReceptorMol = (m: unknown): m is MolInput => isMol(m) && ALLOWED_RECEPTOR_FORMATS.has(m.format);
-const isBox = (b: unknown): b is Box => !!b && typeof b === 'object' && (() => {
+const isBox = (b: unknown, maxSize = MAX_SIZE): b is Box => !!b && typeof b === 'object' && (() => {
   const c = (b as Record<string, unknown>).center, sz = (b as Record<string, unknown>).size;
   return Array.isArray(c) && c.length === 3 && c.every((x) => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) <= 100_000)
-    && Array.isArray(sz) && sz.length === 3 && sz.every((x) => typeof x === 'number' && Number.isFinite(x) && x > 0 && x <= WIDE_MAX_SIZE);
+    && Array.isArray(sz) && sz.length === 3 && sz.every((x) => typeof x === 'number' && Number.isFinite(x) && x > 0 && x <= maxSize);
 })();
 
 /** Reads the resume block of a session file (untrusted input): throws a readable error when it cannot be continued. */
@@ -170,19 +170,19 @@ export function decodeState(session: unknown): RunState {
   if (!s || typeof s !== 'object' || typeof s.saved !== 'string' || s.saved.length > 64 || typeof s.smilesText !== 'string' || s.smilesText.length > 10_000_000 || typeof s.preset !== 'string' || !ALLOWED_PRESETS.has(s.preset) || typeof s.prepared !== 'boolean')
     throw new Error('session file is damaged or from an incompatible version');
   const okInt = (n: unknown, lo: number, hi: number) => typeof n === 'number' && Number.isInteger(n) && n >= lo && n <= hi;
-  const okLastRun = (lr: RunSettings) => !!lr && typeof lr === 'object' && isBox(lr.box)
+  const okLastRun = (lr: RunSettings) => !!lr && typeof lr === 'object' && isBox(lr.box, lr.wideMode ? WIDE_MAX_SIZE : MAX_SIZE)
     && okInt(lr.exhaustiveness, 1, 128) && okInt(lr.seed, 0, 2147483647) && okInt(lr.numModes, 1, 20)
     && typeof lr.version === 'string' && lr.version.length <= 64 && !/[\r\n\x00-\x1f]/.test(lr.version)
     && typeof lr.startedAt === 'string' && lr.startedAt.length <= 64
     && typeof lr.engine === 'string' && ALLOWED_ENGINES.has(lr.engine)
     && typeof lr.quickShare === 'number' && Number.isFinite(lr.quickShare) && lr.quickShare >= 0 && lr.quickShare <= 1
     && (lr.spacing === undefined || (typeof lr.spacing === 'number' && Number.isFinite(lr.spacing) && lr.spacing >= 0.05 && lr.spacing <= 5));
-  if (s.v !== 1 || !isReceptorMol(s.raw) || !isReceptorMol(s.receptor) || !isBox(s.box)
+  if (s.v !== 1 || !isReceptorMol(s.raw) || !isReceptorMol(s.receptor) || !isBox(s.box, (s.wideMode || s.preset === 'blind') ? WIDE_MAX_SIZE : MAX_SIZE)
     || !Array.isArray(s.rows) || s.rows.length > MAX_ROWS_CAP || !s.rows.every(okRow)
     || !okInt(s.exhaustiveness, 1, 128) || !okInt(s.seed, 0, 2147483647) || !okInt(s.numModes, 1, 20)
     || (s.gpuShare !== undefined && !(typeof s.gpuShare === 'number' && Number.isFinite(s.gpuShare) && s.gpuShare >= 0 && s.gpuShare <= 100))
     || (s.lastRun !== null && !okLastRun(s.lastRun))
-    || (s.pockets !== undefined && !(Array.isArray(s.pockets) && s.pockets.length <= 500 && s.pockets.every((p) => isBox(p) && Number.isFinite(p.rank) && Number.isFinite(p.score) && Number.isFinite(p.volume) && Array.isArray(p.residues) && p.residues.length <= 2000 && p.residues.every((res) => typeof res === 'string' && res.length <= 32)))))
+    || (s.pockets !== undefined && !(Array.isArray(s.pockets) && s.pockets.length <= 500 && s.pockets.every((p) => isBox(p, WIDE_MAX_SIZE) && Number.isFinite(p.rank) && Number.isFinite(p.score) && Number.isFinite(p.volume) && Array.isArray(p.residues) && p.residues.length <= 2000 && p.residues.every((res) => typeof res === 'string' && res.length <= 32)))))
     throw new Error('session file is damaged or from an incompatible version');
   return s;
 }

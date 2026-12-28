@@ -34,7 +34,12 @@ export interface Item { affinity: number; heavy: number; carbon: number }
 /** Corrected value per item (null = not defined for it: it ranks last). Throws on an unknown id or an N7 fit that cannot be made.
  *  `fit`: the items the N7 line is fitted on (the best pose of each ligand) when `items` also holds the other poses. */
 export function correct(id: string, items: Item[], fit: Item[] = items): Array<number | null> {
-  const safe = (f: (i: Item) => number): Array<number | null> => items.map((i) => { const v = f(i); return Number.isFinite(v) ? v : null; });
+  const safe = (f: (i: Item) => number): Array<number | null> => items.map((i) => {
+    // Non-negative clashing scores cannot be meaningfully normalised by size: dividing positive energy by larger N_HA would make clashes look better.
+    if (!Number.isFinite(i.affinity) || i.affinity >= 0) return null;
+    const v = f(i);
+    return Number.isFinite(v) ? v : null;
+  });
   switch (id) {
     case 'N0': return items.map((i) => i.affinity);
     case 'N1': return safe((i) => i.affinity / i.heavy);

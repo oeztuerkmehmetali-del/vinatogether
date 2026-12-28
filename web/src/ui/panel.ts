@@ -871,20 +871,22 @@ export function mountPanel(root: HTMLElement, viewer: Viewer, client: DockingCli
       const ordered = queue.length > 2 ? [...queue].sort((a, b) => size(b) - size(a)) : queue;
       const cpuRate: number[] = []; // seconds per size unit of each ligand the CPU docked in this run: carries this run's box, exhaustiveness and hardware
       const cpuSlot = new Map<Row, number>(); // the CPU worker each ligand is on
+      const localCpuW = cpuPlan(lastRun.exhaustiveness, Boolean(lastRun.wideMode)).w;
       await runLanes(ordered, effShare(), async (m, lane, i, rescue, slot = 0) => {
         const row = rows.find((r) => r.mol === m);
         if (!row || (rescue && row.t1)) return; // inputs were replaced (busy locks them, kept as a guard); or the GPU delivered it in the same instant
         if (sh?.campaign?.done[ligands.indexOf(m)]) return; // shared while running: another computer finished this ligand already
         if (!rescue) { row.status = 'docking'; row.poses = []; row.shown = 0; row.ligand = null; row.t0 = new Date().toISOString(); row.t1 = null; renderRows(); }
         tries.set(row, (tries.get(row) ?? 0) + 1);
+        const workerSlot = lane === 'gpu' ? localCpuW : slot; // dedicated fallback slot prevents colliding with cpu0 if GPU steps down mid-run
         if (lane === 'cpu') cpuSlot.set(row, slot);
         if (rescue === 'stuck' && gpuOn(laneEngine.gpu)) client.cancel?.(laneEngine.gpu); // the ligand is the CPU's now: the GPU drops it and takes its next one
         const t0 = performance.now();
-        const key = `${lane}:${slot}`;
+        const key = `${lane}:${workerSlot}`;
         const onProgress = (f: number, s: string) => tracker.update(key, f, m.name, s);
         let search: number | null = null; // the engine's own time for the search; null when it failed
         try {
-          const { result, ligand, backend } = await dock(m, lastRun!, lane, onProgress, () => !!row.t1 || (lane === 'gpu' && tries.get(row)! > 1), slot); // a GPU search the CPU took over is not retried down the ladder
+          const { result, ligand, backend } = await dock(m, lastRun!, lane, onProgress, () => !!row.t1 || (lane === 'gpu' && tries.get(row)! > 1), workerSlot); // a GPU search the CPU took over is not retried down the ladder
           if (row.t1 || sh?.campaign?.done[ligands.indexOf(m)]) return; // other side delivered this ligand first, or (shared while running) another computer did
           row.ligand = ligand; row.poses = result.poses; row.shown = 0; row.status = `${backend}, ${result.poses.length} modes`; // the engine that made these poses, also for a ligand moved to the CPU
           search = result.elapsedMs / 1000;

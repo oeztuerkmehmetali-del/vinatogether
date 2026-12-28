@@ -83,12 +83,12 @@ Adding a desktop PC, Linux workstation, cloud VM, and smartphone to the host lap
 
 ---
 
-## Supplementary Figures (Supplementary Information)
+## Supplementary Information Figures
 
-Complex benchmark tables are shown as data-verified vector figures (original Supplementary Tables S2–S3 remain revertible via `\useSIFiguresfalse` in `paper/main.tex` or git tag [`si-tables-v1`](https://github.com/oeztuerkmehmetali-del/vinatogether/tree/si-tables-v1)). **Supplementary Table S1** (technical parameters) and **Supplementary Table S2** (5-device pooling) stay compact tables in the PDF.
+Extended CASF-2016 statistical checks and 57-family browser backend validations are included as vector figures in the manuscript Supplementary Information (**Supplementary Tables S1–S2** cover technical parameters and five-device pooling).
 
 <p align="center"><img src="paper/fig_ext_stats.png" width="96%" alt="Supplementary Figure S1. Extended CASF-2016 stability, blind recovery, and size-controlled screening"></p>
-<p align="center"><sub><b>Supplementary Figure S1.</b> Extended CASF-2016 stability, blind recovery ≤ 4 Å, paired McNemar tests, size-controlled screening, and 95% bootstrap CIs.</sub></p>
+<p align="center"><sub><b>Supplementary Figure S1.</b> Extended CASF-2016 stability, blind recovery ≤ 4 Å, 57-family cluster bootstrap 95% CIs, and size-controlled screening.</sub></p>
 
 <p align="center"><img src="paper/fig_ext_browser.png" width="96%" alt="Supplementary Figure S2. Browser docking backends and client-side preparation validation (N = 57)"></p>
 <p align="center"><sub><b>Supplementary Figure S2.</b> Browser docking backends and client-side preparation match native desktop accuracy across all 57 CASF-2016 families.</sub></p>
@@ -101,7 +101,7 @@ Complex benchmark tables are shown as data-verified vector figures (original Sup
 vinatogether/
   README.md                       Landing page, performance tables, build & reproduction guide
   SECURITY.md                     University IT, CISO & GDPR security/privacy architecture brief
-  engine/                         Native C++ docking engine (scip-qvina perf-0.10)
+  engine/                         Native C++ docking engine (derived from scip-qvina)
   web/                            Zero-install browser app (WebGPU, WebGL2, Wasm, WebRTC P2P, unit + security tests)
     public/example-session.json   Completed 3PTB trypsin example session (300 ChEMBL/ZINC docked ligands, 9 modes)
     public/VinaTogether_paper.pdf Compiled 12-page manuscript PDF linked directly in the browser UI
@@ -110,11 +110,11 @@ vinatogether/
     deploy/nostr-relay.py         Zero-retention institutional WebRTC signaling relay (ephemeral kinds 20000-29999)
   benchmarks/
     README.md                     Top-level benchmark index & quick offline verification commands
-    casf2016/                     [INPUTS] inputs/ · [SCRIPTS] scripts/ · [RUNS] runs/ · [RESULTS] results/ (101,574 dockings + 57-complex Wasm parity)
+    casf2016/                     [INPUTS] inputs/ · [SCRIPTS] scripts/ · [RUNS] runs/ · [RESULTS] results/ (101,574 dockings + 57-complex browser parity)
     browser_p2p/                  [INPUTS] inputs/ · [SCRIPTS] scripts/ · [RESULTS] results/ (live 1→5 device sweep + 300-ligand Wasm affinities)
   paper/
     README.md                     Manuscript & figure regeneration guide
-    main.tex, numbers.tex         [SOURCE] LaTeX manuscript & measured benchmark macros (with \useSIFigures toggle)
+    main.tex, numbers.tex         [SOURCE] LaTeX manuscript & measured benchmark macros
     fig_*.py, schematics/         [SCRIPTS] Figure generators & vector schematic sources (Figs 1–4 & S1–S2)
     fig_*.{svg,pdf,png}           [OUTPUT] Publication-ready figures
     VinaTogether_paper.pdf        [OUTPUT] Compiled 12-page manuscript PDF (7 pp main + refs, 5 pp Supplementary Information)
@@ -144,7 +144,8 @@ Requires Node.js ≥ 20 and npm.
 ```bash
 cd web
 npm install
-npx vitest run          # Runs all 265 unit, physics, export, and zero-trust security tests
+npx vitest run          # Runs all 269 unit, physics, export, and security tests
+pytest deploy/test_nostr_relay.py  # Runs all 5 signaling & TURN auth relay tests
 npm run build           # Produces static production bundle in web/dist/
 npm run preview         # Local COOP/COEP preview server
 ```

@@ -154,4 +154,49 @@ describe('zero-trust pose verification & transport hardening', () => {
     expect(() => unpack({ a: { $f32: [1, 2, 3] }, b: { $f32: [4, 5, 6] } }, 5)).toThrow();
     expect(unpack({ a: { $f32: [1, 2, 3] }, b: { $f32: [4, 5, 6] } }, 6)).toBeTruthy();
   });
+
+  it('rejects intramolecular clash-cancellation poses where severe internal steric clash inflates Mode 0 affinity', () => {
+    // 7-atom chain with one rotatable bond (C3-C4); extended in PDBQT (all non-bonded d >= 2.6 A),
+    // but rotating {C5,C6,C7} 180 deg around C3-C4 closes a regular hexagon landing C7 directly onto C1 (d = 0 A -> eIntra >> 5 kcal/mol)
+    const FLEX_PDBQT = [
+      'ROOT',
+      'ATOM      1  C1  LIG A   1       4.000   0.000   0.000  0.00  0.00    +0.000 C',
+      'ATOM      2  C2  LIG A   1       5.500   0.000   0.000  0.00  0.00    +0.000 C',
+      'ATOM      3  C3  LIG A   1       6.250   1.299   0.000  0.00  0.00    +0.000 C',
+      'ENDROOT',
+      'BRANCH   3   4',
+      'ATOM      4  C4  LIG A   1       5.500   2.598   0.000  0.00  0.00    +0.000 C',
+      'ATOM      5  C5  LIG A   1       6.250   3.897   0.000  0.00  0.00    +0.000 C',
+      'ATOM      6  C6  LIG A   1       7.750   3.897   0.000  0.00  0.00    +0.000 C',
+      'ATOM      7  C7  LIG A   1       8.500   2.598   0.000  0.00  0.00    +0.000 C',
+      'ENDBRANCH   3   4',
+      'TORSDOF 1',
+    ].join('\n');
+    const v = createResultVerifier(
+      { name: 'rec.pdbqt', format: 'pdbqt', text: REC_PDBQT },
+      [{ name: 'flex.pdbqt', format: 'pdbqt', text: FLEX_PDBQT }],
+      BOX,
+      9,
+    );
+    const parsed = parseLigandPdbqt(FLEX_PDBQT, 'flex');
+    const xs = Uint8Array.from(parsed.ligand.atoms, (a) => Math.max(0, XS_NAMES.indexOf(a.type as (typeof XS_NAMES)[number])));
+    const rec = receptorAtomsNear(parseReceptor(REC_PDBQT, 'pdbqt'), BOX);
+    const intra = buildIntraPairs(parsed.ligand, parsed.neighbors);
+    const torsDiv = 1 + 0.05846 * parsed.numTors;
+    // Closed hexagon: exact 180 deg rotation of {C5,C6,C7} around C3-C4 lands C7 onto C1 (0.0 A clash, preserves all rigid distances)
+    const clashCoords = new Float32Array([
+      4.0, 0.0, 0.0,
+      5.5, 0.0, 0.0,
+      6.25, 1.299, 0.0,
+      5.5, 2.598, 0.0,
+      4.0, 2.598, 0.0,
+      3.25, 1.299, 0.0,
+      4.0, 0.0, 0.0,
+    ]);
+    const eIntra = intraEnergy(intra, clashCoords, 1000, true);
+    const eInter = directInter(rec, xs, clashCoords, true);
+    expect(eIntra).toBeGreaterThan(5.0);
+    const forgedAff = eInter / torsDiv;
+    expect(v.verify(0, { engine: 'wasm-st', secs: 0.1, ligand: parsed.ligand, poses: [{ affinity: forgedAff, rmsdLower: 0, rmsdUpper: 0, coords: clashCoords }] })).toBe(false);
+  });
 });

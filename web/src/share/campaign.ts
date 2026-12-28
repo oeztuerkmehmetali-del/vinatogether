@@ -23,10 +23,13 @@ export interface Campaign<R> {
 
 export type Msg<R> =
   | { t: 'beat'; id: string; digest: string; failed?: number[] }
-  | { t: 'have'; id: string; peers: (string | null)[]; sigs?: (string | null)[]; tiers?: (number | null)[] }
+  | { t: 'have'; id: string; peers: (string | null)[]; sigs?: (string | null)[]; tiers?: (number | null)[]; offset?: number }
   | { t: 'claim'; id: string; peer: string; n: number; i: number | null; also?: readonly number[] }
   | { t: 'failed'; id: string; peer: string; list: number[] }
   | { t: 'done'; id: string; i: number; peer: string; author?: string; pub?: string; sig?: string; result: R };
+/** Maximum ligands per `have` frame (~120 KB worst-case with ECDSA signatures, safely under MAX_CTRL_WIRE_BYTES = 256 KB). */
+export const HAVE_CHUNK = 1000;
+const haveCursor = new WeakMap<Campaign<unknown>, number>();
 /** `to: null` = every connected peer */
 export interface Out<R> { to: string | null; msg: Msg<R> }
 
@@ -60,6 +63,22 @@ export const rankKey = <R>(d: Pick<Done<R>, 'peer' | 'author'>): string => d.aut
 const winners = <R>(c: Campaign<R>) => c.done.map((d) => (d ? rankKey(d) : null));
 const winnerSigs = <R>(c: Campaign<R>) => c.done.map((d) => d?.sig ?? null);
 const winnerTiers = <R>(c: Campaign<R>) => c.done.map((d) => (d ? (d.tier ?? resultTier(d.result)) : null));
+function makeHave<R>(c: Campaign<R>): Msg<R> {
+  const n = c.done.length;
+  if (n <= HAVE_CHUNK) return { t: 'have', id: c.id, peers: winners(c), sigs: winnerSigs(c), tiers: winnerTiers(c) };
+  const pages = Math.ceil(n / HAVE_CHUNK);
+  const page = (haveCursor.get(c as Campaign<unknown>) ?? 0) % pages;
+  haveCursor.set(c as Campaign<unknown>, (page + 1) % pages);
+  const offset = page * HAVE_CHUNK;
+  const end = Math.min(n, offset + HAVE_CHUNK);
+  const slice = c.done.slice(offset, end);
+  return {
+    t: 'have', id: c.id, offset,
+    peers: slice.map((d) => (d ? rankKey(d) : null)),
+    sigs: slice.map((d) => d?.sig ?? null),
+    tiers: slice.map((d) => (d ? (d.tier ?? resultTier(d.result)) : null)),
+  };
+}
 const digest = <R>(c: Campaign<R>) => {
   const s = c.done.map((d) => (d ? `${d.tier ?? resultTier(d.result)}:${rankKey(d)}:${d.sig ?? ''}` : '')).join(',');
   return `${fnv(s, 0x811c9dc5).toString(16)}_${fnv(s, 0x9e3779b9).toString(16)}`;
@@ -117,7 +136,7 @@ export function hint<R>(c: Campaign<R>, me: string, to: string): Out<R>[] {
 }
 
 /** What to tell a peer that has just connected: my hint, and which results I hold, so it sends at once what I lack. */
-export const hello = <R>(c: Campaign<R>, me: string, to: string): Out<R>[] => [...hint(c, me, to), { to, msg: { t: 'have', id: c.id, peers: winners(c), sigs: winnerSigs(c), tiers: winnerTiers(c) } }];
+export const hello = <R>(c: Campaign<R>, me: string, to: string): Out<R>[] => [...hint(c, me, to), { to, msg: makeHave(c) }];
 
 /**
  * Applies a message from a connected peer. `ok` checks a result payload (it comes from another machine).
@@ -136,22 +155,28 @@ export function receive<R>(c: Campaign<R>, from: string, m: Msg<R>, ok: (i: numb
     case 'beat':
       if (typeof m.digest !== 'string' || m.digest.length > 32) return none;
       learn(from, m.failed);
-      return m.digest === digest(c) ? none : { changed: [], out: [{ to: from, msg: { t: 'have', id: c.id, peers: winners(c), sigs: winnerSigs(c), tiers: winnerTiers(c) } }] };
+      return m.digest === digest(c) ? none : { changed: [], out: [{ to: from, msg: makeHave(c) }] };
     case 'have': {
       // send every result the other copy lacks, or holds from a peer/signature that loses against mine
-      if (!Array.isArray(m.peers) || m.peers.length > c.done.length) return none;
-      if (m.sigs !== undefined && (!Array.isArray(m.sigs) || m.sigs.length > c.done.length)) return none;
-      if (m.tiers !== undefined && (!Array.isArray(m.tiers) || m.tiers.length > c.done.length)) return none;
+      const offset = m.offset ?? 0;
+      if (!Number.isInteger(offset) || offset < 0 || offset > c.done.length) return none;
+      if (!Array.isArray(m.peers) || offset + m.peers.length > c.done.length) return none;
+      if (m.sigs !== undefined && (!Array.isArray(m.sigs) || m.sigs.length !== m.peers.length)) return none;
+      if (m.tiers !== undefined && (!Array.isArray(m.tiers) || m.tiers.length !== m.peers.length)) return none;
       // at most 32 per answer, from a random start: a joiner is asked by every member at once and each result carries
       // full poses, so unlimited answers multiply with the group size; the next heartbeat fetches the rest
-      const miss = c.done.flatMap((d, i) => {
-        if (!d) return [];
-        const p = m.peers[i];
-        if (!isPeerId(p)) return [i];
-        const s = typeof m.sigs?.[i] === 'string' ? m.sigs[i]! : '';
-        const tr = typeof m.tiers?.[i] === 'number' && Number.isFinite(m.tiers[i]!) ? Math.trunc(m.tiers[i]!) : (d.tier ?? resultTier(d.result));
-        return entryOutranks(c.id, i, d, { peer: p, author: p, sig: s, tier: tr }) ? [i] : [];
-      });
+      const end = m.offset === undefined ? c.done.length : offset + m.peers.length;
+      const miss: number[] = [];
+      for (let i = offset; i < end; i++) {
+        const d = c.done[i];
+        if (!d) continue;
+        const k = i - offset;
+        const p = m.peers[k];
+        if (!isPeerId(p)) { miss.push(i); continue; }
+        const s = typeof m.sigs?.[k] === 'string' ? m.sigs[k]! : '';
+        const tr = typeof m.tiers?.[k] === 'number' && Number.isFinite(m.tiers[k]!) ? Math.trunc(m.tiers[k]!) : (d.tier ?? resultTier(d.result));
+        if (entryOutranks(c.id, i, d, { peer: p, author: p, sig: s, tier: tr })) miss.push(i);
+      }
       const at = Math.floor(Math.random() * miss.length);
       return { changed: [], out: [...miss.slice(at), ...miss.slice(0, at)].slice(0, 32).map((i) => ({ to: from, msg: { t: 'done', id: c.id, i, ...c.done[i]! } })) };
     }

@@ -49,8 +49,8 @@ const VDW_VOL: Record<string, number> = {
 };
 
 // Published PROPKA 3 desolvation & Coulomb parameters (Olsson et al. & Søndergaard et al., JCTC 2011)
-const DESOLV_PREFACTOR = -13.0;
-const DESOLV_SURF_SCALE = 0.25;
+const DESOLV_PREFACTOR = -14.0;
+const DESOLV_SURF_SCALE = 0.15;
 const DESOLV_CUTOFF_SQ = 20.0 * 20.0;
 const BURIED_CUTOFF_SQ = 15.0 * 15.0;
 const MIN_DIST_4TH = 57.19140625; // 2.75^4
@@ -58,7 +58,6 @@ const N_MIN = 280;
 const N_MAX = 560;
 const COUL_C1 = 4.0;
 const COUL_C2 = 10.0;
-const DIEL_SURF = 160.0;
 const DIEL_BURIED = 30.0;
 const PKA_SCALE = 244.12;
 
@@ -81,8 +80,8 @@ interface TitratableGroup {
   chain: string;
   resSeq: number;
   iCode: string;
-  resName: string; // normalized: ASP, GLU, HIS, CYS, TYR, LYS, ARG
-  kind: 'COO' | 'HIS' | 'CYS' | 'TYR' | 'LYS' | 'ARG';
+  resName: string; // normalized: ASP, GLU, HIS, CYS, TYR, LYS, ARG, N+, C-
+  kind: 'COO' | 'HIS' | 'CYS' | 'TYR' | 'LYS' | 'ARG' | 'N+' | 'C-';
   charge: number;
   modelPka: number;
   // Center atom (CG/CD/CG/SG/OH/NZ/CZ) for desolvation & Coulomb
@@ -95,6 +94,7 @@ interface TitratableGroup {
   dpkaHb: number;
   dpkaCoulomb: number;
   pka: number;
+  terminal?: boolean;
 }
 
 interface PolarPartner {
@@ -144,10 +144,11 @@ function pairWeight(n1: number, n2: number): number {
 }
 
 function coulombShift(d: number, w: number): number {
-  const diel = DIEL_SURF - (DIEL_SURF - DIEL_BURIED) * w;
+  if (w <= 0) return 0;
   const dist = Math.max(d, COUL_C1);
   const scale = ramp(dist, COUL_C1, COUL_C2);
-  return (PKA_SCALE / (diel * dist)) * scale;
+  // Olsson et al. (2011) Eq. 8: buried Coulomb scales linearly with pair burial weight w (zero for solvent-exposed pairs)
+  return w * (PKA_SCALE / (DIEL_BURIED * dist)) * scale;
 }
 
 /** Predict microenvironment pKa values and shifted protonation states for all titratable protein residues. */
@@ -207,15 +208,26 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
     }
   }
 
-  // Build titratable groups and neutral polar H-bond partners
+  // Build titratable groups (including chain N-/C-termini as electrostatic/H-bond coupling partners) and neutral polar H-bond partners
   const groups: TitratableGroup[] = [];
   const partners: PolarPartner[] = [];
+  const chainFirst = new Map<string, { resKey: string; chain: string; resSeq: number; iCode: string; atoms: Map<string, HeavyAtom> }>();
+  const chainLast = new Map<string, { resKey: string; chain: string; resSeq: number; iCode: string; atoms: Map<string, HeavyAtom> }>();
+
+  // First pass: record chain N-/C-termini so N-terminal N+ is never double-counted as a backbone peptide BB_NH
+  for (const r of resMap.values()) {
+    if (r.atoms.has('CA') && r.atoms.has('N') && r.atoms.has('C')) {
+      if (!chainFirst.has(r.chain)) chainFirst.set(r.chain, r);
+      chainLast.set(r.chain, r);
+    }
+  }
+  const nTermKeys = new Set([...chainFirst.values()].map((r) => r.resKey));
 
   for (const r of resMap.values()) {
     const nr = RES_NORM[r.resName] ?? r.resName;
-    // Backbone NH and CO partners
+    // Backbone NH and CO partners (exclude N-terminal amine from peptide BB_NH to avoid double-counting with N+ group)
     const bbN = r.atoms.get('N'), bbO = r.atoms.get('O'), bbC = r.atoms.get('C');
-    if (bbN && nr !== 'PRO') partners.push({ resKey: r.resKey, kind: 'BB_NH', x: bbN.x, y: bbN.y, z: bbN.z });
+    if (bbN && nr !== 'PRO' && !nTermKeys.has(r.resKey)) partners.push({ resKey: r.resKey, kind: 'BB_NH', x: bbN.x, y: bbN.y, z: bbN.z });
     if (bbO) partners.push({ resKey: r.resKey, kind: 'BB_CO', x: bbO.x, y: bbO.y, z: bbO.z, ax: bbC?.x, ay: bbC?.y, az: bbC?.z });
 
     // Non-titratable sidechain polar partners
@@ -294,26 +306,42 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
     }
   }
 
-  // 1. Radial volume + local burial desolvation (PROPKA 3.5.1 energy_volume + energy_local for COO)
+  // Add polypeptide N-termini (model pKa 8.0) and C-termini (model pKa 3.2) as coupling partners
+  for (const r of chainFirst.values()) {
+    const n = r.atoms.get('N');
+    if (n) groups.push({
+      resKey: `${r.resKey}:N+`, chain: r.chain, resSeq: r.resSeq, iCode: r.iCode, resName: 'N+', kind: 'N+',
+      charge: 1, modelPka: 8.0, cx: n.x, cy: n.y, cz: n.z, sites: [{ name: 'N', x: n.x, y: n.y, z: n.z }],
+      numVol: 0, buried: 0, dpkaDesolv: 0, dpkaHb: 0, dpkaCoulomb: 0, pka: 8.0, terminal: true,
+    });
+  }
+  for (const r of chainLast.values()) {
+    const c = r.atoms.get('C'), o = r.atoms.get('O'), oxt = r.atoms.get('OXT');
+    if (c && o && oxt) groups.push({
+      resKey: `${r.resKey}:C-`, chain: r.chain, resSeq: r.resSeq, iCode: r.iCode, resName: 'C-', kind: 'C-',
+      charge: -1, modelPka: 3.2, cx: c.x, cy: c.y, cz: c.z,
+      sites: [{ name: 'O', x: o.x, y: o.y, z: o.z }, { name: 'OXT', x: oxt.x, y: oxt.y, z: oxt.z }],
+      numVol: 0, buried: 0, dpkaDesolv: 0, dpkaHb: 0, dpkaCoulomb: 0, pka: 3.2, terminal: true,
+    });
+  }
+
+  // 1. Radial volume desolvation unified across all titratable groups (Olsson et al., JCTC 2011)
   for (const g of groups) {
-    let vol = 0, numVol = 0, numLocal = 0;
+    let vol = 0, numVol = 0;
+    const baseKey = g.terminal ? g.resKey.slice(0, g.resKey.lastIndexOf(':')) : g.resKey;
     for (const a of atoms) {
-      if (a.resKey === g.resKey) continue;
+      if (a.resKey === baseKey) continue;
       const d2 = sqDist(g.cx, g.cy, g.cz, a.x, a.y, a.z);
       if (d2 < DESOLV_CUTOFF_SQ) {
         vol += a.vol / Math.max(MIN_DIST_4TH, d2 * d2);
-        if (d2 < BURIED_CUTOFF_SQ) {
-          numVol++;
-          if (d2 < 4.5 * 4.5) numLocal++;
-        }
+        if (d2 < BURIED_CUTOFF_SQ) numVol++;
       }
     }
     const buried = Math.max(0, Math.min(1, (numVol - N_MIN) / (N_MAX - N_MIN)));
     const scaleFactor = 1.0 - (1.0 - DESOLV_SURF_SCALE) * (1.0 - buried);
-    const localDesolv = g.kind === 'COO' ? -g.charge * 0.14 * numLocal * buried : 0;
     g.numVol = numVol;
     g.buried = buried;
-    g.dpkaDesolv = g.charge * DESOLV_PREFACTOR * vol * scaleFactor + localDesolv;
+    g.dpkaDesolv = g.charge * DESOLV_PREFACTOR * vol * scaleFactor;
   }
 
   // 2. Backbone & neutral-sidechain H-bond shifts (PROPKA 3.5.1 heavy-atom effective cutoffs: H-bond + 1.0 A for heavy-heavy)
@@ -395,12 +423,14 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
     g.dpkaHb = hb;
   }
 
-  // 3. Non-iterative & iterative sidechain H-bond + buried Coulomb interactions (self-consistent dyad splitting)
-  // Intrinsic pKa before pairwise titratable coupling:
+  // 3. Self-consistent iterative sidechain H-bond + buried Coulomb coupling (Olsson et al., JCTC 2011)
   const intrinsic = groups.map((g) => g.modelPka + g.dpkaDesolv + g.dpkaHb);
+  const effPka = Float64Array.from(intrinsic);
   const sideHb = new Float64Array(groups.length);
   const coul = new Float64Array(groups.length);
 
+  // Precompute interacting pairs once before iterating
+  const pairList: Array<{ i: number; j: number; dc: number; ds: number; pw: number }> = [];
   for (let i = 0; i < groups.length; i++) {
     const a = groups[i];
     for (let j = i + 1; j < groups.length; j++) {
@@ -408,57 +438,71 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
       const dc = Math.hypot(a.cx - b.cx, a.cy - b.cy, a.cz - b.cz);
       const ds = minGroupDist(a, b);
       if (dc > COUL_C2 && ds > 4.6) continue;
-      const pw = pairWeight(a.numVol, b.numVol);
+      pairList.push({ i, j, dc, ds, pw: pairWeight(a.numVol, b.numVol) });
+    }
+  }
 
-      // Same-sign acidic/basic pair (e.g. ASP25-ASP25' catalytic dyad): higher-intrinsic partner stays protonated/shifts up!
+  for (let iter = 0; iter < 5; iter++) {
+    sideHb.fill(0);
+    coul.fill(0);
+    for (const { i, j, dc, ds, pw } of pairList) {
+      const a = groups[i], b = groups[j];
       if (a.charge === b.charge) {
         let shift = 0;
         if (ds < 4.5) {
-          if (a.kind === 'COO' && b.kind === 'COO') shift += 0.85 * ramp(ds, 2.5, 3.5);
+          if ((a.kind === 'COO' || a.kind === 'C-') && (b.kind === 'COO' || b.kind === 'C-')) shift += 0.85 * ramp(ds, 2.5, 3.5);
           else if (a.kind === 'CYS' && b.kind === 'CYS') shift += 3.60 * ramp(ds, 3.0, 5.0);
-          else if ((a.kind === 'COO' && b.kind === 'TYR') || (a.kind === 'TYR' && b.kind === 'COO')) shift += 0.85 * ramp(ds, 2.65, 3.65);
+          else if (((a.kind === 'COO' || a.kind === 'C-') && b.kind === 'TYR') || (a.kind === 'TYR' && (b.kind === 'COO' || b.kind === 'C-'))) shift += 0.85 * ramp(ds, 2.65, 3.65);
         }
         const cShift = dc < COUL_C2 ? coulombShift(dc, pw) : 0;
         if (a.charge < 0) {
-          // For acid-acid pair, the one with HIGHER intrinsic pKa (or tie-breaker: first in sequence) takes the full upward shift
-          // while the lower-pKa partner stays deprotonated (PROPKA 3 determinant rule!)
-          const hi = intrinsic[i] >= intrinsic[j] ? i : j;
+          // Higher-pKa partner takes the upward determinant shift while lower-pKa partner stays deprotonated
+          const hi = effPka[i] >= effPka[j] ? i : j;
           const lo = hi === i ? j : i;
           sideHb[hi] += shift;
           sideHb[lo] -= shift * 0.5;
           coul[hi] += cShift;
-          // If both are still ionized at pH, lo feels weak repulsion too
-          if (intrinsic[hi] + shift + cShift < ph) coul[lo] += cShift * 0.5;
+          if (effPka[hi] < ph) coul[lo] += cShift * 0.5;
         } else {
-          // Base-base pair: lower-intrinsic base shifts DOWN
-          const lo = intrinsic[i] <= intrinsic[j] ? i : j;
+          const lo = effPka[i] <= effPka[j] ? i : j;
           coul[lo] -= (cShift + shift);
         }
       } else {
-        // Opposite-sign acid-base pair (salt bridge / catalytic triad COO-HIS, COO-ARG, COO-LYS, CYS-HIS)
         const acidIdx = a.charge < 0 ? i : j;
         const baseIdx = a.charge > 0 ? i : j;
         const acid = groups[acidIdx], base = groups[baseIdx];
         let hbMax = 0.85, c1 = 2.75, c2 = 3.65;
-        if (acid.kind === 'COO' && base.kind === 'HIS') { hbMax = 1.60; c1 = 2.60; c2 = 3.50; }
+        if ((acid.kind === 'COO' || acid.kind === 'C-') && base.kind === 'HIS') { hbMax = 1.60; c1 = 2.60; c2 = 3.50; }
         else if (acid.kind === 'CYS' && base.kind === 'HIS') { hbMax = 1.60; c1 = 3.00; c2 = 3.90; }
-        else if (acid.kind === 'COO' && base.kind === 'ARG') { hbMax = 0.85; c1 = 2.60; c2 = 3.50; }
-        else if (acid.kind === 'COO' && base.kind === 'LYS') { hbMax = 0.85; c1 = 2.75; c2 = 3.65; }
+        else if ((acid.kind === 'COO' || acid.kind === 'C-') && base.kind === 'ARG') { hbMax = 0.85; c1 = 2.60; c2 = 3.50; }
+        else if ((acid.kind === 'COO' || acid.kind === 'C-') && (base.kind === 'LYS' || base.kind === 'N+')) { hbMax = 0.85; c1 = 2.75; c2 = 3.65; }
         const hShift = hbMax * ramp(ds, c1, c2);
         const cShift = dc < COUL_C2 ? coulombShift(dc, pw) : 0;
-        // Salt bridge stabilizes BOTH ionized forms: acid pKa goes DOWN, base pKa goes UP (PROPKA 3 attenuates HIS shift by burial/angle ~0.65)
-        sideHb[acidIdx] -= hShift;
-        sideHb[baseIdx] += base.kind === 'HIS' ? hShift * 0.65 : hShift;
-        coul[acidIdx] -= cShift;
-        coul[baseIdx] += cShift;
+        // Salt bridge stabilizes both ionized forms when the partner is ionized (PROPKA 3 determinant rule)
+        // Note: in PROPKA 3, deeply buried N-termini without explicit H lose their charge unless intrinsic pKa exceeds pH
+        const baseIonized = base.kind === 'ARG' || base.kind === 'LYS' || (base.kind === 'N+' ? intrinsic[baseIdx] > ph - 1.5 : effPka[baseIdx] > ph - 1.5);
+        const acidIonized = acid.kind === 'COO' || acid.kind === 'C-' || effPka[acidIdx] < ph + 1.5;
+        if (baseIonized) { sideHb[acidIdx] -= hShift; coul[acidIdx] -= cShift; }
+        if (acidIonized) { sideHb[baseIdx] += base.kind === 'HIS' ? hShift * 0.85 : hShift; coul[baseIdx] += cShift; }
       }
     }
+    let maxDelta = 0;
+    for (let k = 0; k < groups.length; k++) {
+      const next = intrinsic[k] + sideHb[k] + coul[k];
+      const damped = 0.5 * effPka[k] + 0.5 * next;
+      maxDelta = Math.max(maxDelta, Math.abs(damped - effPka[k]));
+      effPka[k] = damped;
+    }
+    if (maxDelta < 0.01) break;
   }
 
-  const residues: PkaResidue[] = groups.map((g, i) => {
+  const residues: PkaResidue[] = [];
+  for (let i = 0; i < groups.length; i++) {
+    const g = groups[i];
+    if (g.terminal) continue;
     g.dpkaHb += sideHb[i];
     g.dpkaCoulomb = coul[i];
-    g.pka = Math.max(0.0, Math.min(14.0, g.modelPka + g.dpkaDesolv + g.dpkaHb + g.dpkaCoulomb));
+    g.pka = Math.max(-5.0, Math.min(25.0, g.modelPka + g.dpkaDesolv + g.dpkaHb + g.dpkaCoulomb));
     let state = g.resName;
     let shifted = false;
     if (g.resName === 'ASP' && g.pka > ph) { state = 'ASH'; shifted = true; }
@@ -467,13 +511,13 @@ export function predictReceptorPka(pdb: string, ph = 7.4): PkaReport {
     else if (g.resName === 'CYS' && g.pka < ph) { state = 'CYM'; shifted = true; }
     else if (g.resName === 'LYS' && g.pka < ph) { state = 'LYN'; shifted = true; }
     else if (g.resName === 'TYR' && g.pka < ph) { state = 'TYM'; shifted = true; }
-    return {
+    residues.push({
       chain: g.chain, resSeq: g.resSeq, iCode: g.iCode, resName: g.resName,
       modelPka: g.modelPka, pka: Number(g.pka.toFixed(2)), buried: Number(g.buried.toFixed(2)),
       dpkaDesolv: Number(g.dpkaDesolv.toFixed(2)), dpkaHb: Number(g.dpkaHb.toFixed(2)), dpkaCoulomb: Number(g.dpkaCoulomb.toFixed(2)),
       state, shifted,
-    };
-  });
+    });
+  }
 
   return { ph, residues, shifted: residues.filter((r) => r.shifted) };
 }

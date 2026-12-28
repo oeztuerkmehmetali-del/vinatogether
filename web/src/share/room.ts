@@ -1,6 +1,7 @@
 // Network side of a shared campaign: browsers that explicitly join the same link discover each other through the
 // institutional zero-retention signaling relay and talk directly over encrypted WebRTC DataChannels.
 import { clearUserIdentity, joinRoom, type JsonValue } from 'trystero';
+import { schnorr } from '@noble/secp256k1';
 import type { Transport } from './share';
 
 export interface RoomEvents {
@@ -75,14 +76,38 @@ export const turnFromEnv = (env: Record<string, string | undefined>) => {
   return urls.length && username && credential ? [{ urls, username, credential }] : undefined;
 };
 const TURN = turnFromEnv(import.meta.env);
+const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+
+/** Generates a short-lived room-scoped BIP-340 Schnorr + 16-bit SHA-256 PoW token for `/turn` credential minting. */
+export async function buildTurnAuth(roomId: string, powBits = 16): Promise<string | undefined> {
+  if (typeof crypto === 'undefined' || !crypto.subtle) return undefined;
+  const kp = schnorr.keygen();
+  const pubHex = toHex(kp.publicKey);
+  const ts = Math.floor(Date.now() / 1000);
+  const enc = new TextEncoder();
+  const roomDigest = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(roomId)));
+  const roomTag = toHex(roomDigest.slice(0, 8));
+  const shift = 32 - Math.max(0, Math.min(24, powBits));
+  for (let n = 0; n < 2_000_000; n++) {
+    const nonce = n.toString(16);
+    const msg = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(`vt-turn:${pubHex}:${ts}:${nonce}:${roomTag}`)));
+    const top = ((msg[0] << 24) | (msg[1] << 16) | (msg[2] << 8) | msg[3]) >>> 0;
+    if (powBits === 0 || (top >>> shift) === 0) {
+      const sig = await schnorr.signAsync(msg, kp.secretKey);
+      return `${pubHex}:${ts}:${nonce}:${roomTag}:${toHex(sig)}`;
+    }
+  }
+  return undefined;
+}
+
 // short-lived credentials (Cloudflare via a small Worker, Metered's credentials API): fetched per join; any failure
 // falls back to the static TURN above so a dead endpoint never blocks a direct join
-export const fetchTurn = async (url: string | undefined, get: typeof fetch = fetch): Promise<RTCIceServer[] | undefined> => {
+export const fetchTurn = async (url: string | undefined, get: typeof fetch = fetch, authHeader?: string): Promise<RTCIceServer[] | undefined> => {
   if (!url || !SAFE_ENDPOINT_RE.test(url)) return undefined;
   // AbortController + timer instead of AbortSignal.timeout (missing on slightly older browsers); the timer also covers reading the body
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 5000);
   try {
-    const r = await get(url, { signal: ctl.signal });
+    const r = await get(url, { signal: ctl.signal, ...(authHeader ? { headers: { 'X-Turn-Auth': authHeader } } : {}) });
     if (!r.ok) return undefined;
     const j: unknown = await r.json();
     const raw = Array.isArray(j) ? j : j && typeof j === 'object' && 'iceServers' in j ? j.iceServers : [];
@@ -152,9 +177,10 @@ const isBulk = (m: unknown): boolean => {
   return t === 'done' || t === 'inputs';
 };
 const ctrlKey = (m: JsonValue): string | null => {
-  const o = m as { t?: unknown; i?: unknown } | null;
+  const o = m as { t?: unknown; i?: unknown; offset?: unknown } | null;
   if (!o || typeof o !== 'object') return null;
-  if (o.t === 'beat' || o.t === 'have' || o.t === 'want') return String(o.t);
+  if (o.t === 'have') return typeof o.offset === 'number' ? `have:${o.offset}` : 'have';
+  if (o.t === 'beat' || o.t === 'want') return String(o.t);
   return null;
 };
 const bulkKey = (m: JsonValue): string | null => {
@@ -203,7 +229,9 @@ export const openRoom: OpenRoom = async (id, secret, on, opts) => {
     try { indexedDB.deleteDatabase('trystero_identity_v1'); } catch { /* ignore restricted storage */ }
   }
   const loc = typeof location !== 'undefined' ? location : undefined;
-  const turnConfig = (await fetchTurn(turnEndpointFromEnv(import.meta.env, loc))) ?? TURN;
+  const turnUrl = turnEndpointFromEnv(import.meta.env, loc);
+  const turnAuth = turnUrl ? await buildTurnAuth(id).catch(() => undefined) : undefined;
+  const turnConfig = (await fetchTurn(turnUrl, fetch, turnAuth)) ?? TURN;
   const relays = relaysFromEnv(import.meta.env, loc);
   const room = joinRoom({
     appId: 'webdock-shared-campaign',

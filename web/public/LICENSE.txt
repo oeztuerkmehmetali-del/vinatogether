@@ -17,8 +17,9 @@ VinaTogether is composed of modular components distributed under the following o
    Third-party tools shipped as separate standalone WebAssembly CLI binaries
    and bundled demo datasets retain their respective upstream licenses and
    redistribution obligations:
-   - Open Babel 3.1.1 (`obabel.wasm`, incl. OpenEye GPL-2.0 & Merck MMFF94 data): `GPL-2.0-only`
+   - Open Babel 3.1.1 (`obabel.wasm`, incl. OpenEye GPL-2.0 & Merck MMFF94 data) & Eigen 3.4.0 (`MPL-2.0` 3D fallback): `GPL-2.0-only`
      (strong copyleft governs any redistribution or embedding of a bundle containing `obabel.wasm`)
+   - RDKit minimal 3D conformer module (`rdkit_etkdg.wasm`, v2025.09.6): `BSD-3-Clause`
    - reduce 4.16 & UCSF `libpdb` (`reduce.wasm`): `Apache-2.0` + UC Regents BSD notice
    - fpocket 4.2, Qhull & VMD molfile headers (`fpocket.wasm`): `MIT` + `Qhull` + `UIUC Open Source License`
    - 3Dmol.js & browser sub-packages: `BSD-3-Clause`, `MIT`, and `Zlib` (`pako`)

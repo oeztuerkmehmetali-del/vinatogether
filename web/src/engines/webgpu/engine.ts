@@ -174,7 +174,7 @@ export class WebGPUEngine implements DockingEngine {
   }
 
   private params(req: { grids: GridSet; box?: DockRequest['box'] }, t: LigandTables, o: {
-    chains: number; seed: number; offset: number; steps: number; bfgs: number;
+    chains: number; seed: number; offset: number; steps: number; bfgs: number; chainOffset?: number; chainCount?: number;
   }): Uint8Array {
     const g = req.grids;
     const ab = new ArrayBuffer(WG_BYTES), u = new Uint32Array(ab), f = new Float32Array(ab);
@@ -186,6 +186,8 @@ export class WebGPUEngine implements DockingEngine {
       f[4 + d] = c[d] - s[d] / 2; f[8 + d] = c[d] + s[d] / 2;
       f[12 + d] = g.origin[d]; f[16 + d] = g.dims[d];
     }
+    u[7] = o.chainOffset ?? 0;
+    u[11] = o.chainCount ?? o.chains;
     u[20] = g.dims[0] * g.dims[1] * g.dims[2]; u[21] = o.bfgs;
     f[22] = 1.2; f[23] = 2.0;        // temperature, mutation amplitude (monte_carlo.h)
     f[24] = 1e6; f[25] = 10;         // out-of-grid slope (main.cpp), hunt_cap
@@ -269,33 +271,51 @@ export class WebGPUEngine implements DockingEngine {
     const total = this.opts.stepsPerChain ?? stepsPerChain(t, baseChainsPerExh, req.quickShare);
     const bfgs = Math.floor((25 + t.natoms) / 3);
     const target = this.opts.dispatchMs ?? 12; // under one 60 Hz frame: a dispatch cannot be pre-empted and the page draws with the same GPU
-    const groups = Math.ceil(chains / wg);
+    // Flexible ligands (ntors >= 10 -> NT_CAP = 16 or 32) spill a large per-thread BFGS Hessian in private memory.
+    // Keep <10-torsion drug-like ligands at full-GPU batching (chains); slice flexible ligands across chain batches
+    // (1024 chains for 10..16 torsions, 512 for >16 torsions; 1 step/submit) so Vulkan submits stay well under OS TDR.
+    const batchCap = t.ntors > 16 ? Math.min(chains, 512) : t.ntors >= 10 || t.natoms >= 38 ? Math.min(chains, 1024) : chains;
+    const sliced = batchCap < chains;
 
     let raw: Float32Array;
     try {
-      const heavyWork = chains * Math.max(1, t.pairs.length / 2) > 500_000;
+      const heavyWork = sliced || chains * Math.max(1, t.pairs.length / 2) > 500_000;
       let done = 0, k = heavyWork ? 1 : Math.max(1, Math.min(total, this.lastK));
       while (done < total) {
-        const steps = Math.min(k, total - done);
-        device.queue.writeBuffer(paramsBuf, 0, this.params(req, t, { chains, seed: req.seed, offset: done, steps, bfgs }));
-        const enc = device.createCommandEncoder();
-        const pass = enc.beginComputePass();
-        pass.setPipeline(p.mc); pass.setBindGroup(0, bg); pass.dispatchWorkgroups(groups); pass.end();
-        const ts = performance.now();
-        device.queue.submit([enc.finish()]);
-        await device.queue.onSubmittedWorkDone();
-        const ms = Math.max(performance.now() - ts, 0.5);
-        if (this.lostReason) throw new Error(`WebGPU device lost during dock (${this.lostReason})`);
+        const steps = sliced ? 1 : Math.min(k, total - done);
+        let maxMs = 0.5;
+        for (let first = 0; first < chains; first += batchCap) {
+          const batch = Math.min(chains - first, batchCap);
+          device.queue.writeBuffer(paramsBuf, 0, this.params(req, t, { chains, seed: req.seed, offset: done, steps, bfgs, chainOffset: first, chainCount: batch }));
+          const enc = device.createCommandEncoder();
+          const pass = enc.beginComputePass();
+          pass.setPipeline(p.mc); pass.setBindGroup(0, bg); pass.dispatchWorkgroups(Math.ceil(batch / wg)); pass.end();
+          const ts = performance.now();
+          device.queue.submit([enc.finish()]);
+          await device.queue.onSubmittedWorkDone();
+          const ms = Math.max(performance.now() - ts, 0.5);
+          if (ms > maxMs) maxMs = ms;
+          if (this.lostReason) throw new Error(`WebGPU device lost during dock (${this.lostReason})`);
+          onProgress?.((done + steps * ((first + batch) / chains)) / total);
+        }
         done += steps;
-        k = Math.max(1, Math.min(total, k * 2, Math.round((steps * target) / ms))); // adapt so one dispatch ~ target ms; at most x2 per step, so one fast sample cannot queue a long dispatch
+        k = Math.max(1, Math.min(total, k * 2, Math.round((steps * target) / maxMs)));
         this.lastK = k;
-        onProgress?.(done / total);
       }
       const rb = device.createBuffer({ size: outBytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
       try {
+        const finChunk = Math.max(wg, Math.min(chains, 1024));
+        for (let first = 0; first < chains; first += finChunk) {
+          const batch = Math.min(chains - first, finChunk);
+          device.queue.writeBuffer(paramsBuf, 0, this.params(req, t, { chains, seed: req.seed, offset: 0, steps: 0, bfgs: 0, chainOffset: first, chainCount: batch }));
+          const enc = device.createCommandEncoder();
+          const pass = enc.beginComputePass();
+          pass.setPipeline(p.fin); pass.setBindGroup(0, bg); pass.dispatchWorkgroups(Math.ceil(batch / wg)); pass.end();
+          device.queue.submit([enc.finish()]);
+          await device.queue.onSubmittedWorkDone();
+          if (this.lostReason) throw new Error(`WebGPU device lost during finalize (${this.lostReason})`);
+        }
         const enc = device.createCommandEncoder();
-        const pass = enc.beginComputePass();
-        pass.setPipeline(p.fin); pass.setBindGroup(0, bg); pass.dispatchWorkgroups(groups); pass.end();
         enc.copyBufferToBuffer(out, 0, rb, 0, outBytes);
         device.queue.submit([enc.finish()]);
         await rb.mapAsync(GPUMapMode.READ);

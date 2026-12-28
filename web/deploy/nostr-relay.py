@@ -41,12 +41,14 @@ TURN_HTTP_PORT = int(os.environ.get("TURN_HTTP_PORT", "7778"))
 TURN_SHARED_SECRET = os.environ.get("TURN_SHARED_SECRET", "").strip()
 TURN_URLS = [u.strip() for u in os.environ.get("TURN_URLS", "").split(",") if u.strip()]
 TURN_TTL_S = int(os.environ.get("TURN_TTL_S", "900"))
+TURN_REQUIRE_AUTH = os.environ.get("TURN_REQUIRE_AUTH", "1").strip().lower() not in ("0", "false", "no")
+TURN_POW_BITS = int(os.environ.get("TURN_POW_BITS", "16"))
 
 MAX_FRAME_BYTES = 32_768
 MAX_CONTENT_CHARS = 16_384
 MAX_JSON_DEPTH = 16
 MAX_CLIENTS = 1024
-MAX_PER_IP = 16
+MAX_PER_IP = int(os.environ.get("RELAY_MAX_PER_IP", "64"))
 MAX_SUBS_PER_CLIENT = 8
 MAX_TOPICS_PER_FILTER = 250
 MIN_TOPIC_LEN = 16
@@ -54,12 +56,14 @@ MAX_FILTERS_PER_REQ = 4
 MAX_FANOUT_PER_EVENT = 64
 RATE_WINDOW_S = 10.0
 RATE_MAX_MSGS = 120
-IP_RATE_MAX_MSGS = 600
-IP_RATE_MAX_EVENTS = 120
-IP_RATE_MAX_TURN = 64
+IP_RATE_MAX_MSGS = 2400
+IP_RATE_MAX_EVENTS = 640
+IP_RATE_MAX_TURN = 128
 CACHE_TTL_S = 90
 CACHE_MAX_ITEMS = 1024
-CACHE_MAX_PER_IP = 128
+CACHE_MAX_PER_IP = 512
+TURN_NONCE_TTL_S = 120
+TURN_NONCE_MAX = 4096
 CLOCK_SKEW_S = 300
 UNSUBSCRIBED_TIMEOUT_S = 15.0
 IDLE_RECV_TIMEOUT_S = 180.0
@@ -548,8 +552,51 @@ async def handle_client(ws: Any) -> None:
         # Retain ip_msg_times / ip_event_times across disconnects so reconnect churn cannot bypass /64 rate limits.
 
 
+_turn_nonces: collections.OrderedDict[str, float] = collections.OrderedDict()
+
+
+def verify_turn_auth(header: str, now: float | None = None, pow_bits: int = TURN_POW_BITS) -> bool:
+    """Verifies room-scoped BIP-340 Schnorr + SHA-256 PoW token (`pubkey:ts:nonce:roomTag:sig`) with replay guard."""
+    if not header or len(header) > 320:
+        return False
+    parts = header.strip().split(":")
+    if len(parts) != 5:
+        return False
+    pub_hex, ts_s, nonce, room_tag, sig_hex = parts
+    if not (HEX64_RE.match(pub_hex) and HEX128_RE.match(sig_hex)):
+        return False
+    if not (1 <= len(nonce) <= 16 and re.fullmatch(r"[0-9a-f]+", nonce)):
+        return False
+    if not re.fullmatch(r"[0-9a-f]{16}", room_tag):
+        return False
+    try:
+        ts = int(ts_s)
+    except ValueError:
+        return False
+    t_now = time.time() if now is None else now
+    if abs(t_now - ts) > 60:
+        return False
+    msg_bytes = hashlib.sha256(f"vt-turn:{pub_hex}:{ts}:{nonce}:{room_tag}".encode("ascii")).digest()
+    if pow_bits > 0:
+        top = int.from_bytes(msg_bytes[:4], "big")
+        if (top >> (32 - min(24, pow_bits))) != 0:
+            return False
+    if not verify_bip340_schnorr(pub_hex, msg_bytes.hex(), sig_hex):
+        return False
+    # Prune expired nonces and reject replays
+    while _turn_nonces and next(iter(_turn_nonces.values())) <= t_now:
+        _turn_nonces.popitem(last=False)
+    rk = f"{pub_hex[:16]}:{nonce}"
+    if rk in _turn_nonces:
+        return False
+    while len(_turn_nonces) >= TURN_NONCE_MAX:
+        _turn_nonces.popitem(last=False)
+    _turn_nonces[rk] = t_now + TURN_NONCE_TTL_S
+    return True
+
+
 async def handle_turn_http(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-    """Issues short-lived (15 min) RFC-draft HMAC-SHA1 TURN credentials strictly to same-origin requests."""
+    """Issues short-lived (15 min) RFC-draft HMAC-SHA1 TURN credentials strictly to authenticated same-origin requests."""
     try:
         try:
             raw = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), timeout=2.0)
@@ -585,10 +632,14 @@ async def handle_turn_http(reader: asyncio.StreamReader, writer: asyncio.StreamW
             writer.write(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
             await writer.drain()
             return
+        now = time.time()
+        if TURN_REQUIRE_AUTH and not is_head and not verify_turn_auth(hdrs.get("x-turn-auth", ""), now):
+            writer.write(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            await writer.drain()
+            return
         raw_ip = hdrs.get("x-real-ip", "127.0.0.1")
         bucket = ip_rate_bucket(raw_ip)
         del raw_ip
-        now = time.time()
         if not allow_ip_window(ip_turn_times, bucket, now, IP_RATE_MAX_TURN):
             writer.write(b"HTTP/1.1 429 Too Many Requests\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
             await writer.drain()

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createInboundGate, fetchTurn, MAX_RESULT_WIRE_BYTES, perPeer, turnFromEnv } from './room';
+import { buildTurnAuth, createInboundGate, fetchTurn, MAX_CTRL_WIRE_BYTES, MAX_RESULT_WIRE_BYTES, perPeer, turnFromEnv } from './room';
+import { beat, create, finish, HAVE_CHUNK, hello, receive } from './campaign';
 
 const reply = (body: unknown, ok = true) => (async () => ({ ok, json: async () => body })) as unknown as typeof fetch;
 const s = { urls: 'turn:t.example:3478', username: 'u', credential: 'p' };
@@ -93,5 +94,47 @@ describe('createInboundGate', () => {
     awaitingInputs = false;
     expect(gate.allowBytes('bulk', big, 'host')).toBe(false);
     expect(gate.allowBytes('bulk', MAX_RESULT_WIRE_BYTES, 'host')).toBe(true);
+  });
+});
+
+describe('large-library paginated have & TURN auth', () => {
+  it('keeps every have frame under MAX_CTRL_WIRE_BYTES at N=5,000 ligands and converges across all pages', () => {
+    const N = 5000;
+    const hostC = create<{ ok: boolean }>('camp5k', N);
+    const guestC = create<{ ok: boolean }>('camp5k', N);
+    const sig = 'A'.repeat(88);
+    // Host holds completed results spanning all 5 pages (indices 50, 1250, 2750, 3500, 4999)
+    const populated = [50, 1250, 2750, 3500, 4999];
+    for (const idx of populated) {
+      finish(hostC, 'hostPeer', idx, { ok: true }, { author: 'hostAuthor1234', pub: 'P'.repeat(88), sig });
+    }
+    const pages = Math.ceil(N / HAVE_CHUNK);
+    // Simulate hello + heartbeats so guest cycles through all pages and reconciles every index
+    const first = hello(guestC, 'guestPeer', 'hostPeer');
+    const haves = first.filter((o) => o.msg.t === 'have').map((o) => o.msg);
+    for (let p = 0; p < pages; p++) {
+      const b = receive(guestC, 'hostPeer', beat(hostC, 'hostPeer'));
+      for (const o of b.out) if (o.msg.t === 'have') haves.push(o.msg);
+    }
+    expect(haves.length).toBeGreaterThanOrEqual(pages);
+    for (const h of haves) {
+      const bytes = new TextEncoder().encode(JSON.stringify(h)).length;
+      expect(bytes).toBeLessThan(MAX_CTRL_WIRE_BYTES);
+      const ans = receive(hostC, 'guestPeer', h);
+      for (const o of ans.out) receive(guestC, 'hostPeer', o.msg);
+    }
+    for (const idx of populated) expect(guestC.done[idx]).not.toBeNull();
+  });
+
+  it('builds a valid BIP-340 + PoW X-Turn-Auth token and attaches it to fetchTurn requests', async () => {
+    const token = await buildTurnAuth('room-test-123456', 8);
+    expect(token).toMatch(/^[0-9a-f]{64}:\d+:[0-9a-f]+:[0-9a-f]{16}:[0-9a-f]{128}$/);
+    let seenAuth: string | undefined;
+    const mockGet = (async (_u: string, init?: RequestInit) => {
+      seenAuth = (init?.headers as Record<string, string> | undefined)?.['X-Turn-Auth'];
+      return { ok: true, json: async () => [s] };
+    }) as unknown as typeof fetch;
+    expect(await fetchTurn('https://e', mockGet, token)).toEqual([s]);
+    expect(seenAuth).toBe(token);
   });
 });

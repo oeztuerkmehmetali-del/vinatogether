@@ -7,10 +7,12 @@ struct Params {
   chains: u32,
   step_offset: u32,
   steps: u32,            // MC steps in this dispatch
-  box_lo: vec4f,
-  box_hi: vec4f,
+  box_lo: vec3f,
+  chain_offset: u32,     // first chain index processed by this dispatch batch
+  box_hi: vec3f,
+  chain_count: u32,      // number of chains processed by this dispatch batch
   grid_origin: vec4f,
-  grid_dims: vec4f,      // points per axis (as f32), w = points total (as f32 not used)
+  grid_dims: vec4f,      // points per axis (as f32), w = unused
   grid_npts: u32,
   bfgs_steps: u32,
   temperature: f32,
@@ -398,7 +400,8 @@ fn store_conf(base: u32, cs: u32) { for (var i = 0u; i < cs; i++) { state[base +
 
 @compute @workgroup_size(WG)
 fn mc(@builtin(global_invocation_id) gid: vec3u) {
-  let c = gid.x;
+  if (gid.x >= P.chain_count) { return; }
+  let c = P.chain_offset + gid.x;
   if (c >= P.chains) { return; }
   let cs = 7u + P.nt;
   let ss = 2u * cs + 4u;
@@ -456,7 +459,8 @@ fn mc(@builtin(global_invocation_id) gid: vec3u) {
 // Best conf of each chain -> coords + authentic e_total + e_intra
 @compute @workgroup_size(WG)
 fn finalize(@builtin(global_invocation_id) gid: vec3u) {
-  let c = gid.x;
+  if (gid.x >= P.chain_count) { return; }
+  let c = P.chain_offset + gid.x;
   if (c >= P.chains) { return; }
   let cs = 7u + P.nt;
   let ss = 2u * cs + 4u;

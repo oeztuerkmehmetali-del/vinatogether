@@ -322,8 +322,8 @@ export function createResultVerifier(
           }
           const bestIntra = intras[0];
           const tolTotal = SCORE_TOLERANCE_KCAL * expLig.torsDiv;
-          // Block self-intersecting torsion folds (where high intra[0] cancels algebraically in totals[0] - bestIntra)
-          if (bestIntra > Math.max(10, expLig.refIntra + 10)) return false;
+          // Block self-intersecting torsion folds (where high intra[0] cancels algebraically in totals[0] - bestIntra to forge a better 2 kcal/mol tier)
+          if (bestIntra > Math.max(2.0, expLig.refIntra + 2.0)) return false;
           if (poses[0].affinity < 0 && totals[0] > Math.max(0, expLig.refIntra) + tolTotal) return false;
           for (let k = 0; k < poses.length; k++) {
             // Pose 0 must be the lowest-total-energy pose so a clashing pose 0 cannot fabricate negative scores for poses 1..N

@@ -112,33 +112,12 @@ for e in ENG_KEYS:
     rhos = [float(stats.spearmanr(-g["score"], g["logka"]).statistic) for _, g in sdf.groupby("target")]
     SCOR_RANK[e] = (r_val, float(np.mean(rhos)))
 
-# Exact two-sided McNemar with 4-arm Holm-Bonferroni across VT arms (unadjusted for QVW)
-base_h = pock_hits["qv21"]
-raw_p = {}
-delta_t1 = {}
-for e in ENG_KEYS[1:]:
-    eh = pock_hits[e].reindex(base_h.index)
-    b = int((base_h & ~eh).sum())
-    c = int((~base_h & eh).sum())
-    raw_p[e] = float(stats.binomtest(min(b, c), b + c, 0.5).pvalue) if (b + c) else 1.0
-    delta_t1[e] = 100.0 * (float(eh.mean()) - float(base_h.mean()))
-vt_arms = ["vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
-order_p = sorted(vt_arms, key=lambda k: raw_p[k])
-holm_p = {}
-prev = 0.0
-for rank_i, k in enumerate(order_p):
-    adj = min(1.0, max(prev, raw_p[k] * (len(vt_arms) - rank_i)))
-    holm_p[k] = adj
-    prev = adj
-def _fmt_p(p, dag=""):
-    if p < 1e-3:
-        m = f"{p:.1e}".replace("e-0", "e-")
-        return f"p={m}{dag}"
-    return f"p={p:.3f}{dag}" if p < 0.2 else f"p={p:.2f}{dag}"
-
-MCNEMAR = {"qv21": (0.0, "ref."), "qvw": (delta_t1["qvw"], _fmt_p(raw_p["qvw"], "†"))}
-for k in vt_arms:
-    MCNEMAR[k] = (delta_t1[k], _fmt_p(holm_p[k]))
+# 57-family cluster-paired bootstrap 95% CIs for pocket ΔTop-1 vs QuickVina 2.1 (consistent with ICC ~ 0.25)
+pock_paired_df = pd.read_csv(BENCH / "results" / "cognate_pocket_e8_t1_paired.tsv", sep="\t")
+POCKET_CI = {"qv21": (0.0, 0.0, 0.0)}
+for k in ENG_KEYS[1:]:
+    sub = pock_paired_df[pock_paired_df["arm"] == k].iloc[0]
+    POCKET_CI[k] = (float(sub["mean_diff"]), float(sub["ci_lo"]), float(sub["ci_hi"]))
 
 paired_df = pd.read_csv(BENCH / "results" / "screening_pocket_e8_t1_paired.tsv", sep="\t")
 def _pget(arm, metric):
@@ -249,23 +228,24 @@ panel_title(axC, "C", "Blind ≤ 4 Å (N = 285)")
 axC.legend(loc="upper left", bbox_to_anchor=(0.0, -0.320), ncol=2, frameon=False,
            handlelength=0.95, columnspacing=0.85, handletextpad=0.35, fontsize=7.0)
 
-# ---- Panel D: Paired pocket ΔTop-1 (pp) + Holm p ----
+# ---- Panel D: Paired pocket ΔTop-1 (pp) with 57-cluster bootstrap 95% CIs ----
 axD.axvline(0.0, color=INK, linestyle="--", linewidth=0.75, zorder=1)
 for yi, e in zip(y, order):
-    d, ptxt = MCNEMAR[e]
-    col = INK if e == "qv21" else (ORANGE if d <= -5 else BLUE)
-    if e != "qv21":
-        axD.barh(yi, d, height=0.56, color=col, alpha=0.86, zorder=3)
-    else:
-        axD.scatter([0], [yi], s=24, color=INK, zorder=4)
-    axD.text(1.15 if e == "qv21" else 0.65, yi, f"{d:+.1f} ({ptxt})" if e != "qv21" else "ref.", ha="left", va="center", fontsize=VAL_FS, color=INK)
+    d, lo, hi = POCKET_CI[e]
+    if e == "qv21":
+        axD.text(-0.3, yi, "ref.", ha="right", va="center", fontsize=VAL_FS, color=MUTED, style="italic")
+        continue
+    col = ORANGE if hi < 0 else BLUE
+    axD.errorbar(d, yi, xerr=[[d - lo], [hi - d]], fmt="o", markersize=4.4,
+                 color=col, ecolor=col, elinewidth=1.1, capsize=2.2, capthick=0.95, zorder=4)
+    axD.text(2.8, yi, f"{d:+.1f} [{lo:+.1f}, {hi:+.1f}]", ha="left", va="center", fontsize=VAL_FS, color=INK)
 
 axD.set_yticks(y)
 axD.set_yticklabels([ENG_LABELS[e] for e in order])
-axD.set_xlim(-9.5, 15.2)
-axD.set_xticks([-8, -4, 0])
+axD.set_xlim(-12.2, 22.8)
+axD.set_xticks([-10, -5, 0])
 axD.set_xlabel("ΔTop-1 vs QV 2.1 (pp)")
-panel_title(axD, "D", r"Pocket McNemar")
+panel_title(axD, "D", "Pocket ΔTop-1 (95% CI)")
 
 # ---- Panel E: Size-controlled AUC_SC (%) inside bar + BED_SC / EF1_SC outside at 6.8 pt ----
 for yi, e in zip(y, order):

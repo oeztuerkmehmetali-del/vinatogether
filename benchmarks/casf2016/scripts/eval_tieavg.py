@@ -5,6 +5,7 @@ Paper targets: Table 2, Figure 3B–C, Extended Table E2 (see benchmarks/README.
 Reads benchmarks/casf2016/runs/screening_pocket_e8_t1/*/scores.tsv and inputs/prep_timings.tsv,
 writes benchmarks/casf2016/results/screening_pocket_e8_t1_paired.tsv and results/SCREENING_POST_ANALYSIS.md.
 """
+import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -13,6 +14,7 @@ from scipy import stats
 ROOT = Path(__file__).resolve().parent.parent
 RUNS = ROOT / "runs" / "screening_pocket_e8_t1"
 OUT_PAIRED = ROOT / "results" / "screening_pocket_e8_t1_paired.tsv"
+OUT_JSON = ROOT / "results" / "screening_pocket_e8_t1.json"
 OUT_MD = ROOT / "results" / "SCREENING_POST_ANALYSIS.md"
 ENGS = ["qv21", "qvw", "vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
 METRICS = [
@@ -117,6 +119,17 @@ def main():
                 f"\t{diff.mean():+.2f}\t{lo:+.2f}\t{hi:+.2f}"
             )
     OUT_PAIRED.write_text("\n".join(lines) + "\n")
+
+    # Sync screening_pocket_e8_t1.json enrichment metrics so no stale lexicographic values remain on disk
+    if OUT_JSON.exists():
+        sj = json.loads(OUT_JSON.read_text())
+        for entry in sj:
+            eng = entry.get("engine")
+            if eng in per_eng and isinstance(entry.get("enrichment"), dict):
+                for m in METRICS:
+                    entry["enrichment"][m] = float(np.mean([per_eng[eng][t][m] for t in targets]))
+                entry["enrichment"]["tie_averaged"] = True
+        OUT_JSON.write_text(json.dumps(sj, indent=2) + "\n")
 
     # Sync SCREENING_POST_ANALYSIS.md directly from the exact tie-averaged results
     qv_w, qvw_w = wall_by_eng["qv21"][0], wall_by_eng["qvw"][0]

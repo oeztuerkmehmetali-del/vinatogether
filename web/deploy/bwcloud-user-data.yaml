@@ -16,7 +16,8 @@ write_files:
       use-auth-secret
       static-auth-secret=__TURN_SHARED_SECRET__
       realm=vinatogether.192-52-42-129.sslip.io
-      # Set relay-ip / external-ip to the VM's private/floating IP pair (e.g., 10.20.52.6 and 192.52.42.129/10.20.52.6)
+      relay-ip=__VM_PRIVATE_IP__
+      external-ip=__VM_EXTERNAL_IP__/__VM_PRIVATE_IP__
       min-port=49152
       max-port=49651
       total-quota=256
@@ -186,9 +187,10 @@ write_files:
           proxy_set_header X-Real-IP $remote_addr;
           proxy_set_header Origin $http_origin;
           proxy_set_header Sec-Fetch-Site $http_sec_fetch_site;
+          proxy_set_header X-Turn-Auth $http_x_turn_auth;
           include /etc/nginx/snippets/vinatogether-security-headers.conf;
           access_log off;
-          error_log /dev/null crit;
+          error_log /var/log/nginx/error.log error;
         }
 
         location = /vinatogether/turn {
@@ -200,9 +202,10 @@ write_files:
           proxy_set_header X-Real-IP $remote_addr;
           proxy_set_header Origin $http_origin;
           proxy_set_header Sec-Fetch-Site $http_sec_fetch_site;
+          proxy_set_header X-Turn-Auth $http_x_turn_auth;
           include /etc/nginx/snippets/vinatogether-security-headers.conf;
           access_log off;
-          error_log /dev/null crit;
+          error_log /var/log/nginx/error.log error;
         }
 
         location = /relay {
@@ -218,7 +221,7 @@ write_files:
           proxy_read_timeout 200s;
           proxy_send_timeout 30s;
           access_log off;
-          error_log /dev/null crit;
+          error_log /var/log/nginx/error.log error;
         }
 
         location = /vinatogether/relay {
@@ -234,7 +237,7 @@ write_files:
           proxy_read_timeout 200s;
           proxy_send_timeout 30s;
           access_log off;
-          error_log /dev/null crit;
+          error_log /var/log/nginx/error.log error;
         }
 
         # Redirect legacy /vinatogether/... bookmarks & share links cleanly to /... (preserving #join=... fragments)
@@ -277,7 +280,7 @@ runcmd:
   - chmod 0755 /srv/vinatogether /srv/vinatogether/source
   - chown -R ubuntu:ubuntu /srv/vinatogether/dist
   - sed -i 's/rotate 14/rotate 7/' /etc/logrotate.d/nginx
-  - SECRET=$(openssl rand -hex 32) && printf 'TURN_SHARED_SECRET=%s\n' "$SECRET" > /etc/vinatogether-turn.env && chmod 0600 /etc/vinatogether-turn.env && sed -i "s/__TURN_SHARED_SECRET__/$SECRET/" /etc/turnserver.conf && chown root:turnserver /etc/turnserver.conf
+  - SECRET=$(openssl rand -hex 32) && PRIV_IP=$(ip -4 route get 1.1.1.1 | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}') && EXT_IP=$(curl -fsS --max-time 5 https://api.ipify.org 2>/dev/null || echo "$PRIV_IP") && printf 'TURN_SHARED_SECRET=%s\n' "$SECRET" > /etc/vinatogether-turn.env && chmod 0600 /etc/vinatogether-turn.env && sed -i "s/__TURN_SHARED_SECRET__/$SECRET/; s/__VM_PRIVATE_IP__/$PRIV_IP/g; s/__VM_EXTERNAL_IP__/$EXT_IP/g" /etc/turnserver.conf && chown root:turnserver /etc/turnserver.conf
   - ln -sf /etc/nginx/modules-available/90-vinatogether-stream.conf /etc/nginx/modules-enabled/90-vinatogether-stream.conf
   - ufw default deny incoming
   - ufw default allow outgoing

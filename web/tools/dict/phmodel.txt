@@ -35,7 +35,7 @@ TRANSFORM [O:1]=[C:2][C:3]=[C:4][OD1-0:5] >> [O:1]=[C:2][C:3]=[C:4][O-:5]   4.0 
 TRANSFORM [N^3;!$(N~[!#6;!#1]);!$(Nc);!$(NC=[!#6]);!$(NC#[!#6]);!$(NCC([F,Cl,Br])([F,Cl,Br]));!$(NCC#N);!$(N1CCOCC1);!$(NCC[N^3;!$(N~[!#6;!#1]);!$(Nc);!$(NC=[!#6]);!$(NC#[!#6])]):1] >> [N+:1]	10.0 # standard aliphatic amine
 TRANSFORM [N^3;!$(N~[!#6;!#1]);!$(Nc);!$(NC=[!#6]);!$(NC#[!#6]):1][#6:2][#6:3][N^3;!$(N~[!#6;!#1]);!$(Nc);!$(NC=[!#6]);!$(NC#[!#6]):4] >> [N+:1][#6:2][#6:3][N+0:4]	9.8 # 1,2-diamine (piperazine/DABCO) monoprotonation pKa1
 TRANSFORM [N^3;!$(N~[!#6;!#1]);!$(Nc);!$(NC=[!#6]);!$(NC#[!#6]):1][#6:2][#6:3][N^3;!$(N~[!#6;!#1]);!$(Nc);!$(NC=[!#6]);!$(NC#[!#6]):4] >> [N+:1][#6:2][#6:3][N+:4]	5.5 # 1,2-diamine diprotonation pKa2 (acidic pH < 5.5)
-TRANSFORM [N^3;$(N1CCOCC1);!$(N~[!#6;!#1]):1] >> [N+:1]	8.3 # morpholine (borderline at pH 7.4 +/- 1)
+TRANSFORM [N^3;$(N1CCOCC1);!$(N~[!#6;!#1]);!$(Nc);!$(NC=[!#6]);!$(NC#[!#6]):1] >> [N+:1]	8.3 # morpholine (aliphatic only; excludes aryl/acyl morpholines)
 TRANSFORM [N^3;$(NCC([F,Cl,Br])([F,Cl,Br]));!$(N~[!#6;!#1]):1] >> [N+:1]	5.7 # beta-CF3/polyhalo deactivated amine
 TRANSFORM [N^3;$(NCC#N);!$(N~[!#6;!#1]):1] >> [N+:1]	5.3 # alpha-cyano deactivated amine
 
@@ -94,10 +94,9 @@ TRANSFORM [PD4](=O)([!#8])([OD1-0:1])[OD1-0] >> [PD4](=O)([!#8])([O-:1])O	2.4
 TRANSFORM [PD4](=O)([!#8])([O-])[OD1-0:1] >> [PD4](=O)([!#8])([O-])[O-:1]	7.6
 # http://research.chem.psu.edu/brpgroup/pKa_compilation.pdf
 
-#phosphoric acid
-#TRANSFORM O=P([!D1])([O:1][#1:2])[O:3][#1:4] >> O=P([*D2,*D3])([O:1])[O:3]	2.12
-TRANSFORM O=P([!D1])([O:1][#1:2])[OD1]       >> O=P([!D1])([O:1])O		2.12
-TRANSFORM O=P([*D2,*D3])([OD1:1])[OD1:2] >> O=P([*D2,*D3])([O-:1])[O-:2]	2.12
+#phosphoric acid / phosphate monoester (stepwise pKa1 ~ 2.12, pKa2 ~ 7.21)
+TRANSFORM O=P([*D2,*D3])([OD1-0:1])[OD1-0] >> O=P([*D2,*D3])([O-:1])O	2.12
+TRANSFORM O=P([*D2,*D3])([O-])[OD1-0:1] >> O=P([*D2,*D3])([O-])[O-:1]	7.21
 #phosphate
 
 #

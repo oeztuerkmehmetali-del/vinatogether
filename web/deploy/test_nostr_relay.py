@@ -57,6 +57,48 @@ def test_nip01_id_and_json_depth_and_ipv6_prefix_bucketing():
 
 def test_documented_bounds():
     assert relay.MAX_FANOUT_PER_EVENT == 64
+    assert relay.MAX_PER_IP >= 64
     assert relay.MIN_TOPIC_LEN == 16
     assert relay.MAX_JSON_DEPTH == 16
     assert relay.CACHE_TTL_S == 90
+
+
+def test_turn_auth_verification_and_replay_guard():
+    import hashlib, time
+    # Missing or malformed auth fails closed
+    assert relay.verify_turn_auth("") is False
+    assert relay.verify_turn_auth("bad:header") is False
+    # Valid BIP-340 signature on zero-PoW test vector (pow_bits=0 tests signature & replay path cleanly)
+    # Use a deterministic private key (d=1 -> pubkey = G.x) to construct a valid BIP-340 signature
+    p = relay._P
+    n = relay._N
+    gx, gy = relay._G
+    d = 1 if (gy & 1) == 0 else (n - 1)
+    pub_b = gx.to_bytes(32, "big")
+    pub_hex = pub_b.hex()
+    ts = int(time.time())
+    room_tag = "0123456789abcdef"
+    nonce = "1"
+    # Find a nonce meeting 8-bit PoW
+    for i in range(10000):
+        cand = format(i, "x")
+        msg = hashlib.sha256(f"vt-turn:{pub_hex}:{ts}:{cand}:{room_tag}".encode("ascii")).digest()
+        if (int.from_bytes(msg[:4], "big") >> 24) == 0:
+            nonce = cand
+            break
+    # Deterministic BIP-340 signing with k = 2 (even Y check)
+    k = 2
+    pt_r = relay._point_mul(relay._G, k)
+    if pt_r[1] & 1:
+        k = n - k
+        pt_r = relay._point_mul(relay._G, k)
+    r_b = pt_r[0].to_bytes(32, "big")
+    e = int.from_bytes(hashlib.sha256(relay._BIP340_PREFIX + r_b + pub_b + msg).digest(), "big") % n
+    s = (k + e * d) % n
+    sig_hex = (r_b + s.to_bytes(32, "big")).hex()
+    hdr = f"{pub_hex}:{ts}:{nonce}:{room_tag}:{sig_hex}"
+    assert relay.verify_turn_auth(hdr, now=float(ts), pow_bits=8) is True
+    # Immediate replay must be rejected
+    assert relay.verify_turn_auth(hdr, now=float(ts), pow_bits=8) is False
+    # Expired timestamp must be rejected
+    assert relay.verify_turn_auth(hdr, now=float(ts + 120), pow_bits=8) is False

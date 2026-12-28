@@ -62,9 +62,6 @@ REPORTS_DIR = PAPER_DIR.parent / "benchmarks" / "casf2016" / "results"
 with open(REPORTS_DIR / "cognate_pocket_e8_t1.json") as f:
     cognate_map = {x["engine"]: x for x in json.load(f)}
 
-with open(REPORTS_DIR / "screening_pocket_e8_t1.json") as f:
-    screening_map = {x["engine"]: x for x in json.load(f)}
-
 engines_order = ["qv21", "qvw", "vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
 
 fig = plt.figure(figsize=(6.9, 3.25))
@@ -126,8 +123,8 @@ axA.barh(y_pos + width / 2, spear_s, width, xerr=[spear_err_lo, spear_err_hi], e
 axA.set_yticks(y_pos)
 axA.set_yticklabels([ENGINE_LABELS[e] for e in engines_order])
 axA.invert_yaxis()
-axA.set_xlim(0.25, 0.68)
-axA.set_xticks([0.3, 0.4, 0.5, 0.6])
+axA.set_xlim(0.0, 0.68)
+axA.set_xticks([0.0, 0.2, 0.4, 0.6])
 axA.set_xlabel("Correlation coefficient")
 panel_title(axA, "A", "Scoring & ranking")
 axA.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.42, -0.18), ncol=2, columnspacing=0.65, handlelength=0.9, handletextpad=0.3)

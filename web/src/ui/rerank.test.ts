@@ -32,4 +32,13 @@ describe('size corrections', () => {
   it('N7 refuses a fit it cannot make', () => {
     expect(() => correct('N7', [{ affinity: -5, heavy: 10, carbon: 5 }, { affinity: -6, heavy: 10, carbon: 5 }, { affinity: -7, heavy: 10, carbon: 5 }])).toThrow(/at least 3/);
   });
+  it('returns null on N1-N6 for non-negative clashing affinities so clashes rank last', () => {
+    const items = [{ affinity: -8, heavy: 20, carbon: 12 }, { affinity: 2.5, heavy: 50, carbon: 30 }, { affinity: 0, heavy: 15, carbon: 8 }];
+    for (const id of ['N1', 'N2', 'N3', 'N4', 'N5', 'N6']) {
+      const out = correct(id, items);
+      expect(out[0]).not.toBeNull();
+      expect(out[1]).toBeNull();
+      expect(out[2]).toBeNull();
+    }
+  });
 });

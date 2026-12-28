@@ -23,7 +23,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 | **What happens before a user clicks *Join* on an invite link?** | **Zero** WebSocket, WebRTC, STUN, or `IndexedDB` activity occurs prior to consent. |
 | **Are cookies, accounts, or analytics used?** | **No.** Ephemeral in-memory session keys only; zero cookies or persistent user IDs. |
 | **How are peer-submitted poses and scores verified?** | **Geometry and energy only.** Every received 3D pose is locally verified for chemical geometry and physically re-scored (`< 0.1 ms/pose`; `~0.7–1.1 ms` per 9-mode ligand with signature verification) before acceptance, preventing falsified scores or distorted structures from entering rankings. Because lightweight verification checks physical consistency rather than remote search effort, an adversarial link holder could still return valid, poorly docked poses to consume ligand slots; private invite links are therefore intended for invited collaborators (labs, teams, or courses). |
-| **Does the signaling or TURN relay log IP addresses or payloads?** | **No.** Both our BIP-340 signaling relay (`web/deploy/nostr-relay.py`), nginx `/relay` and `/turn` proxy endpoints (`access_log off; error_log /dev/null crit;`; static asset access logs rotate after 7 days per § 4.1), and TLS-443 `coturn` (`no-stdout-log`, `log-file=/dev/null`) run zero-log in RAM, auditable in `web/deploy/bwcloud-user-data.yaml`. |
+| **Does the signaling or TURN relay log IP addresses or payloads?** | **No.** Both our BIP-340 signaling relay (`web/deploy/nostr-relay.py`), nginx `/relay` and `/turn` proxy access logs (`access_log off;`; only `error`-level rate-limit rejections go to `/var/log/nginx/error.log` for `fail2ban`), and TLS-443 `coturn` (`no-stdout-log`, `log-file=/dev/null`) run zero-payload in RAM, auditable in `web/deploy/bwcloud-user-data.yaml`. |
 
 ---
 
@@ -57,7 +57,7 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 - Users can leave a shared run at any time (*Leave shared run*) and erase local browser
   autosaves in one click (*Clear saved copy* or *Discard*).
 
-### 2.4 Cryptographic & Physical Zero-Trust Pose Verification
+### 2.4 Cryptographic & Local Physical Pose Verification
 - **Input Integrity:** Guests verify that received session inputs stay below `32 MB`, match
   the invite link's **SHA-256** digest, contain no pre-stuffed results, and obey bounded
   docking settings (exhaustiveness `1–128`, modes `1–20`, box side `≤ 60 Å` pocket or `≤ 100 Å` Wide).
@@ -69,13 +69,15 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
   `web/src/share/verify.ts` verifies atom counts and X-Score types, rigid torsion-segment
   distances (`±0.15 Å`), 1–2 covalent bond lengths (`±0.25 Å`), 1–3 angle distances
   (`±0.375 Å`), signed tetrahedral chirality, inter-mode heavy-atom RMSD (`≥ 0.5 Å`),
-  per-heavy-atom snapped grid-box containment (`±0.25 Å`), and exact AutoDock Vina energy (`±0.50 kcal/mol`), replacing
+  per-heavy-atom snapped grid-box containment (`±0.25 Å`), intramolecular clash ceiling
+  (`E_intra ≤ max(2.0, refIntra + 2.0)` kcal/mol), and exact AutoDock Vina energy (`±0.50 kcal/mol`), replacing
   claimed affinities with locally computed canonical scores.
 - **Scope of Local Verification:** Physical re-scoring guarantees that every accepted pose is geometrically valid and carries its exact locally computed Vina energy, ensuring that top-ranked candidates are physically genuine. Because verifying how many search iterations a remote browser executed is outside sub-millisecond client-side checking, an adversarial link holder could still submit valid, poorly docked poses to occupy ligand slots and degrade campaign recall; private room links are therefore intended for invited collaborators rather than anonymous public workers.
 
 ### 2.5 Memory Caps, Worker Watchdogs & Safe Exports
 - **Pre-Parse Wire Caps & Flood Controls:** WebRTC DataChannels drop control frames `> 256 KB`
-  and pose frames `> 2 MB` *before* buffer allocation or JSON parsing, with single-pass depth
+  and pose frames `> 2 MB` *before* buffer allocation or JSON parsing (anti-entropy `have` sync
+  paginates in `1,000`-ligand frames to stay under `256 KB` at `5,000+` compounds), with single-pass depth
   (`≤ 32`), typed-array element caps (`≤ 2,000,000`), bounded large-input windows during initial
   join (`≤ 4` transfers per 15 s), and per-peer `want`/`have` rate limiters (`1`/`4` per 10 s).
 - **Bounded WebAssembly Sandboxes:** All six Wasm modules are compiled with
@@ -91,8 +93,8 @@ Chief Information Security Officers (CISOs), and Data Protection Officers (DPOs)
 ## 3. Signaling Relay & Server Infrastructure Posture
 
 ### 3.1 Zero-Retention Signaling & Ephemeral TLS-443 TURN Relays
-- **Signaling Relay (`web/deploy/nostr-relay.py`):** Binds exclusively to `127.0.0.1:7777` behind Nginx TLS termination, enforces HTTP `Origin` allowlisting, rejects wildcard `REQ` filters (requiring ephemeral kinds `20000–29999` and `#x` topics `≥ 16` chars), verifies **NIP-01 SHA-256 event IDs** and **BIP-340 secp256k1 Schnorr signatures** on every event via native `libsecp256k1` (failing closed at startup unless `RELAY_ALLOW_PURE_PYTHON=1`), caps event fan-out at **64 receivers per event** (targeting laboratory and classroom rooms rather than >64-browser meshes), and enforces IPv6 `/64` HMAC-bucketed quotas under systemd `DynamicUser=yes`, `ProtectSystem=strict`, `NoNewPrivileges=yes`, and `MemoryMax=128M`, with disk logs disabled.
-- **Institutional TLS-on-443 TURN Relay (`coturn` + `/turn`):** Strict campus firewalls (`eduroam`) and mobile 4G/5G carrier NATs traverse NAT via a self-hosted `coturn` instance multiplexed on TCP port `443` (`turns:turn.<domain>:443?transport=tcp` via Nginx `stream` SNI + PROXY protocol). Short-lived 15-minute HMAC-SHA1 credentials are minted per join via same-origin `/turn` (zero static credentials in JS), with `no-tcp-relay`, `no-loopback-peers`, full RFC-1918 / `169.254.0.0/16` metadata / Docker-bridge / IPv6 ULA SSRF deny lists, and `log-file=/dev/null` (`no-stdout-log`).
+- **Signaling Relay (`web/deploy/nostr-relay.py`):** Binds exclusively to `127.0.0.1:7777` behind Nginx TLS termination, enforces HTTP `Origin` allowlisting, rejects wildcard `REQ` filters (requiring ephemeral kinds `20000–29999` and `#x` topics `≥ 16` chars), verifies **NIP-01 SHA-256 event IDs** and **BIP-340 secp256k1 Schnorr signatures** on every event via native `libsecp256k1` (failing closed at startup unless `RELAY_ALLOW_PURE_PYTHON=1`), caps event fan-out at **64 receivers per event** and **64 concurrent connections per NAT address** (supporting full 64-student campus Wi-Fi classrooms), and enforces IPv6 `/64` HMAC-bucketed quotas under systemd `DynamicUser=yes`, `ProtectSystem=strict`, `NoNewPrivileges=yes`, and `MemoryMax=128M`, with disk logs disabled.
+- **Institutional TLS-on-443 TURN Relay (`coturn` + `/turn`):** Strict campus firewalls (`eduroam`) and mobile 4G/5G carrier NATs traverse NAT via a self-hosted `coturn` instance multiplexed on TCP port `443` (`turns:turn.<domain>:443?transport=tcp` via Nginx `stream` SNI + PROXY protocol). Short-lived 15-minute HMAC-SHA1 credentials are minted per join via same-origin `/turn` authenticated by a single-use room-scoped BIP-340 Schnorr + SHA-256 proof-of-work `X-Turn-Auth` token (zero static credentials in JS), with `no-tcp-relay`, `no-loopback-peers`, full RFC-1918 / `169.254.0.0/16` metadata / Docker-bridge / IPv6 ULA SSRF deny lists, and `log-file=/dev/null` (`no-stdout-log`).
 
 ### 3.2 Transport, Firewall & Mandatory HTTP Headers
 - **TLS & Firewall:** HTTP/2 over TLS 1.2 / 1.3 (AEAD-only ECDHE/DHE GCM & CHACHA20-POLY1305,
@@ -155,7 +157,8 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 ```bash
 cd web
 npm ci
-npx vitest run   # Runs 265 unit, cryptographic, parser & Wasm security tests
+npx vitest run   # Runs 269 unit, cryptographic, parser & Wasm security tests
+pytest deploy/test_nostr_relay.py  # Runs 5 signaling & TURN auth relay tests
 VITE_NOSTR_RELAYS="wss://vinatogether.uni-example.edu/relay" \
 VITE_STUN_URLS="stun:stun.uni-example.edu:3478" \
 VITE_CSP_CONNECT_SRC="wss://vinatogether.uni-example.edu" \

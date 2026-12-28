@@ -184,7 +184,7 @@ export default function draw(F, L) {
   // --- Stage 4: Zero-Trust Pose Check & Live Shared Ranking (y = 230..288 pt) ---
   L.rect(a, 1, 230, 129, 58, { r: 4.2, fill: '#EDF7F3', stroke: GREEN, width: 0.85 });
   drawShieldCheck(L, a, 16, 259, GREEN);
-  L.text(a, 29, 244, '**3. Zero-trust check**', { size: 7.5, color: '#006B4E' });
+  L.text(a, 29, 244, '**3. Physical check**', { size: 7.5, color: '#006B4E' });
   L.text(a, 29, 257.5, '< 0.1 ms/pose rescore', { size: 6.9, color: INK });
   L.text(a, 29, 270.5, 'Bonds & box check', { size: 6.8, color: MUTED });
 
@@ -262,7 +262,7 @@ export default function draw(F, L) {
   L.text(b, 185, 140, '(= QV-W)', { size: 6.8, color: MUTED });
 
   L.line(b, [134, 162], [232, 162], { stroke: '#EAE2EE', width: 0.6 });
-  L.text(b, 183, 172.5, '**1.6×** · **+5.9 pp** blind', { size: 7.1, color: INK, anchor: 'middle', valign: 'middle' });
+  L.text(b, 183, 172.5, '**1.6×** · **+6.0 pp** blind', { size: 7.1, color: INK, anchor: 'middle', valign: 'middle' });
 
   // --- Card 3 (Bottom-Left): VT Quick (x=15..123, y=191..288) ---
   headerCard(L, b, 15, 191, 108, 97, 17.5, '#FFFFFF', '#E8F6F1', GREEN, 0.95);

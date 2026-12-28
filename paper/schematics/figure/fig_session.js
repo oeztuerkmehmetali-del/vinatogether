@@ -147,7 +147,7 @@ export default function draw(F, L) {
 
   L.line(b, [px0, py0], [px0, py1], { stroke: INK, width: 0.8 });
   L.line(b, [px0, py1], [px1, py1], { stroke: INK, width: 0.8 });
-  L.text(b, 7.8, (py0 + py1) / 2, '300-molecule screen time (s)', {
+  L.text(b, 7.8, (py0 + py1) / 2, '300-molecule screen time (s, log)', {
     size: 8.1, color: INK, anchor: 'middle', rotate: -90,
   });
 

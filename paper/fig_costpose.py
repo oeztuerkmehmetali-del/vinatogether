@@ -131,7 +131,7 @@ for sp in ("top", "right"):
     axA.spines[sp].set_visible(False)
 
 # ==========================================
-# Panel B: Pocket accuracy by ligand flexibility (loaded dynamically from prep_timings.tsv + rmsds.tsv; 95% Wilson CIs)
+# Panel B: Pocket accuracy by ligand flexibility (loaded dynamically; 5,000-resample 57-family cluster bootstrap 95% CIs)
 # ==========================================
 x = np.arange(3)
 width = 0.132
@@ -153,18 +153,36 @@ series = []
 for mult, ek, lbl, col in panel_b_specs:
     rdf = pd.read_csv(BENCH_DIR / "runs" / "cognate_pocket_e8_t1" / ek / "rmsds.tsv", sep="\t")
     rdf["bin"] = rdf["lig_pdb"].map(rot_map).map(_bin_idx)
+    rdf["hit"] = (rdf["rmsd_top1"] <= 2.0).astype(float)
     counts = [int((rdf["bin"] == b).sum()) for b in range(3)]
-    hits = [int(((rdf["bin"] == b) & (rdf["rmsd_top1"] <= 2.0)).sum()) for b in range(3)]
+    hits = [int(((rdf["bin"] == b) & (rdf["hit"] == 1.0)).sum()) for b in range(3)]
     if n_bins is None:
         n_bins = counts
     assert counts == [115, 125, 45], f"{ek}: unexpected strata counts {counts}"
-    series.append((mult, [100.0 * h / c for h, c in zip(hits, counts)], lbl, col))
+    vals = [100.0 * h / c for h, c in zip(hits, counts)]
+    # 57-family cluster bootstrap (resampling protein families with replacement accounts for ICC ~ 0.25)
+    targets = sorted(rdf["target"].unique())
+    lo_e, hi_e = [], []
+    rng_b = np.random.default_rng(20260101)
+    cl_idx = rng_b.integers(0, len(targets), size=(5000, len(targets)))
+    for b in range(3):
+        sub = rdf[rdf["bin"] == b]
+        c_hit = sub.groupby("target")["hit"].sum().reindex(targets, fill_value=0.0).to_numpy()
+        c_cnt = sub.groupby("target")["hit"].count().reindex(targets, fill_value=0.0).to_numpy()
+        num = c_hit[cl_idx].sum(axis=1)
+        den = c_cnt[cl_idx].sum(axis=1)
+        valid = den > 0
+        boot = 100.0 * num[valid] / den[valid]
+        lo, hi = np.percentile(boot, [2.5, 97.5])
+        lo_e.append(max(0.0, vals[b] - lo))
+        hi_e.append(max(0.0, hi - vals[b]))
+    series.append((mult, vals, np.array([lo_e, hi_e]), lbl, col))
 
 axB.grid(axis="y", color="#EBEEF2", linewidth=0.55, zorder=0)
-for mult, vals, lbl, col in series:
+for mult, vals, errs, lbl, col in series:
     axB.bar(
         x + mult * width, vals, width, label=lbl, color=col,
-        yerr=wilson_err(vals, n_bins), error_kw={"elinewidth": 0.65, "ecolor": "#2B313B", "capsize": 1.3, "capthick": 0.65},
+        yerr=errs, error_kw={"elinewidth": 0.65, "ecolor": "#2B313B", "capsize": 1.3, "capthick": 0.65},
         zorder=3,
     )
 
