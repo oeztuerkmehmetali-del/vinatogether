@@ -250,7 +250,7 @@ ref_ef1 = np.array([ta_by_eng["qv21"][t][2] for t in targets_sorted])
 spd_halo = dict(boxstyle="square,pad=0.09", facecolor="white", edgecolor="none", alpha=0.94)
 for idx, eng in enumerate(engines_order):
     spd = scr_speedups[idx]
-    bar_col = "#64748B" if eng in ("qv21", "qvw") else (ORANGE if "quick" in eng else GREEN)
+    bar_col = "#4A525D" if eng == "qv21" else ("#86909C" if eng == "qvw" else (ORANGE if "quick" in eng else GREEN))
     axC3.barh(idx, spd, height=0.56, color=bar_col, alpha=0.86, zorder=3)
     lbl_x = 1.22 if spd <= 1.05 else spd + 0.18
     axC3.text(lbl_x, idx, f"{spd:.1f}×", va="center", ha="left", fontsize=6.7, fontweight="bold", color=INK, bbox=spd_halo, zorder=5)

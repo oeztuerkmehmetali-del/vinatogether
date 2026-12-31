@@ -48,6 +48,8 @@ SKY = "#56B4E9"
 GREEN = "#009E73"
 ORANGE = "#D55E00"
 AMBER = "#E69F00"
+GREY_DARK = "#4A525D"
+GREY_MID = "#828C98"
 MUTED = "#94A3B8"
 SLATE = "#475569"
 GRID = "#E6EBF0"
@@ -209,12 +211,13 @@ axB.set_xlabel("Top-1 recovery (%)")
 panel_title(axB, "B", "3-seed Top-1")
 
 # ---- Panel C: Blind ≤ 4 Å (site vs pose, intact assemblies) ----
+SITE_COL = "#429FD8"
 h = 0.38
 for yi, e in zip(y, order):
     site, pose = BLIND_4A[e]
-    axC.barh(yi + h / 2, site, height=h, color=SKY, edgecolor="none", label="Site ≤ 4 Å" if yi == 0 else None, zorder=3)
+    axC.barh(yi + h / 2, site, height=h, color=SITE_COL, edgecolor="none", label="Site ≤ 4 Å" if yi == 0 else None, zorder=3)
     axC.barh(yi - h / 2, pose, height=h, color=BLUE, edgecolor="none", label="Pose ≤ 4 Å" if yi == 0 else None, zorder=3)
-    axC.text(site - 1.2, yi + h / 2, f"{site:.1f}", ha="right", va="center", fontsize=VAL_FS, color=INK, fontweight="bold", zorder=4)
+    axC.text(site - 1.2, yi + h / 2, f"{site:.1f}", ha="right", va="center", fontsize=VAL_FS, color="white", fontweight="bold", zorder=4)
     axC.text(pose - 1.2, yi - h / 2, f"{pose:.1f}", ha="right", va="center", fontsize=VAL_FS, color="white", fontweight="bold", zorder=4)
 
 axC.set_yticks(y)
@@ -227,9 +230,11 @@ axC.legend(loc="upper left", bbox_to_anchor=(0.0, -0.320), ncol=2, frameon=False
            handlelength=0.95, columnspacing=0.85, handletextpad=0.35, fontsize=7.0)
 
 def _row2_color(e):
-    """Unified mode-group palette across Panels D, E, and F (matching Fig. 3C)."""
-    if e in ("qv21", "qvw"):
-        return SLATE
+    """Unified engine-group palette across Panels D, E, and F (matching Figs. 2 & 3C)."""
+    if e == "qv21":
+        return GREY_DARK
+    if e == "qvw":
+        return GREY_MID
     return ORANGE if "quick" in e else GREEN
 
 # ---- Panel D: Paired pocket ΔTop-1 (pp) with 57-cluster bootstrap 95% CIs ----
@@ -307,12 +312,13 @@ axF2.set_xlabel(r"$\Delta\mathrm{AUC}_{\mathrm{SC}}$ (pp)")
 # Shared mode-group legend for Row 2 (Panels D, E, F)
 fig.legend(
     handles=[
-        Patch(facecolor=SLATE, alpha=0.88, label="Upstream (QV 2.1, QV-W)"),
+        Patch(facecolor=GREY_DARK, alpha=0.92, label="QV 2.1"),
+        Patch(facecolor=GREY_MID, alpha=0.92, label="QV-W"),
         Patch(facecolor=GREEN, alpha=0.88, label="VT full-budget (Std, Wide)"),
         Patch(facecolor=ORANGE, alpha=0.88, label="VT early-stopping (Quick, W-Quick)"),
     ],
-    loc="center", bbox_to_anchor=(0.55, 0.156), ncol=3, frameon=False,
-    handlelength=1.0, columnspacing=1.2, handletextpad=0.4, fontsize=7.0,
+    loc="center", bbox_to_anchor=(0.55, 0.156), ncol=4, frameon=False,
+    handlelength=0.95, columnspacing=1.0, handletextpad=0.35, fontsize=6.9,
 )
 
 # Clean booktabs-styled summary table at uniform 6.8 pt (zero run-on text wall)

@@ -9,7 +9,7 @@
 \usepackage[scale=0.90]{tgheros}
 \usepackage[scale=0.88]{tgcursor}
 \usepackage[table]{xcolor}
-\usepackage{booktabs,array,tabularx,microtype,setspace,amsmath,amssymb,titlesec}
+\usepackage{booktabs,array,tabularx,microtype,setspace,amsmath,amssymb,titlesec,balance}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcolumntype{C}{>{\centering\arraybackslash}X}
 \definecolor{rulemain}{HTML}{64748B}
@@ -193,7 +193,7 @@ Vina (lit.)$^{\S}$~\cite{su2019} & --- & --- & 7.70 & --- \\
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{fig_screening.pdf}
-\caption{Scoring, cluster ranking, and 57-target cross-docking screening across CASF-2016 (5{,}000-resample 57-cluster bootstrap 95\% confidence intervals; exact tie-averaged screening metrics). \textbf{A}~Cognate pocket affinity scoring (Pearson~$R$, $N=285$) and within-cluster ranking (Spearman~$\rho$, 57 clusters). \textbf{B}~Cross-docking screening across 57 targets $\times$ 285 ligands (16{,}245 pairs per engine, anchored at 50\% random), showing tie-averaged raw and size-controlled ROC-AUC alongside EF$_{1\%}$ and BEDROC$_{80.5}$. \textbf{C}~Paired 57-target differences against QuickVina~2.1 on percentage point ($\Delta$ROC-AUC) and fold enrichment ($\Delta$EF$_{1\%}$) scales alongside screening speedup relative to QuickVina~2.1 (extended stats in \siDisp~\ref{tab:ext_stats}).}
+\caption{Scoring, cluster ranking, and 57-target cross-docking screening across CASF-2016 (5{,}000-resample 57-cluster bootstrap 95\% confidence intervals; exact tie-averaged screening metrics). \textbf{A}~Cognate pocket affinity scoring (Pearson~$R$, $N=285$) and within-cluster ranking (Spearman~$\rho$, 57 clusters). \textbf{B}~Cross-docking screening across 57 targets $\times$ 285 ligands (16{,}245 pairs per engine, anchored at 50\% random), showing tie-averaged raw and size-controlled ROC-AUC alongside EF$_{1\%}$ and BEDROC$_{80.5}$. \textbf{C}~Paired 57-target differences ($\Delta$ROC-AUC in pp, $\Delta$EF$_{1\%}$ in fold) and screening speedup vs QuickVina~2.1 (extended stats in \siDisp~\ref{tab:ext_stats}).}
 \label{fig:screening}
 \end{figure*}
 
@@ -249,9 +249,9 @@ We acknowledge support by the state of Baden-W\"{u}rttemberg through bwHPC and b
 \vspace{0.25ex}\noindent\textbf{Use of large language models.}
 Claude (Anthropic) and Google Antigravity (Google) assisted with software engineering, data analysis, figure generation, and drafting and editing the text. The authors checked all code, results, references, and text and take full responsibility for the content.\par}
 
-{\fontsize{6.65}{7.30}\selectfont
+{\fontsize{8.0}{9.4}\selectfont
 \begin{thebibliography}{99}
-\setlength{\itemsep}{-0.55pt}
+\setlength{\itemsep}{1.6pt}
 \setlength{\parskip}{0pt}
 \bibitem{kitchen2004} Kitchen DB, Decornez H, Furr JR, Bajorath J. Docking and scoring in virtual screening for drug discovery: methods and applications. \emph{Nat Rev Drug Discov} 3, 935--949 (2004). doi:10.1038/nrd1549
 \bibitem{lyu2019} Lyu J, Wang S, Balius TE, et al. Ultra-large library docking for discovering new chemotypes. \emph{Nature} 566, 224--229 (2019). doi:10.1038/s41586-019-0917-9
@@ -281,6 +281,7 @@ Claude (Anthropic) and Google Antigravity (Google) assisted with software engine
 \bibitem{reynolds2008} Reynolds CH, Tounge BA, Bembenek SD. Ligand binding efficiency: trends, physical basis, and implications. \emph{J Med Chem} 51, 2432--2438 (2008). doi:10.1021/jm701255b
 \bibitem{garciasosa2010} Garc\'{i}a-Sosa AT, Het\'{e}nyi C, Maran U. Drug efficiency indices for improvement of molecular docking scoring functions. \emph{J Comput Chem} 31, 174--184 (2010). doi:10.1002/jcc.21306
 \bibitem{carta2007} Carta G, Knox AJS, Lloyd DG. Unbiasing scoring functions: a new normalization and rescoring strategy. \emph{J Chem Inf Model} 47, 1564--1571 (2007). doi:10.1021/ci600471m
+\balance
 \bibitem{mcnutt2021} McNutt AT, Francoeur P, Aggarwal R, et al. GNINA 1.0: molecular docking with deep learning. \emph{J Cheminform} 13, 43 (2021). doi:10.1186/s13321-021-00522-2
 \bibitem{scipqvina} Serkov M, Quantori. scip-qvina: QuickVina~2 fork (2022). \url{https://github.com/quantori/scip-qvina}
 \bibitem{meeko} Santos-Martins D, He Y, Eberhardt J, et al. Meeko: molecule parametrization and software interoperability for docking and beyond. \emph{J Chem Inf Model} 65, 13045--13050 (2025). doi:10.1021/acs.jcim.5c02271
@@ -297,6 +298,7 @@ Claude (Anthropic) and Google Antigravity (Google) assisted with software engine
 
 % ============================================================================
 \clearpage
+\nobalance
 \appendix
 \renewcommand{\thesection}{S\arabic{section}}
 \renewcommand{\thetable}{S\arabic{table}}
