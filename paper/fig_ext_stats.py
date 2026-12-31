@@ -11,6 +11,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.transforms import offset_copy
+from matplotlib.patches import Patch
 
 def panel_title(ax, letter, title, size=9.2, y=1.045):
     ax.text(0.0, y, letter, transform=ax.transAxes, fontsize=size, fontweight="bold",
@@ -146,18 +147,18 @@ order = ENG_KEYS[::-1]
 y = np.arange(len(order), dtype=float)
 VAL_FS = 6.8  # Uniform inline numeric label size across all panels (matching Figs. 2 & 3)
 
-fig = plt.figure(figsize=(6.9, 5.18))
+fig = plt.figure(figsize=(6.9, 5.26))
 
 # Row 1: Panels A, B, C (flush left margin, generous gutter below Row 1 for legends)
-axA = fig.add_axes([0.118, 0.680, 0.270, 0.258])
-axB = fig.add_axes([0.415, 0.680, 0.232, 0.258])
-axC = fig.add_axes([0.676, 0.680, 0.310, 0.258])
+axA = fig.add_axes([0.118, 0.692, 0.270, 0.248])
+axB = fig.add_axes([0.415, 0.692, 0.232, 0.248])
+axC = fig.add_axes([0.676, 0.692, 0.310, 0.248])
 
-# Row 2: Panels D, E, F1, F2 (extra width on D & E so all values render cleanly at 6.8 pt)
-axD  = fig.add_axes([0.118, 0.232, 0.222, 0.258])
-axE  = fig.add_axes([0.366, 0.232, 0.308, 0.258])
-axF1 = fig.add_axes([0.700, 0.232, 0.132, 0.258])
-axF2 = fig.add_axes([0.850, 0.232, 0.136, 0.258])
+# Row 2: Panels D, E, F1, F2 (aligned with shared mode-group color legend below)
+axD  = fig.add_axes([0.118, 0.256, 0.222, 0.248])
+axE  = fig.add_axes([0.366, 0.256, 0.308, 0.248])
+axF1 = fig.add_axes([0.700, 0.256, 0.132, 0.248])
+axF2 = fig.add_axes([0.850, 0.256, 0.136, 0.248])
 
 for ax in (axA, axB, axC, axD, axE, axF1, axF2):
     ax.grid(axis="x", color=GRID, linewidth=0.55, zorder=0)
@@ -225,6 +226,12 @@ panel_title(axC, "C", "Blind ≤ 4 Å (N = 285)")
 axC.legend(loc="upper left", bbox_to_anchor=(0.0, -0.320), ncol=2, frameon=False,
            handlelength=0.95, columnspacing=0.85, handletextpad=0.35, fontsize=7.0)
 
+def _row2_color(e):
+    """Unified mode-group palette across Panels D, E, and F (matching Fig. 3C)."""
+    if e == "qv21":
+        return SLATE
+    return ORANGE if "quick" in e else GREEN
+
 # ---- Panel D: Paired pocket ΔTop-1 (pp) with 57-cluster bootstrap 95% CIs ----
 axD.axvline(0.0, color=INK, linestyle="--", linewidth=0.75, zorder=1)
 for yi, e in zip(y, order):
@@ -232,7 +239,7 @@ for yi, e in zip(y, order):
     if e == "qv21":
         axD.text(-0.3, yi, "ref.", ha="right", va="center", fontsize=VAL_FS, color=MUTED, style="italic")
         continue
-    col = ORANGE if hi < 0 else BLUE
+    col = _row2_color(e)
     axD.errorbar(d, yi, xerr=[[d - lo], [hi - d]], fmt="o", markersize=4.4,
                  color=col, ecolor=col, elinewidth=1.1, capsize=2.2, capthick=0.95, zorder=4)
     from decimal import Decimal, ROUND_HALF_UP
@@ -249,7 +256,7 @@ panel_title(axD, "D", "Pocket ΔTop-1 (95% CI)")
 # ---- Panel E: Size-controlled AUC_SC (%) anchored at 50% random (matching Fig 3B) ----
 for yi, e in zip(y, order):
     auc, bed, ef1, hit = SCR_SC[e]
-    col = SLATE if e == "qv21" else (ORANGE if "quick" in e else GREEN)
+    col = _row2_color(e)
     axE.barh(yi, auc - 50.0, left=50.0, height=0.58, color=col, alpha=0.88, zorder=3)
     axE.text(auc - 0.45, yi, f"{auc:.2f}", ha="right", va="center", fontsize=VAL_FS, color="white", fontweight="bold", zorder=4)
     axE.text(auc + 0.55, yi, f"B {bed:.2f} · E {ef1:.2f}", ha="left", va="center", fontsize=VAL_FS, color=INK, zorder=4)
@@ -258,7 +265,8 @@ axE.set_yticks(y)
 axE.set_yticklabels([])
 axE.set_xlim(50.0, 81.5)
 axE.set_xticks([50, 55, 60, 65])
-axE.set_xlabel(r"$\mathrm{AUC}_{\mathrm{SC}}$ (%, 50 = random)")
+axE.spines["bottom"].set_bounds(50.0, 67.0)
+axE.set_xlabel(r"$\mathrm{AUC}_{\mathrm{SC}}$ (%, 50 = random)", loc="left")
 panel_title(axE, "E", "Size-controlled screening")
 
 # ---- Panel F1: Paired ΔBEDROC80.5 [95% CI] ----
@@ -268,7 +276,7 @@ for yi, e in zip(y, order):
     if e == "qv21":
         axF1.text(-0.22, yi, "ref.", ha="right", va="center", fontsize=VAL_FS, color=MUTED, style="italic")
         continue
-    col = ORANGE if hi < 0 and d < -1.5 else BLUE
+    col = _row2_color(e)
     axF1.errorbar(d, yi, xerr=[[d - lo], [hi - d]], fmt="o", markersize=4.2,
                   color=col, ecolor=col, elinewidth=1.05, capsize=2.1, capthick=0.95, zorder=4)
 
@@ -286,7 +294,7 @@ for yi, e in zip(y, order):
     if e == "qv21":
         axF2.text(-0.18, yi, "ref.", ha="right", va="center", fontsize=VAL_FS, color=MUTED, style="italic")
         continue
-    col = ORANGE if hi < 0 and d < -1.5 else BLUE
+    col = _row2_color(e)
     axF2.errorbar(d, yi, xerr=[[d - lo], [hi - d]], fmt="^", markersize=4.2,
                   color=col, ecolor=col, elinewidth=1.05, capsize=2.1, capthick=0.95, zorder=4)
 
@@ -296,8 +304,19 @@ axF2.set_xlim(-5.9, 1.0)
 axF2.set_xticks([-4, -2, 0])
 axF2.set_xlabel(r"$\Delta\mathrm{AUC}_{\mathrm{SC}}$ (pp)")
 
+# Shared mode-group legend for Row 2 (Panels D, E, F)
+fig.legend(
+    handles=[
+        Patch(facecolor=SLATE, alpha=0.88, label="Ref. (QV 2.1)"),
+        Patch(facecolor=GREEN, alpha=0.88, label="Full-budget (QV-W, VT Std, VT Wide)"),
+        Patch(facecolor=ORANGE, alpha=0.88, label="Early-stopping (VT Quick, VT Wide-Quick)"),
+    ],
+    loc="center", bbox_to_anchor=(0.55, 0.156), ncol=3, frameon=False,
+    handlelength=1.0, columnspacing=1.2, handletextpad=0.4, fontsize=7.0,
+)
+
 # Clean booktabs-styled summary table at uniform 6.8 pt (zero run-on text wall)
-axT = fig.add_axes([0.010, 0.012, 0.976, 0.118])
+axT = fig.add_axes([0.010, 0.010, 0.976, 0.114])
 axT.set_xlim(0.0, 1.0)
 axT.set_ylim(0.0, 3.0)
 axT.axis("off")

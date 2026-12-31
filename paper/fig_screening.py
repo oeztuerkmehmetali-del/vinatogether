@@ -67,11 +67,11 @@ engines_order = ["qv21", "qvw", "vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
 
 fig = plt.figure(figsize=(6.9, 3.25))
 
-axA = fig.add_axes([0.112, 0.19, 0.168, 0.70])
-axB = fig.add_axes([0.304, 0.19, 0.282, 0.70])
-axC1 = fig.add_axes([0.614, 0.19, 0.114, 0.70])
-axC2 = fig.add_axes([0.744, 0.19, 0.114, 0.70])
-axC3 = fig.add_axes([0.874, 0.19, 0.114, 0.70])
+axA = fig.add_axes([0.112, 0.19, 0.164, 0.70])
+axB = fig.add_axes([0.298, 0.19, 0.268, 0.70])
+axC1 = fig.add_axes([0.596, 0.19, 0.116, 0.70])
+axC2 = fig.add_axes([0.734, 0.19, 0.116, 0.70])
+axC3 = fig.add_axes([0.870, 0.19, 0.120, 0.70])
 
 # ==========================================
 # Panel A: Scoring & cluster ranking (N = 285, cognate; 5,000-resample 95% bootstrap CIs)
@@ -238,7 +238,7 @@ for ax in (axC1, axC2):
         ax.spines[sp].set_visible(False)
 
 axC3.grid(axis="x", color="#EBEEF2", linewidth=0.55, zorder=0)
-axC3.axvline(1.0, color="#687382", linestyle="--", linewidth=0.85, zorder=1)
+axC3.axvline(1.0, color="#687382", linestyle="--", linewidth=0.75, zorder=1)
 for sp in ("top", "right"):
     axC3.spines[sp].set_visible(False)
 
@@ -247,11 +247,13 @@ c_idx = rng_c.integers(0, len(targets_sorted), size=(5000, len(targets_sorted)))
 ref_auc = np.array([ta_by_eng["qv21"][t][0] for t in targets_sorted])
 ref_ef1 = np.array([ta_by_eng["qv21"][t][2] for t in targets_sorted])
 
+spd_halo = dict(boxstyle="square,pad=0.09", facecolor="white", edgecolor="none", alpha=0.94)
 for idx, eng in enumerate(engines_order):
     spd = scr_speedups[idx]
     bar_col = "#64748B" if eng in ("qv21", "qvw") else (ORANGE if "quick" in eng else GREEN)
     axC3.barh(idx, spd, height=0.56, color=bar_col, alpha=0.86, zorder=3)
-    axC3.text(spd + 0.16, idx, f"{spd:.1f}×", va="center", ha="left", fontsize=6.8, fontweight="bold", color=INK)
+    lbl_x = 1.22 if spd <= 1.05 else spd + 0.18
+    axC3.text(lbl_x, idx, f"{spd:.1f}×", va="center", ha="left", fontsize=6.7, fontweight="bold", color=INK, bbox=spd_halo, zorder=5)
     if eng == "qv21":
         axC1.text(-0.22, idx, "ref.", va="center", ha="right", fontsize=6.9, color="#64748B", style="italic")
         axC2.text(-0.26, idx, "ref.", va="center", ha="right", fontsize=6.9, color="#64748B", style="italic")
@@ -278,16 +280,17 @@ for ax in (axC1, axC2, axC3):
 
 axC1.set_xlim(-4.3, 1.0)
 axC1.set_xticks([-4, -2, 0])
-axC1.set_xlabel("Δ ROC-AUC (pp)")
+axC1.set_xlabel("ΔROC-AUC (pp)", fontsize=8.1)
 panel_title(axC1, "C", "Paired diff. & speed vs QV 2.1")
 
 axC2.set_xlim(-4.9, 1.5)
 axC2.set_xticks([-4, -2, 0])
-axC2.set_xlabel("Δ EF1% (fold)")
+axC2.set_xlabel(r"$\Delta\mathrm{EF}_{1\%}$ (fold)", fontsize=8.1)
 
-axC3.set_xlim(0.0, 6.2)
+axC3.set_xlim(0.0, 6.7)
 axC3.set_xticks([0, 2, 4])
-axC3.set_xlabel("Speedup (×)")
+axC3.spines["bottom"].set_bounds(0, 4.5)
+axC3.set_xlabel("Speedup (×)", fontsize=8.1, x=0.38)
 
 axC1.plot([], [], "o", markersize=4.8, color=BLUE, label="Δ ROC-AUC")
 axC2.plot([], [], "^", markersize=5.0, color=ORANGE, label="Δ EF1%")
