@@ -348,7 +348,7 @@ In single-trial runs, pooling five devices accelerated post-preparation Standard
 
 \section{Discussion}
 
-VinaTogether closes the gap between accessible web tools and high-throughput screening. Whereas earlier web interfaces such as Webina~\cite{kochnev2020} targeted single-ligand jobs on one computer, leaving library campaigns dependent on batch clusters~\cite{lyu2019,gorgulla2020,yu2023}, uniting an accelerated engine with client-side preparation, GPU compute, archival sessions, and verified peer-to-peer pooling lets laboratories and classrooms launch collaborative screens on existing hardware. Unlike cloud GPU notebooks, browser execution keeps proprietary structures strictly on local devices with no upload or session quotas.
+VinaTogether closes the gap between accessible web tools and high-throughput screening. Whereas earlier web interfaces such as Webina~\cite{kochnev2020} targeted single-ligand jobs on one computer, leaving library campaigns dependent on batch clusters~\cite{lyu2019,gorgulla2020,yu2023}, uniting an accelerated engine with client-side preparation, GPU compute, archival sessions, and verified peer-to-peer pooling lets laboratories and classrooms launch collaborative screens on existing hardware. Dedicated CUDA GPU clusters running native engines such as Vina-GPU~2.0 and Uni-Dock~\cite{ding2023,yu2023} remain far faster per GPU for ultra-large libraries, whereas VinaTogether brings vendor-agnostic browser execution across AMD, Intel, Apple, NVIDIA, and mobile hardware to groups without CUDA infrastructure. Unlike cloud GPU notebooks, browser execution keeps proprietary structures strictly on local devices with no upload or session quotas.
 
 These results yield a practical workflow: triage known pockets in Wide-Quick or Quick mode, apply size-normalised rankings when molecular weights span a wide range, and redock shortlisted hits at full Standard budget. Without a known binding site, full Wide search with one thread per ligand remains essential because early stopping undersamples whole surfaces.
 
@@ -378,9 +378,9 @@ We acknowledge support by the state of Baden-W\"{u}rttemberg through bwHPC and b
 \vspace{0.25ex}\noindent\textbf{Use of large language models.}
 Claude (Anthropic) and Google Antigravity (Google) assisted with software engineering, data analysis, figure generation, and drafting and editing the text. The authors checked all code, results, references, and text and take full responsibility for the content.\par}
 
-{\fontsize{7.00}{7.85}\selectfont
+{\fontsize{6.65}{7.30}\selectfont
 \begin{thebibliography}{99}
-\setlength{\itemsep}{0.1pt}
+\setlength{\itemsep}{-0.55pt}
 \setlength{\parskip}{0pt}
 \bibitem{kitchen2004} Kitchen DB, Decornez H, Furr JR, Bajorath J. Docking and scoring in virtual screening for drug discovery: methods and applications. \emph{Nat Rev Drug Discov} 3, 935--949 (2004). doi:10.1038/nrd1549
 \bibitem{lyu2019} Lyu J, Wang S, Balius TE, et al. Ultra-large library docking for discovering new chemotypes. \emph{Nature} 566, 224--229 (2019). doi:10.1038/s41586-019-0917-9
