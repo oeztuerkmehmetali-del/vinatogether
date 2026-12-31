@@ -207,22 +207,19 @@ axB.set_xticks([50, 60, 70])
 axB.set_xlabel("Top-1 recovery (%)")
 panel_title(axB, "B", "3-seed Top-1")
 
-# ---- Panel C: Blind ≤ 4 Å (site vs pose) + single-chain homomer ref band ----
-axC.axvspan(55, 69, color="#FDEBD0", alpha=0.70, zorder=0, lw=0)
-axC.text(62.0, 2.50, "Single-\nchain lit.\n55–69%", ha="center", va="center",
-         fontsize=VAL_FS, color="#9C5700", fontweight="bold", linespacing=1.18)
+# ---- Panel C: Blind ≤ 4 Å (site vs pose, intact assemblies) ----
 h = 0.38
 for yi, e in zip(y, order):
     site, pose = BLIND_4A[e]
     axC.barh(yi + h / 2, site, height=h, color=SKY, edgecolor="none", label="Site ≤ 4 Å" if yi == 0 else None, zorder=3)
     axC.barh(yi - h / 2, pose, height=h, color=BLUE, edgecolor="none", label="Pose ≤ 4 Å" if yi == 0 else None, zorder=3)
-    axC.text(site - 0.9, yi + h / 2, f"{site:.1f}", ha="right", va="center", fontsize=VAL_FS, color=INK, fontweight="bold", zorder=4)
-    axC.text(pose - 0.9, yi - h / 2, f"{pose:.1f}", ha="right", va="center", fontsize=VAL_FS, color="white", fontweight="bold", zorder=4)
+    axC.text(site - 1.2, yi + h / 2, f"{site:.1f}", ha="right", va="center", fontsize=VAL_FS, color=INK, fontweight="bold", zorder=4)
+    axC.text(pose - 1.2, yi - h / 2, f"{pose:.1f}", ha="right", va="center", fontsize=VAL_FS, color="white", fontweight="bold", zorder=4)
 
 axC.set_yticks(y)
 axC.set_yticklabels([])
-axC.set_xlim(15, 71)
-axC.set_xticks([20, 35, 50, 65])
+axC.set_xlim(0, 62)
+axC.set_xticks([0, 20, 40, 60])
 axC.set_xlabel("Intact-assembly recovery (%)")
 panel_title(axC, "C", "Blind ≤ 4 Å (N = 285)")
 axC.legend(loc="upper left", bbox_to_anchor=(0.0, -0.320), ncol=2, frameon=False,
@@ -238,7 +235,9 @@ for yi, e in zip(y, order):
     col = ORANGE if hi < 0 else BLUE
     axD.errorbar(d, yi, xerr=[[d - lo], [hi - d]], fmt="o", markersize=4.4,
                  color=col, ecolor=col, elinewidth=1.1, capsize=2.2, capthick=0.95, zorder=4)
-    axD.text(2.8, yi, f"{d:+.1f} [{lo:+.1f}, {hi:+.1f}]", ha="left", va="center", fontsize=VAL_FS, color=INK)
+    from decimal import Decimal, ROUND_HALF_UP
+    _r1 = lambda v: f"{Decimal(str(v)).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP):+.1f}"
+    axD.text(2.8, yi, f"{_r1(d)} [{_r1(lo)}, {_r1(hi)}]", ha="left", va="center", fontsize=VAL_FS, color=INK)
 
 axD.set_yticks(y)
 axD.set_yticklabels([ENG_LABELS[e] for e in order])
@@ -247,19 +246,19 @@ axD.set_xticks([-10, -5, 0])
 axD.set_xlabel("ΔTop-1 vs QV 2.1 (pp)")
 panel_title(axD, "D", "Pocket ΔTop-1 (95% CI)")
 
-# ---- Panel E: Size-controlled AUC_SC (%) inside bar + BED_SC / EF1_SC outside at 6.8 pt ----
+# ---- Panel E: Size-controlled AUC_SC (%) anchored at 50% random (matching Fig 3B) ----
 for yi, e in zip(y, order):
     auc, bed, ef1, hit = SCR_SC[e]
     col = SLATE if e == "qv21" else (ORANGE if "quick" in e else GREEN)
-    axE.barh(yi, auc - 57.5, left=57.5, height=0.58, color=col, alpha=0.88, zorder=3)
-    axE.text(auc - 0.25, yi, f"{auc:.2f}", ha="right", va="center", fontsize=VAL_FS, color="white", fontweight="bold", zorder=4)
-    axE.text(auc + 0.30, yi, f"B {bed:.2f} · E {ef1:.2f}", ha="left", va="center", fontsize=VAL_FS, color=INK, zorder=4)
+    axE.barh(yi, auc - 50.0, left=50.0, height=0.58, color=col, alpha=0.88, zorder=3)
+    axE.text(auc - 0.45, yi, f"{auc:.2f}", ha="right", va="center", fontsize=VAL_FS, color="white", fontweight="bold", zorder=4)
+    axE.text(auc + 0.55, yi, f"B {bed:.2f} · E {ef1:.2f}", ha="left", va="center", fontsize=VAL_FS, color=INK, zorder=4)
 
 axE.set_yticks(y)
 axE.set_yticklabels([])
-axE.set_xlim(57.5, 75.5)
-axE.set_xticks([58, 61, 64, 67])
-axE.set_xlabel(r"$\mathrm{AUC}_{\mathrm{SC}}$ (%; B=$\mathrm{BED}_{\mathrm{SC}}$, E=$\mathrm{EF}_{1\%,\mathrm{SC}}$)")
+axE.set_xlim(50.0, 81.5)
+axE.set_xticks([50, 55, 60, 65])
+axE.set_xlabel(r"$\mathrm{AUC}_{\mathrm{SC}}$ (%, 50 = random)")
 panel_title(axE, "E", "Size-controlled screening")
 
 # ---- Panel F1: Paired ΔBEDROC80.5 [95% CI] ----

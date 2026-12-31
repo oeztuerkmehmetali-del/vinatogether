@@ -95,13 +95,13 @@ def _prep_row(pipe):
 
 nat_sub = df_wasm[df_wasm["mode"] == "wasm_std"]
 ROWS = [
-    ("Native C++ Standard (f64)",        *_summarize(nat_sub["native_rmsd1"].to_numpy(), nat_sub["native_rmsd3"].to_numpy(), nat_sub["native_aff"].to_numpy()), "wasm"),
-    ("Browser Wasm Standard (f32)",      *_wasm_row("wasm_std"), "wasm"),
-    ("Browser Wasm Wide-Quick (f32)",    *_wasm_row("wasm_w_quick"), "wasm"),
-    ("Browser Wasm Quick (f32)",         *_wasm_row("wasm_quick"), "wasm"),
+    ("Native C++ Standard (64-bit)",     *_summarize(nat_sub["native_rmsd1"].to_numpy(), nat_sub["native_rmsd3"].to_numpy(), nat_sub["native_aff"].to_numpy()), "wasm"),
+    ("Browser Wasm Standard (32-bit)",   *_wasm_row("wasm_std"), "wasm"),
+    ("Browser Wasm Wide-Quick (32-bit)", *_wasm_row("wasm_w_quick"), "wasm"),
+    ("Browser Wasm Quick (32-bit)",      *_wasm_row("wasm_quick"), "wasm"),
     ("WebGPU Standard + fallback*",      *_gpu_fallback_row("webgpu_std", "wasm_std"), "gpu"),
     ("WebGPU Quick + fallback*",         *_gpu_fallback_row("webgpu_quick", "wasm_quick"), "gpu"),
-    ("Browser prep: 3D .mol2",           *_prep_row("browser_prep_3d"), "prep"),
+    ("Browser prep: 3D MOL2",            *_prep_row("browser_prep_3d"), "prep"),
     ("Browser prep: 1D SMILES (1 conf)", *_prep_row("browser_prep_smiles_1p"), "prep"),
     ("Browser prep: 1D SMILES (multi)",  *_prep_row("browser_prep_smiles"), "prep"),
 ]
@@ -192,19 +192,20 @@ axB.set_xticks([0.5, 1.0, 1.5, 2.0])
 axB.set_xlabel("Median RMSD (Å)")
 panel_title(axB, "B", "Median RMSD")
 
-# ---- Panel C: Pearson R vs native C++ ----
+# ---- Panel C: Pearson R vs native C++ (anchored at 0 for proportional bar lengths) ----
 for yi, (lbl, t1, t3, rmsd, r, mae, grp) in zip(y, rows):
     if r is None:
-        axC.text(0.84, yi, "ref.", ha="left", va="center", fontsize=VAL_FS, color=MUTED, style="italic")
+        axC.text(0.06, yi, "ref.", ha="left", va="center", fontsize=VAL_FS, color=MUTED, style="italic")
         continue
     col = GROUP_COL[grp]
     axC.barh(yi, r, height=0.56, color=col, alpha=0.86, zorder=3)
-    axC.text(r + 0.008, yi, f"{r:.3f}", ha="left", va="center", fontsize=VAL_FS, color=INK)
+    axC.text(r + 0.03, yi, f"{r:.3f}", ha="left", va="center", fontsize=VAL_FS, color=INK)
 
 axC.set_yticks(y)
 axC.set_yticklabels([])
-axC.set_xlim(0.80, 1.055)
-axC.set_xticks([0.80, 0.90, 1.00])
+axC.set_xlim(0.0, 1.38)
+axC.set_xticks([0.0, 0.5, 1.0])
+axC.set_xticklabels(["0", "0.5", "1.0"])
 axC.set_xlabel("Pearson R")
 panel_title(axC, "C", "Affinity R")
 
@@ -227,7 +228,7 @@ panel_title(axD, "D", "Affinity MAE")
 
 # Color legend for groups centered across B-D
 grp_handles = [
-    Line2D([0], [0], color=BLUE, lw=4.5, label="Wasm (f32)"),
+    Line2D([0], [0], color=BLUE, lw=4.5, label="Wasm (32-bit)"),
     Line2D([0], [0], color=GREEN, lw=4.5, label="WebGPU + fallback"),
     Line2D([0], [0], color=ORANGE, lw=4.5, label="Browser prep"),
 ]
