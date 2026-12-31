@@ -211,13 +211,13 @@ axB.set_xlabel("Top-1 recovery (%)")
 panel_title(axB, "B", "3-seed Top-1")
 
 # ---- Panel C: Blind ≤ 4 Å (site vs pose, intact assemblies) ----
-SITE_COL = "#429FD8"
+SITE_COL = "#CBD5E1"
 h = 0.38
 for yi, e in zip(y, order):
     site, pose = BLIND_4A[e]
     axC.barh(yi + h / 2, site, height=h, color=SITE_COL, edgecolor="none", label="Site ≤ 4 Å" if yi == 0 else None, zorder=3)
     axC.barh(yi - h / 2, pose, height=h, color=BLUE, edgecolor="none", label="Pose ≤ 4 Å" if yi == 0 else None, zorder=3)
-    axC.text(site - 1.2, yi + h / 2, f"{site:.1f}", ha="right", va="center", fontsize=VAL_FS, color="white", fontweight="bold", zorder=4)
+    axC.text(site - 1.2, yi + h / 2, f"{site:.1f}", ha="right", va="center", fontsize=VAL_FS, color=INK, fontweight="bold", zorder=4)
     axC.text(pose - 1.2, yi - h / 2, f"{pose:.1f}", ha="right", va="center", fontsize=VAL_FS, color="white", fontweight="bold", zorder=4)
 
 axC.set_yticks(y)
