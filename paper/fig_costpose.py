@@ -104,29 +104,29 @@ for ek, lbl, col in zip(eng_keys, labels, colors):
         fmt="o", markersize=5.4, color=col, markeredgecolor="white", markeredgewidth=0.65,
         ecolor=col, elinewidth=0.8, capsize=1.8, alpha=0.92, zorder=3,
     )
-    halo = {"boxstyle": "round,pad=0.12", "facecolor": "white", "edgecolor": "none", "alpha": 0.90}
+    halo = {"boxstyle": "round,pad=0.12", "facecolor": "white", "edgecolor": "none", "alpha": 0.92}
     if ek == "qv21":
-        axA.annotate(lbl, (rt, t1), xytext=(6, 7), textcoords="offset points", fontsize=7.0, ha="left", color=col, fontweight="bold", bbox=halo, zorder=5)
+        axA.annotate("QV 2.1\n(1.0×)", (rt, ci_hi), xytext=(0, 3), textcoords="offset points", fontsize=6.9, ha="center", va="bottom", color=col, fontweight="bold", bbox=halo, zorder=5)
     elif ek == "qvw":
-        axA.annotate(lbl, (rt, t1), xytext=(-6, -16), textcoords="offset points", fontsize=7.0, ha="right", color=col, fontweight="bold", bbox=halo, zorder=5)
+        axA.annotate("QV-W\n(0.6×)", (rt, ci_lo), xytext=(0, -4), textcoords="offset points", fontsize=6.9, ha="center", va="top", color=col, fontweight="bold", bbox=halo, zorder=5)
     elif ek == "vt_std":
         axA.annotate("VT Std\n(1.7×)", (rt, t1), xytext=(-5, 16), textcoords="offset points", fontsize=6.9, ha="right", color=col, fontweight="bold", bbox=halo, zorder=5)
     elif ek == "vt_w":
-        axA.annotate("VT Wide\n(1.3×)", (rt, t1), xytext=(0, -56), textcoords="offset points", fontsize=6.9, ha="center", color=col, fontweight="bold", bbox=halo, zorder=5)
+        axA.annotate("VT Wide\n(1.3×)", (rt, ci_lo), xytext=(0, -4), textcoords="offset points", fontsize=6.9, ha="center", va="top", color=col, fontweight="bold", bbox=halo, zorder=5)
     elif ek == "vt_std_quick":
-        axA.annotate("VT Quick\n(4.4×)", (rt, t1), xytext=(5, -24), textcoords="offset points", fontsize=6.9, ha="left", color=col, fontweight="bold", bbox=halo, zorder=5)
+        axA.annotate("VT Quick\n(4.4×)", (rt, t1), xytext=(4, -35), textcoords="offset points", fontsize=6.9, ha="left", color=col, fontweight="bold", bbox=halo, zorder=5)
     else:
-        axA.annotate("VT W-Quick\n(3.6×)", (rt, t1), xytext=(-2, 11), textcoords="offset points", fontsize=6.9, ha="center", color=col, fontweight="bold", bbox=halo, zorder=5)
+        axA.annotate("VT W-Quick\n(3.6×)", (rt, ci_hi), xytext=(0, 3), textcoords="offset points", fontsize=6.9, ha="center", va="bottom", color=col, fontweight="bold", bbox=halo, zorder=5)
 
 axA.set_xscale("log")
-axA.set_xlim(2.3, 39)
+axA.set_xlim(2.3, 41)
 axA.set_xticks([3, 5, 10, 25])
 axA.set_xticklabels(["3", "5", "10", "25"])
 axA.minorticks_off()
 axA.set_xlabel("Mean single-core runtime (s, log scale)")
 axA.set_ylabel("Top-1 pose accuracy (≤ 2 Å, %)")
 panel_title(axA, "A", "Speed vs accuracy")
-axA.set_ylim(45.5, 72.5)
+axA.set_ylim(45.5, 75.5)
 for sp in ("top", "right"):
     axA.spines[sp].set_visible(False)
 

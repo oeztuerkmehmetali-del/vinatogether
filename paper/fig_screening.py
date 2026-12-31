@@ -10,6 +10,7 @@ from scipy import stats
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.transforms import offset_copy
+from matplotlib.patches import Patch
 
 def panel_title(ax, letter, title, size=9.2, y=1.045):
     """Nature-style panel header: bold panel letter + regular title (matching Figures 1 & 4)."""
@@ -66,10 +67,11 @@ engines_order = ["qv21", "qvw", "vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
 
 fig = plt.figure(figsize=(6.9, 3.25))
 
-axA = fig.add_axes([0.110, 0.19, 0.175, 0.70])
-axB = fig.add_axes([0.322, 0.19, 0.268, 0.70])
-axC1 = fig.add_axes([0.742, 0.19, 0.114, 0.70])
-axC2 = fig.add_axes([0.874, 0.19, 0.114, 0.70])
+axA = fig.add_axes([0.112, 0.19, 0.168, 0.70])
+axB = fig.add_axes([0.304, 0.19, 0.282, 0.70])
+axC1 = fig.add_axes([0.614, 0.19, 0.114, 0.70])
+axC2 = fig.add_axes([0.744, 0.19, 0.114, 0.70])
+axC3 = fig.add_axes([0.874, 0.19, 0.114, 0.70])
 
 # ==========================================
 # Panel A: Scoring & cluster ranking (N = 285, cognate; 5,000-resample 95% bootstrap CIs)
@@ -122,7 +124,7 @@ axA.barh(y_pos + width / 2, spear_s, width, xerr=[spear_err_lo, spear_err_hi], e
 
 axA.set_yticks(y_pos)
 axA.set_yticklabels([ENGINE_LABELS[e] for e in engines_order])
-axA.invert_yaxis()
+axA.set_ylim(len(engines_order) - 0.45, -0.55)
 axA.set_xlim(0.0, 0.68)
 axA.set_xticks([0.0, 0.2, 0.4, 0.6])
 axA.set_xlabel("Correlation coefficient")
@@ -207,25 +209,27 @@ axB.barh(x + width_b / 2, auc_sc, width_b, xerr=[sc_err_lo, sc_err_hi], error_kw
 
 axB.set_yticks(x)
 axB.set_yticklabels([])
-axB.invert_yaxis()
-axB.set_xlim(50, 94.0)
+axB.set_ylim(len(engines_order) - 0.45, -0.55)
+axB.set_xlim(50, 95.5)
 axB.set_xticks([50, 55, 60, 65, 70])
-axB.set_xlabel("ROC-AUC (%, 50 = random)")
+axB.spines["bottom"].set_bounds(50, 70)
+axB.set_xlabel("ROC-AUC (%, 50 = random)", loc="left")
 panel_title(axB, "B", "Forward screening (57 × 285)")
 
 for idx, (ef1, bed) in enumerate(zip(ef1s, bedrocs)):
-    axB.text(71.5, idx, f"EF1%: {ef1 + 1e-9:.1f} | BED: {bed + 1e-9:.1f}", va="center", ha="left", fontsize=6.8, color="#2B313B", fontweight="bold")
+    axB.text(71.4, idx, f"EF$_{{1\\%}}$ {ef1 + 1e-9:.1f} · BED {bed + 1e-9:.1f}", va="center", ha="left", fontsize=6.6, color="#2B313B", fontweight="bold")
 
-axB.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.48, -0.18), ncol=2, columnspacing=0.65, handlelength=0.9, handletextpad=0.3)
+axB.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.45, -0.18), ncol=2, columnspacing=0.65, handlelength=0.9, handletextpad=0.3)
 for sp in ("top", "right"):
     axB.spines[sp].set_visible(False)
 
 # ==========================================
-# Panel C: Separate-unit paired difference forest plots vs QV 2.1 (exact tie-averaged, 5,000-resample 57-target CIs)
+# Panel C: Merged 6-row paired differences & screening speedup vs QV 2.1 (shared y-axis with A & B)
 # ==========================================
-arm_order = ["qvw", "vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
-arm_labels = ["QV-W (0.6×)", "VT Standard (1.7×)", "VT Wide (1.4×)", "VT Quick (4.5×)", "VT Wide-Quick (3.9×)"]
-y_c = np.arange(len(arm_order))
+with open(REPORTS_DIR / "screening_pocket_e8_t1.json") as f:
+    scr_json = {r["engine"]: r for r in json.load(f)}
+qv_scr_wall = scr_json["qv21"]["mean_wall_s"]
+scr_speedups = [qv_scr_wall / scr_json[e]["mean_wall_s"] for e in engines_order]
 
 for ax in (axC1, axC2):
     ax.grid(axis="x", color="#EBEEF2", linewidth=0.55, zorder=0)
@@ -233,46 +237,70 @@ for ax in (axC1, axC2):
     for sp in ("top", "right"):
         ax.spines[sp].set_visible(False)
 
+axC3.grid(axis="x", color="#EBEEF2", linewidth=0.55, zorder=0)
+axC3.axvline(1.0, color="#687382", linestyle="--", linewidth=0.85, zorder=1)
+for sp in ("top", "right"):
+    axC3.spines[sp].set_visible(False)
+
 rng_c = np.random.default_rng(20260101)
 c_idx = rng_c.integers(0, len(targets_sorted), size=(5000, len(targets_sorted)))
 ref_auc = np.array([ta_by_eng["qv21"][t][0] for t in targets_sorted])
 ref_ef1 = np.array([ta_by_eng["qv21"][t][2] for t in targets_sorted])
 
-for idx, arm in enumerate(arm_order):
-    d_auc = np.array([ta_by_eng[arm][t][0] for t in targets_sorted]) - ref_auc
-    d_ef1 = np.array([ta_by_eng[arm][t][2] for t in targets_sorted]) - ref_ef1
+for idx, eng in enumerate(engines_order):
+    spd = scr_speedups[idx]
+    bar_col = "#64748B" if eng in ("qv21", "qvw") else (ORANGE if "quick" in eng else GREEN)
+    axC3.barh(idx, spd, height=0.56, color=bar_col, alpha=0.86, zorder=3)
+    axC3.text(spd + 0.16, idx, f"{spd:.1f}×", va="center", ha="left", fontsize=6.8, fontweight="bold", color=INK)
+    if eng == "qv21":
+        axC1.text(-0.22, idx, "ref.", va="center", ha="right", fontsize=6.9, color="#64748B", style="italic")
+        axC2.text(-0.26, idx, "ref.", va="center", ha="right", fontsize=6.9, color="#64748B", style="italic")
+        continue
+    d_auc = np.array([ta_by_eng[eng][t][0] for t in targets_sorted]) - ref_auc
+    d_ef1 = np.array([ta_by_eng[eng][t][2] for t in targets_sorted]) - ref_ef1
     m_auc = float(d_auc.mean()); a_lo, a_hi = np.percentile(d_auc[c_idx].mean(axis=1), [2.5, 97.5])
     m_ef1 = float(d_ef1.mean()); e_lo, e_hi = np.percentile(d_ef1[c_idx].mean(axis=1), [2.5, 97.5])
     axC1.errorbar(
         m_auc, idx,
         xerr=[[m_auc - a_lo], [a_hi - m_auc]],
-        fmt="o", markersize=4.5, color=BLUE, ecolor=BLUE, elinewidth=1.15, capsize=2.6, zorder=3,
+        fmt="o", markersize=4.5, color=BLUE, ecolor=BLUE, elinewidth=1.15, capsize=2.4, zorder=3,
     )
     axC2.errorbar(
         m_ef1, idx,
         xerr=[[m_ef1 - e_lo], [e_hi - m_ef1]],
-        fmt="^", markersize=4.8, color=ORANGE, ecolor=ORANGE, elinewidth=1.15, capsize=2.6, zorder=3,
+        fmt="^", markersize=4.8, color=ORANGE, ecolor=ORANGE, elinewidth=1.15, capsize=2.4, zorder=3,
     )
 
-axC1.set_yticks(y_c)
-axC1.set_yticklabels(arm_labels, fontsize=7.4)
-axC1.invert_yaxis()
+for ax in (axC1, axC2, axC3):
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels([])
+    ax.set_ylim(len(engines_order) - 0.45, -0.55)
+
 axC1.set_xlim(-4.3, 1.0)
 axC1.set_xticks([-4, -2, 0])
 axC1.set_xlabel("Δ ROC-AUC (pp)")
-panel_title(axC1, "C", "Paired diff. vs QV 2.1")
+panel_title(axC1, "C", "Paired diff. & speed vs QV 2.1")
 
-axC2.set_yticks(y_c)
-axC2.set_yticklabels([])
-axC2.invert_yaxis()
 axC2.set_xlim(-4.9, 1.5)
 axC2.set_xticks([-4, -2, 0])
 axC2.set_xlabel("Δ EF1% (fold)")
+
+axC3.set_xlim(0.0, 6.2)
+axC3.set_xticks([0, 2, 4])
+axC3.set_xlabel("Speedup (×)")
 
 axC1.plot([], [], "o", markersize=4.8, color=BLUE, label="Δ ROC-AUC")
 axC2.plot([], [], "^", markersize=5.0, color=ORANGE, label="Δ EF1%")
 axC1.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.48, -0.18), ncol=1, handlelength=0.9, handletextpad=0.3)
 axC2.legend(frameon=False, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.48, -0.18), ncol=1, handlelength=0.9, handletextpad=0.3)
+axC3.legend(
+    handles=[
+        Patch(facecolor=GREEN, alpha=0.86, label="Full"),
+        Patch(facecolor=ORANGE, alpha=0.86, label="Quick"),
+    ],
+    frameon=False, fontsize=6.8, loc="upper center", bbox_to_anchor=(0.48, -0.18),
+    ncol=2, columnspacing=0.45, handlelength=0.85, handletextpad=0.25,
+)
 
 fig.savefig(PAPER_DIR / "fig_screening.pdf", bbox_inches="tight", pad_inches=0.04)
 fig.savefig(PAPER_DIR / "fig_screening.png", dpi=350, bbox_inches="tight", pad_inches=0.04)
