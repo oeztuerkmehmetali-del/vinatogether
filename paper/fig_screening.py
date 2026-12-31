@@ -66,10 +66,10 @@ engines_order = ["qv21", "qvw", "vt_std", "vt_w", "vt_std_quick", "vt_w_quick"]
 
 fig = plt.figure(figsize=(6.9, 3.25))
 
-axA = fig.add_axes([0.112, 0.19, 0.195, 0.70])
-axB = fig.add_axes([0.338, 0.19, 0.300, 0.70])
-axC1 = fig.add_axes([0.674, 0.19, 0.145, 0.70])
-axC2 = fig.add_axes([0.842, 0.19, 0.145, 0.70])
+axA = fig.add_axes([0.148, 0.19, 0.184, 0.70])
+axB = fig.add_axes([0.360, 0.19, 0.290, 0.70])
+axC1 = fig.add_axes([0.684, 0.19, 0.142, 0.70])
+axC2 = fig.add_axes([0.848, 0.19, 0.140, 0.70])
 
 # ==========================================
 # Panel A: Scoring & cluster ranking (N = 285, cognate; 5,000-resample 95% bootstrap CIs)
@@ -120,8 +120,13 @@ axA.barh(y_pos - width / 2, pear_rs, width, xerr=[pear_err_lo, pear_err_hi], err
 axA.barh(y_pos + width / 2, spear_s, width, xerr=[spear_err_lo, spear_err_hi], error_kw=err_kw,
          label="Ranking (ρ)", color=ORANGE, edgecolor="none", zorder=3)
 
+with open(REPORTS_DIR / "screening_pocket_e8_t1.json") as f:
+    scr_json = {r["engine"]: r for r in json.load(f)}
+qv_scr_wall = scr_json["qv21"]["mean_wall_s"]
+y_labels = [f"{ENGINE_LABELS[e]} ({qv_scr_wall / scr_json[e]['mean_wall_s']:.1f}×)" for e in engines_order]
+
 axA.set_yticks(y_pos)
-axA.set_yticklabels([ENGINE_LABELS[e] for e in engines_order])
+axA.set_yticklabels(y_labels, fontsize=7.5)
 axA.set_ylim(len(engines_order) - 0.45, -0.55)
 axA.set_xlim(0.0, 0.68)
 axA.set_xticks([0.0, 0.2, 0.4, 0.6])
