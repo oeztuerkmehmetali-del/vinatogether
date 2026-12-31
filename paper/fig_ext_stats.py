@@ -228,7 +228,7 @@ axC.legend(loc="upper left", bbox_to_anchor=(0.0, -0.320), ncol=2, frameon=False
 
 def _row2_color(e):
     """Unified mode-group palette across Panels D, E, and F (matching Fig. 3C)."""
-    if e == "qv21":
+    if e in ("qv21", "qvw"):
         return SLATE
     return ORANGE if "quick" in e else GREEN
 
@@ -307,9 +307,9 @@ axF2.set_xlabel(r"$\Delta\mathrm{AUC}_{\mathrm{SC}}$ (pp)")
 # Shared mode-group legend for Row 2 (Panels D, E, F)
 fig.legend(
     handles=[
-        Patch(facecolor=SLATE, alpha=0.88, label="Ref. (QV 2.1)"),
-        Patch(facecolor=GREEN, alpha=0.88, label="Full-budget (QV-W, VT Std, VT Wide)"),
-        Patch(facecolor=ORANGE, alpha=0.88, label="Early-stopping (VT Quick, VT Wide-Quick)"),
+        Patch(facecolor=SLATE, alpha=0.88, label="Upstream (QV 2.1, QV-W)"),
+        Patch(facecolor=GREEN, alpha=0.88, label="VT full-budget (Std, Wide)"),
+        Patch(facecolor=ORANGE, alpha=0.88, label="VT early-stopping (Quick, W-Quick)"),
     ],
     loc="center", bbox_to_anchor=(0.55, 0.156), ncol=3, frameon=False,
     handlelength=1.0, columnspacing=1.2, handletextpad=0.4, fontsize=7.0,
